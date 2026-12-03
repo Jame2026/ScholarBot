@@ -27,7 +27,7 @@ lint: ## Run golangci-lint (skips with a notice when not installed)
 .PHONY: build
 build: ## Build every process binary into ./bin
 	@mkdir -p $(BIN_DIR)
-	@for cmd in api bot worker scheduler migrate; do \
+	@for cmd in api bot worker scheduler migrate ingest; do \
 		echo "building cmd/$$cmd"; \
 		$(GO) build -trimpath -o $(BIN_DIR)/$(APP_NAME)-$$cmd ./cmd/$$cmd || exit 1; \
 	done
@@ -75,6 +75,10 @@ run-worker: ## Run background jobs
 .PHONY: run-scheduler
 run-scheduler: ## Run scheduled jobs
 	$(GO) run ./cmd/scheduler
+
+.PHONY: ingest
+ingest: ## Ingest lesson documents (GRADE=grade_12 SUBJECT=chemistry YEAR=2026 [DIR=./uploads/sources])
+	$(GO) run ./cmd/ingest -grade=$(GRADE) -subject=$(SUBJECT) -year=$(YEAR) $(if $(DIR),-dir=$(DIR),)
 
 .PHONY: check
 check: fmt vet lint test ## Run the full local gate

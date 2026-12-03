@@ -163,7 +163,13 @@ export async function loginWithCredentials(input: LoginInput): Promise<SessionPa
       ? Math.min(body.expires_in, env.ADMIN_SESSION_TTL_SECONDS)
       : env.ADMIN_SESSION_TTL_SECONDS;
 
-  const session = buildSessionPayload({ token, user, ttlSeconds });
+  const session = buildSessionPayload({
+    token,
+    // `buildSessionPayload` requires the narrowed staff role; `toStaffRole`
+    // above rejected every non-staff account, so this is the same value.
+    user: { public_id: user.public_id, display_name: user.display_name, role },
+    ttlSeconds,
+  });
   await writeSessionCookie(session);
   await writeCsrfCookie(createCsrfToken());
   return session;

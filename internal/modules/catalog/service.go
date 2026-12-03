@@ -24,7 +24,12 @@ type Service interface {
 	ListLessons(ctx context.Context, filter LessonFilter) ([]Lesson, int64, error)
 	GetLesson(ctx context.Context, lessonID int64, includeUnpublished bool) (*Lesson, []LessonSection, error)
 	PublishLesson(ctx context.Context, in PublishInput) (*Lesson, error)
+	// SetPublished is the staff-facing publish toggle used by the admin module.
+	SetPublished(ctx context.Context, lessonID int64, publish bool, reason string) error
 	Stats(ctx context.Context) (CatalogStats, error)
+	// ScopeForChapter resolves the grade and subject of a chapter, used by the
+	// embedding pipeline to scope retrieval.
+	ScopeForChapter(ctx context.Context, chapterID int64) (ScopeRef, error)
 }
 
 // CatalogStats feeds the admin overview.
@@ -147,4 +152,25 @@ func (s *service) Stats(ctx context.Context) (CatalogStats, error) {
 		return CatalogStats{}, err
 	}
 	return CatalogStats{PublishedLessons: published, DraftLessons: drafts}, nil
+}
+
+// SetPublished publishes or unpublishes a lesson. The admin module validates the
+// reason and writes the audit row around this call.
+func (s *service) SetPublished(ctx context.Context, lessonID int64, publish bool, reason string) error {
+	_, err := s.PublishLesson(ctx, PublishInput{LessonID: lessonID, Publish: publish, Reason: reason})
+	return err
+}
+// ScopeRef is the resolved grade/subject scope of a chapter.
+type ScopeRef struct {
+	GradeID   int64
+	SubjectID int64
+}
+
+// ScopeForChapter resolves a chapter's curriculum scope.
+func (s *service) ScopeForChapter(ctx context.Context, chapterID int64) (ScopeRef, error) {
+	scope, err := s.repo.ScopeForChapter(ctx, chapterID)
+	if err != nil {
+		return ScopeRef{}, err
+	}
+	return ScopeRef{GradeID: scope.GradeID, SubjectID: scope.SubjectID}, nil
 }

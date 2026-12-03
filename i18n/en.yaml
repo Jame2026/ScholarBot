@@ -1,0 +1,51 @@
+# ScholarBot — English messages (secondary locale)
+# Keys must match km.yaml exactly.
+version: 1
+locale: en
+
+bot:
+  start:
+    welcome: "Hello {{name}}! Welcome to ScholarBot. Open the app: {{nameapp}}"
+  onboarding:
+    chooseGrade: "Choose your grade so I can show the right lessons."
+    gradeSaved: "Thanks! Your grade has been saved."
+    useButtons: "Please use the buttons below to choose your grade."
+  lessons:
+    title: "Available lessons:"
+    empty: "No lessons yet."
+    unavailable: "Lessons are not available yet."
+    openApp: "Open the app to read lessons: {{url}}"
+    subjectSelected: "Selected subject: {{subject}}"
+  subscribe:
+    prompt: "See plans and entitlements: {{url}}"
+    openCheckout: "Continue to payment: {{url}}"
+  account:
+    summary: "Account: {{name}}\nID: {{id}}"
+  help:
+    commands: "Commands: /start /lessons /ask /subscribe /account /help"
+    prompt: "Ask a question about a lesson, or type /help for commands."
+  ask:
+    empty: "Please write your question after /ask."
+    unavailable: "The AI tutor is not available yet."
+    thinking: "Thinking… one moment please."
+    quotaExceeded: "You have reached today's question limit. Upgrade: {{url}}"
+  command:
+    unknown: "Unknown command /{{command}}. Type /help for the list."
+  common:
+    invalidChoice: "Invalid choice. Please try again."
+    stateReset: "Please start again with /start."
+
+notifications:
+  subscription:
+    activated: "Your subscription is now active. Thank you!"
+    renewed: "Your subscription has been renewed. Thank you!"
+    expiring: "Your subscription ends in three days."
+    expired: "Your subscription has ended. Renew to keep access."
+  payment:
+    failed: "The payment did not go through. Please try again."
+    success: "Payment received."
+  tutor:
+    answerReady: "Your answer is ready."
+    quotaReached: "You have reached today's question limit."
+  channel:
+    invite: "You can now join the members channel."

@@ -42,7 +42,7 @@ export function getAdminApiBaseUrl(): string {
   return `${base}/admin/v1`;
 }
 
-export function useSecureCookies(): boolean {
+export function shouldUseSecureCookies(): boolean {
   const env = getEnv();
   if (env.ADMIN_COOKIE_SECURE) {
     return env.ADMIN_COOKIE_SECURE === 'true';

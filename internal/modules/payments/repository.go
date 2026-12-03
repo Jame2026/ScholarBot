@@ -39,8 +39,10 @@ type Repository interface {
 
 	CreateWebhookEvent(ctx context.Context, event *WebhookEventRecord) error
 	FindWebhookEvent(ctx context.Context, provider, eventID string) (*WebhookEventRecord, error)
+	FindWebhookEventByID(ctx context.Context, id int64) (*WebhookEventRecord, error)
 	UpdateWebhookEvent(ctx context.Context, event *WebhookEventRecord) error
 	CountUnprocessedWebhooks(ctx context.Context) (int64, error)
+	ListPendingWebhookEvents(ctx context.Context, limit int) ([]WebhookEventRecord, error)
 
 	CreateRefund(ctx context.Context, refund *Refund) error
 	UpdateRefund(ctx context.Context, refund *Refund) error
@@ -248,6 +250,31 @@ func (r *repository) FindWebhookEvent(ctx context.Context, provider, eventID str
 		return nil, fmt.Errorf("payments: find webhook event: %w", err)
 	}
 	return &event, nil
+}
+
+func (r *repository) FindWebhookEventByID(ctx context.Context, id int64) (*WebhookEventRecord, error) {
+	var event WebhookEventRecord
+	err := r.db.WithContext(ctx).Where("id = ?", id).Take(&event).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, apperrors.NotFound("webhook event not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("payments: find webhook event by id: %w", err)
+	}
+	return &event, nil
+}
+
+func (r *repository) ListPendingWebhookEvents(ctx context.Context, limit int) ([]WebhookEventRecord, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	var events []WebhookEventRecord
+	err := r.db.WithContext(ctx).Where("process_status = ?", WebhookPending).
+		Order("received_at ASC").Limit(limit).Find(&events).Error
+	if err != nil {
+		return nil, fmt.Errorf("payments: list pending webhook events: %w", err)
+	}
+	return events, nil
 }
 
 func (r *repository) UpdateWebhookEvent(ctx context.Context, event *WebhookEventRecord) error {

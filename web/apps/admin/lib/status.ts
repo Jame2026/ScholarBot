@@ -1,51 +1,48 @@
 /**
  * Domain status → presentation mapping.
  *
- * Kept as a pure module so statuses never leak raw API values into the UI (a
- * Khmer reader must never see "past_due"), and so the mapping is unit tested
- * instead of being re-implemented inside four table components.
+ * Kept as a pure module so raw API values never leak into the UI (a Khmer reader
+ * must never see "past_due"), and so the mapping is unit tested instead of being
+ * re-implemented inside four table components.
+ *
+ * The keys are the exact API literals from `@scholarbot/api-client`
+ * (subscription `active|grace|expired|cancelled`, order
+ * `pending|paid|failed|expired|refunded`, lesson `draft|review|published`,
+ * ingestion `…|partial`, channel post `…|dispatched`, LLM `succeeded|failed`).
  */
 
 export type StatusTone = 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 
 const STATUS_TONES: Record<string, StatusTone> = {
-  // lifecycle: healthy
+  // healthy / terminal-success
   active: 'success',
   paid: 'success',
   published: 'success',
   succeeded: 'success',
-  sent: 'success',
-  ok: 'success',
+  dispatched: 'success',
   up: 'success',
-  member: 'success',
-  // lifecycle: neutral / not yet started
-  created: 'neutral',
-  draft: 'neutral',
-  skipped: 'neutral',
-  filtered: 'neutral',
-  canceled: 'neutral',
-  cancelled: 'neutral',
-  // lifecycle: in progress
+  // neutral / not started / historical
   pending: 'warning',
-  awaiting_payment: 'warning',
-  past_due: 'warning',
-  held: 'warning',
-  timeout: 'warning',
-  sending: 'info',
+  draft: 'neutral',
+  review: 'info',
+  created: 'neutral',
+  cancelled: 'neutral',
+  canceled: 'neutral',
+  skipped: 'neutral',
+  // in progress
   running: 'info',
   scheduled: 'info',
+  grace: 'warning',
+  partial: 'warning',
+  // money returned
   refunded: 'info',
-  updated: 'info',
-  // lifecycle: terminal failure
+  // terminal failure
   failed: 'danger',
   expired: 'danger',
   deleted: 'danger',
   blocked: 'danger',
-  error: 'danger',
-  down: 'danger',
   suspended: 'danger',
-  removed: 'danger',
-  invited: 'warning',
+  down: 'danger',
 };
 
 export function toneForStatus(status: string | null | undefined): StatusTone {
@@ -55,7 +52,7 @@ export function toneForStatus(status: string | null | undefined): StatusTone {
   return STATUS_TONES[status.trim().toLowerCase()] ?? 'neutral';
 }
 
-/** `awaiting_payment` → `awaitingPayment` so it can address a catalog leaf. */
+/** `past_due` → `pastDue` so it can address a catalog leaf. */
 export function camelizeStatus(status: string): string {
   return status
     .trim()
@@ -64,8 +61,8 @@ export function camelizeStatus(status: string): string {
 }
 
 /**
- * Catalog key for a status label, e.g. `labelKeyForStatus('orders', 'awaiting_payment')`
- * → `orders.status.awaitingPayment`. Callers fall back to the raw value through
+ * Catalog key for a status label, e.g. `labelKeyForStatus('orders', 'paid')`
+ * → `orders.status.paid`. Callers fall back to the raw value through
  * `translate()`'s key-passthrough when a catalog entry is missing.
  */
 export function labelKeyForStatus(area: string, status: string): string {
@@ -86,7 +83,17 @@ export function labelKeyForRole(role: string | null | undefined): string {
   return 'roles.student';
 }
 
-/** Human-readable token/cost summaries for the LLM tables. */
-export function totalTokens(inputTokens: number, outputTokens: number): number {
-  return Math.max(0, inputTokens) + Math.max(0, outputTokens);
+/** Feedback ratings are stored as `1 | -1` but rendered as `up` / `down`. */
+export function ratingToSlug(rating: number | string | null | undefined): 'up' | 'down' | 'unknown' {
+  if (rating === 1 || rating === '1' || rating === 'up') {
+    return 'up';
+  }
+  if (rating === -1 || rating === '-1' || rating === 'down') {
+    return 'down';
+  }
+  return 'unknown';
+}
+
+export function totalTokens(tokensIn: number, tokensOut: number): number {
+  return Math.max(0, tokensIn) + Math.max(0, tokensOut);
 }

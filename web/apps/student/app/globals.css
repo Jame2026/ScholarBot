@@ -1,0 +1,68 @@
+@import '@scholarbot/ui/styles.css';
+
+/*
+ * Student app theme layer.
+ *
+ * `@scholarbot/ui/styles.css` already ships Tailwind, the design tokens, the
+ * Khmer typography rules (line-height ≥ 1.6, no letter-spacing/uppercase) and the
+ * light/dark token sets. This file only adds what is specific to this app:
+ *
+ * - the self-hosted Khmer font from `next/font` overriding the token family;
+ * - reading-comfort line heights for long-form lesson content;
+ * - the large-text reading mode used by the lesson reader;
+ * - Mini App safe-area padding helpers.
+ */
+@theme {
+  --font-sans:
+    var(--font-noto-khmer), 'Noto Sans Khmer', 'Kantumruy Pro', 'Khmer OS Battambang',
+    'Khmer OS', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-khmer:
+    var(--font-noto-khmer), 'Noto Sans Khmer', 'Kantumruy Pro', 'Khmer OS Battambang',
+    'Khmer OS', system-ui, sans-serif;
+
+  /* Lesson prose needs more air than UI chrome for stacked diacritics. */
+  --leading-reading: 1.8;
+  --leading-reading-large: 1.95;
+}
+
+@layer base {
+  /* Long-form Khmer content: room for subscripts on every line. */
+  .prose-khmer p,
+  .prose-khmer li {
+    line-height: var(--leading-reading);
+  }
+}
+
+@layer components {
+  /*
+   * Large-text reading mode toggled by the reader.
+   * Scaled with `rem` so it also respects the student's browser font size.
+   */
+  .reader-large-text {
+    font-size: 1.25rem;
+    line-height: var(--leading-reading-large);
+  }
+
+  .reader-large-text h3 {
+    font-size: 1.375rem;
+    line-height: var(--leading-reading);
+  }
+
+  /* Mini App shell: pad for Telegram's viewport chrome and iOS home bar. */
+  .miniapp-safe-area {
+    padding-top: var(--safe-area-top);
+    padding-bottom: var(--safe-area-bottom);
+    padding-left: var(--safe-area-left);
+    padding-right: var(--safe-area-right);
+  }
+}
+
+@layer utilities {
+  /* Clamp helper for long Khmer titles: CSS truncation, never character counts. */
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}

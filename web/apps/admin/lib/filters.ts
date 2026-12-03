@@ -9,7 +9,7 @@ import { z } from 'zod';
  * already has. `page`/`per_page` follow the API contract (default 20, max 100).
  *
  * This module is isomorphic: the client table components use
- * `buildListSearchParams` to write URLs.
+ * `buildListSearchParams`, the server pages use `parseListQuery`.
  */
 
 export const DEFAULT_PAGE_SIZE = 20;
@@ -17,15 +17,17 @@ export const MAX_PAGE_SIZE = 100;
 
 export const sortDirectionSchema = z.enum(['asc', 'desc']);
 
-/** Fields every admin list endpoint accepts, mirrored from the API contract. */
 const baseListShape = {
   page: z.coerce.number().int().min(1).max(10_000).catch(1),
+  // Out-of-range values are *clamped* rather than reset: a staff member asking
+  // for more rows than the API allows should get the maximum. `catch` handles
+  // genuinely unparseable input (falling back to the default page size).
   per_page: z.coerce
     .number()
     .int()
     .min(1)
-    .max(MAX_PAGE_SIZE)
-    .catch(DEFAULT_PAGE_SIZE),
+    .catch(DEFAULT_PAGE_SIZE)
+    .transform((value) => Math.min(Math.max(value, 1), MAX_PAGE_SIZE)),
   q: z
     .string()
     .trim()
@@ -43,41 +45,37 @@ export type BaseListQuery = z.infer<typeof baseListQuerySchema>;
 /** Raw Next.js `searchParams` value (`string | string[] | undefined` per key). */
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
-/** `?sort=` allow-lists keep arbitrary column names from reaching the backend. */
+/**
+ * `?sort=` is validated against an allow-list per resource. The backend would
+ * reject an unknown column, but validating here keeps a hand-edited URL from
+ * producing an error page and stops column ordering leaking from the UI shape.
+ */
 function sortSchema<T extends readonly [string, ...string[]]>(fields: T) {
   return z.enum(fields).optional().catch(undefined);
 }
 
-export const USER_SORT_FIELDS = ['created_at', 'last_seen_at', 'display_name'] as const;
+export const USER_SORT_FIELDS = ['created_at', 'last_seen_at', 'first_name'] as const;
 export const ORDER_SORT_FIELDS = ['created_at', 'amount_minor', 'paid_at'] as const;
-export const SUBSCRIPTION_SORT_FIELDS = ['created_at', 'current_period_end'] as const;
-export const LESSON_SORT_FIELDS = ['updated_at', 'number', 'title_km'] as const;
-export const INGESTION_SORT_FIELDS = ['started_at', 'status'] as const;
-export const CHANNEL_POST_SORT_FIELDS = ['scheduled_at', 'sent_at', 'created_at'] as const;
-export const LLM_REQUEST_SORT_FIELDS = ['created_at', 'latency_ms', 'cost_micro_usd'] as const;
+export const SUBSCRIPTION_SORT_FIELDS = ['created_at', 'current_period_end', 'started_at'] as const;
+export const LESSON_SORT_FIELDS = ['published_at', 'sort_order', 'title_km'] as const;
+export const INGESTION_SORT_FIELDS = ['started_at', 'finished_at', 'status'] as const;
+export const CHANNEL_POST_SORT_FIELDS = ['scheduled_at', 'dispatched_at', 'created_at'] as const;
+export const LLM_REQUEST_SORT_FIELDS = ['created_at', 'latency_ms', 'cost_minor'] as const;
 export const FEEDBACK_SORT_FIELDS = ['created_at', 'rating'] as const;
 
+/**
+ * Filter values are the *API's* literals (they are sent back as `?status=`), so
+ * they must match the api-client union types exactly.
+ */
 export const USER_ROLES = ['student', 'staff', 'admin'] as const;
 export const USER_STATUSES = ['active', 'blocked', 'deleted'] as const;
-export const SUBSCRIPTION_STATUSES = [
-  'pending',
-  'active',
-  'past_due',
-  'canceled',
-  'expired',
-] as const;
-export const ORDER_STATUSES = [
-  'created',
-  'awaiting_payment',
-  'paid',
-  'failed',
-  'expired',
-  'refunded',
-] as const;
-export const LESSON_STATUSES = ['draft', 'published', 'held'] as const;
-export const INGESTION_STATUSES = ['pending', 'running', 'succeeded', 'failed'] as const;
-export const CHANNEL_POST_STATUSES = ['draft', 'scheduled', 'sending', 'sent', 'failed'] as const;
-export const LLM_REQUEST_STATUSES = ['ok', 'error', 'timeout', 'filtered'] as const;
+export const SUBSCRIPTION_STATUSES = ['active', 'grace', 'expired', 'cancelled'] as const;
+export const ORDER_STATUSES = ['pending', 'paid', 'failed', 'expired', 'refunded'] as const;
+export const LESSON_STATUSES = ['draft', 'review', 'published'] as const;
+export const INGESTION_STATUSES = ['pending', 'running', 'succeeded', 'failed', 'partial'] as const;
+export const CHANNEL_POST_STATUSES = ['draft', 'scheduled', 'dispatched', 'failed'] as const;
+export const LLM_REQUEST_STATUSES = ['succeeded', 'failed'] as const;
+export const FEEDBACK_RATINGS = ['up', 'down'] as const;
 
 export type UserRoleFilter = (typeof USER_ROLES)[number];
 export type UserStatusFilter = (typeof USER_STATUSES)[number];
@@ -87,6 +85,7 @@ export type LessonStatusFilter = (typeof LESSON_STATUSES)[number];
 export type IngestionStatusFilter = (typeof INGESTION_STATUSES)[number];
 export type ChannelPostStatusFilter = (typeof CHANNEL_POST_STATUSES)[number];
 export type LlmRequestStatusFilter = (typeof LLM_REQUEST_STATUSES)[number];
+export type FeedbackRatingFilter = (typeof FEEDBACK_RATINGS)[number];
 
 export const userListQuerySchema = baseListQuerySchema.extend({
   role: z.enum(USER_ROLES).optional().catch(undefined),
@@ -125,7 +124,9 @@ export const llmRequestListQuerySchema = baseListQuerySchema.extend({
 });
 
 export const feedbackListQuerySchema = baseListQuerySchema.extend({
-  rating: z.enum(['up', 'down']).optional().catch(undefined),
+  // The API stores `rating` as 1 | -1; the URL uses the readable `up` | `down`
+  // and `toApiListParams` maps it back to the numeric value.
+  rating: z.enum(FEEDBACK_RATINGS).optional().catch(undefined),
   sort: sortSchema(FEEDBACK_SORT_FIELDS),
 });
 
@@ -138,7 +139,6 @@ export type ChannelPostListQuery = z.infer<typeof channelPostListQuerySchema>;
 export type LlmRequestListQuery = z.infer<typeof llmRequestListQuerySchema>;
 export type FeedbackListQuery = z.infer<typeof feedbackListQuerySchema>;
 
-/** Collapses Next's `string | string[]` values to the first entry. */
 function firstValue(value: string | string[] | undefined): string | undefined {
   if (Array.isArray(value)) {
     return value[0];
@@ -170,7 +170,7 @@ export function parseListQuery<S extends z.ZodType>(
 
 /**
  * Builds a query string for pagination/sorting links, preserving the current
- * filters. Empty/default values are dropped so URLs stay readable.
+ * filters. Empty values are removed so URLs stay readable and stable.
  */
 export function buildListSearchParams(
   query: Record<string, string | number | undefined | null>,
@@ -188,7 +188,13 @@ export function buildListSearchParams(
   return queryString.length > 0 ? `?${queryString}` : '';
 }
 
-/** Converts the parsed query into the API client's list parameters. */
+/**
+ * Converts the parsed query into the API client's list parameters
+ * (`page`, `per_page`, `q`, `status`, `sort`, `direction`).
+ *
+ * Feedback's rating filter is handled in the feedback feature, which owns the
+ * numeric mapping (`up` → `1`).
+ */
 export function toApiListParams(query: BaseListQuery & { status?: string; sort?: string }) {
   return {
     page: query.page,
@@ -206,17 +212,13 @@ export interface PageRange {
 }
 
 /** 1-based inclusive record range for "showing X–Y of Z". */
-export function pageRange(
-  page: number,
-  perPage: number,
-  total: number,
-): PageRange {
+export function pageRange(page: number, perPage: number, total: number): PageRange {
   if (total === 0) {
     return { from: 0, to: 0 };
   }
-  const from = (page - 1) * perPage + 1;
+  const from = Math.min((page - 1) * perPage + 1, total);
   const to = Math.min(page * perPage, total);
-  return { from: Math.min(from, to), to };
+  return { from, to };
 }
 
 /** Total pages from the API meta, clamped to at least 1 for `pageCount`. */
@@ -225,4 +227,14 @@ export function totalPages(total: number, perPage: number): number {
     return 1;
   }
   return Math.max(1, Math.ceil(total / perPage));
+}
+
+/** Current sorting as TanStack `SortingState` (one column: the API takes one). */
+export function toSortingState(
+  query: BaseListQuery & { sort?: string },
+): { id: string; desc: boolean }[] {
+  if (!query.sort) {
+    return [];
+  }
+  return [{ id: query.sort, desc: query.direction === 'desc' }];
 }

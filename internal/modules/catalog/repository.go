@@ -45,6 +45,7 @@ type Repository interface {
 	UpdateLesson(ctx context.Context, lesson *Lesson) error
 	ReplaceSections(ctx context.Context, lessonID int64, sections []LessonSection) error
 
+	ScopeForChapter(ctx context.Context, chapterID int64) (ChapterScope, error)
 	CountPublishedLessons(ctx context.Context) (int64, error)
 	CountDraftLessons(ctx context.Context) (int64, error)
 }
@@ -260,6 +261,31 @@ func (r *repository) ReplaceSections(ctx context.Context, lessonID int64, sectio
 		return fmt.Errorf("catalog: create lesson sections: %w", err)
 	}
 	return nil
+}
+
+// ChapterScope is the grade and subject a chapter belongs to.
+type ChapterScope struct {
+	GradeID   int64
+	SubjectID int64
+}
+
+// ScopeForChapter resolves a chapter's curriculum scope through its joins.
+func (r *repository) ScopeForChapter(ctx context.Context, chapterID int64) (ChapterScope, error) {
+	var scope struct {
+		GradeID   int64 `gorm:"column:grade_id"`
+		SubjectID int64 `gorm:"column:subject_id"`
+	}
+	err := r.db.WithContext(ctx).Raw(`
+		SELECT cu.grade_id, cu.subject_id
+		FROM chapters ch JOIN curricula cu ON cu.id = ch.curriculum_id
+		WHERE ch.id = ?`, chapterID).Scan(&scope).Error
+	if err != nil {
+		return ChapterScope{}, fmt.Errorf("catalog: resolve chapter scope: %w", err)
+	}
+	if scope.GradeID == 0 || scope.SubjectID == 0 {
+		return ChapterScope{}, apperrors.NotFound("chapter not found")
+	}
+	return ChapterScope{GradeID: scope.GradeID, SubjectID: scope.SubjectID}, nil
 }
 
 func (r *repository) CountPublishedLessons(ctx context.Context) (int64, error) {

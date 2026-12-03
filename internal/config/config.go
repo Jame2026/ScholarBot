@@ -105,6 +105,10 @@ type Telegram struct {
 	SubscribersChannelID  string
 }
 
+// WebhookRateLimit returns the per-minute webhook budget for the bot process.
+// A broadcast burst can be large, so it is generous but still bounded.
+func (t Telegram) WebhookRateLimit() int { return 600 }
+
 // Enabled reports whether the bot token was configured.
 func (t Telegram) Enabled() bool { return t.BotToken != "" }
 

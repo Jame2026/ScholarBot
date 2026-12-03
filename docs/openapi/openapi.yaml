@@ -1,0 +1,1046 @@
+openapi: 3.1.0
+info:
+  title: ScholarBot API
+  version: 1.0.0
+  description: |
+    Subscription study assistant for Cambodian high-school students.
+
+    Conventions (see `CONVENTIONS.md` §5):
+    - JSON `snake_case`.
+    - Success: `{ "data": ..., "meta": ... }`; `meta` carries pagination.
+    - Errors: `{ "error": { "code", "message", "details" } }`. Clients map `code`
+      to a localized message; `message` is never shown raw.
+    - Lists are paginated: `page` (default 1) and `per_page` (default 20, max 100).
+    - Money is always `amount_minor` (integer) plus `currency` (USD|KHR).
+    - Timestamps are RFC 3339 in UTC; the client displays Asia/Phnom_Penh.
+    - Public identifiers are ULIDs (`public_id`); internal numeric ids are never
+      exposed for user-owned resources.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: https://api.staging.scholarbot.example
+    description: Staging (sandbox payments, test bot)
+
+tags:
+  - name: auth
+  - name: me
+  - name: catalog
+  - name: billing
+  - name: orders
+  - name: tutor
+  - name: admin
+  - name: webhooks
+
+security:
+  - bearerAuth: []
+
+paths:
+  /healthz:
+    get:
+      summary: Process liveness
+      security: []
+      responses:
+        '200': { description: Process is alive }
+
+  /api/v1/auth/telegram-webapp:
+    post:
+      tags: [auth]
+      summary: Exchange verified Telegram initData for a session
+      description: |
+        The backend verifies the initData signature with the bot token. Only a
+        verified payload may create a session; `initDataUnsafe` is never trusted.
+        The returned token is held in memory by the Mini App and never persisted.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [init_data]
+              properties:
+                init_data: { type: string }
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the current session
+      responses:
+        '204': { description: Session revoked }
+
+  /api/v1/me:
+    get:
+      tags: [me]
+      summary: Current student profile
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [me]
+      summary: Update editable profile fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name: { type: string, maxLength: 512 }
+                grade_id: { type: string, nullable: true }
+                locale: { type: string, enum: [km, en] }
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /api/v1/me/subscription:
+    get:
+      tags: [me, billing]
+      summary: Current live subscription (null on the free tier)
+      responses:
+        '200':
+          description: Subscription or null
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Subscription' }
+
+  /api/v1/me/entitlements:
+    get:
+      tags: [me, billing]
+      summary: Resolved entitlements
+      description: |
+        The UI reads entitlements and never re-implements plan logic. Access checks
+        are entitlement-based, never plan-name-based.
+      responses:
+        '200':
+          description: Entitlements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Entitlements' }
+
+  /api/v1/me/subscription/cancel:
+    post:
+      tags: [me, billing]
+      summary: Schedule cancellation at the end of the current period
+      responses:
+        '200':
+          description: Updated subscription
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Subscription' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/v1/plans:
+    get:
+      tags: [billing]
+      summary: Active plans with prices and default entitlements
+      security: []
+      responses:
+        '200':
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Plan' }
+
+  /api/v1/grades:
+    get:
+      tags: [catalog]
+      summary: All grades
+      security: []
+      responses:
+        '200':
+          description: Grades
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Grade' }
+
+  /api/v1/subjects:
+    get:
+      tags: [catalog]
+      summary: All subjects
+      security: []
+      responses:
+        '200':
+          description: Subjects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Subject' }
+
+  /api/v1/chapters:
+    get:
+      tags: [catalog]
+      summary: Chapters of a grade+subject curriculum
+      security: []
+      parameters:
+        - { in: query, name: grade_id, required: true, schema: { type: string } }
+        - { in: query, name: subject_id, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Chapters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Chapter' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /api/v1/lessons:
+    get:
+      tags: [catalog]
+      summary: Published lessons
+      description: Cached at the edge; lesson content is cacheable public data.
+      security: []
+      parameters:
+        - { in: query, name: chapter_id, schema: { type: string } }
+        - { in: query, name: grade_id, schema: { type: string } }
+        - { in: query, name: subject_id, schema: { type: string } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: per_page, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200':
+          description: Lessons page
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Lesson' }
+                      meta: { $ref: '#/components/schemas/PaginationMeta' }
+
+  /api/v1/lessons/{lessonId}:
+    get:
+      tags: [catalog]
+      summary: One lesson with its ordered sections
+      description: |
+        Sections are structured blocks (`text|example|exercise|summary`). Raw HTML
+        from the backend is never injected into a page.
+      security: []
+      parameters:
+        - { in: path, name: lessonId, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Lesson detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/LessonDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/orders:
+    post:
+      tags: [orders]
+      summary: Create a checkout
+      description: |
+        The amount always comes from `plan_prices`; the client never sends a price.
+        An `Idempotency-Key` header makes a retried tap return the same order.
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_price_id]
+              properties:
+                plan_price_id: { type: string }
+                provider: { type: string }
+                method: { type: string }
+                return_url: { type: string, maxLength: 2048 }
+      responses:
+        '201':
+          description: Checkout created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Checkout' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /api/v1/orders/{orderId}:
+    get:
+      tags: [orders]
+      summary: Order status for checkout polling
+      description: |
+        The `status` field is authoritative. Payment success is never inferred from
+        a redirect or return URL.
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Order status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/OrderStatus' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [orders]
+      summary: Abandon an unpaid order
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Cancelled }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/v1/tutor/ask:
+    post:
+      tags: [tutor]
+      summary: Ask the AI tutor
+      description: |
+        Quota is checked before the model call. Answers are grounded in retrieved
+        lesson content; `sources` lists the lessons used, and `degraded` is true when
+        no relevant lesson was found.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, maxLength: 4096 }
+                grade_id: { type: string, nullable: true }
+                subject_id: { type: string, nullable: true }
+      responses:
+        '200':
+          description: Answer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TutorAnswer' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+        '502': { $ref: '#/components/responses/Upstream' }
+
+  /api/v1/tutor/stream:
+    post:
+      tags: [tutor]
+      summary: Ask the tutor over Server-Sent Events
+      description: |
+        Emits `sources`, `quota`, `delta`, then `done` events, or an `error` event
+        whose `code` maps to a localized message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string }
+                grade_id: { type: string, nullable: true }
+                subject_id: { type: string, nullable: true }
+      responses:
+        '200':
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+
+  /api/v1/tutor/usage:
+    get:
+      tags: [tutor]
+      summary: Remaining daily question quota
+      responses:
+        '200':
+          description: Usage
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Usage' }
+
+  /api/v1/tutor/messages/{messageId}/feedback:
+    post:
+      tags: [tutor]
+      summary: Rate a tutor answer
+      parameters:
+        - { in: path, name: messageId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: string, enum: [up, down] }
+                comment: { type: string, maxLength: 1000 }
+      responses:
+        '204': { description: Recorded }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  # ------------------------------------------------------------------ admin
+  /admin/v1/overview:
+    get:
+      tags: [admin]
+      summary: Dashboard counters
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/v1/users:
+    get:
+      tags: [admin]
+      summary: List users
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: role, schema: { type: string, enum: [student, admin, support] } }
+        - { in: query, name: status, schema: { type: string, enum: [active, blocked] } }
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: per_page, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200': { description: Users page }
+
+  /admin/v1/users/{userId}:
+    get:
+      tags: [admin]
+      summary: One user
+      parameters:
+        - { in: path, name: userId, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: User
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/v1/subscriptions:
+    get:
+      tags: [admin]
+      summary: List subscriptions
+      parameters:
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer } }
+      responses:
+        '200': { description: Subscriptions page }
+
+  /admin/v1/subscriptions/{subscriptionId}/activate:
+    post:
+      tags: [admin]
+      summary: Manually activate a subscription
+      description: Requires admin role, a reason, and writes an audit log row.
+      parameters:
+        - { in: path, name: subscriptionId, required: true, schema: { type: string } }
+        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5 }
+      responses:
+        '204': { description: Activated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /admin/v1/subscriptions/{subscriptionId}/cancel:
+    post:
+      tags: [admin]
+      summary: Cancel a subscription on the student's behalf
+      parameters:
+        - { in: path, name: subscriptionId, required: true, schema: { type: string } }
+        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5 }
+      responses:
+        '204': { description: Cancelled }
+
+  /admin/v1/orders:
+    get:
+      tags: [admin]
+      summary: List orders
+      parameters:
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer } }
+      responses:
+        '200': { description: Orders page }
+
+  /admin/v1/orders/{orderId}:
+    get:
+      tags: [admin]
+      summary: Order with payments and refunds
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AdminOrder' }
+
+  /admin/v1/orders/{orderId}/refund:
+    post:
+      tags: [admin]
+      summary: Refund a paid order
+      description: |
+        Requires the admin role (not support), a reason, and writes an audit log.
+        The amount is validated against the captured payment.
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_minor, reason]
+              properties:
+                amount_minor: { type: integer, minimum: 1 }
+                reason: { type: string, minLength: 5 }
+      responses:
+        '201':
+          description: Refund created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Refund' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/v1/lessons:
+    get:
+      tags: [admin]
+      summary: Content review queue
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: [draft, published] } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer } }
+      responses:
+        '200': { description: Lessons page }
+
+  /admin/v1/lessons/{lessonId}:
+    get:
+      tags: [admin]
+      summary: Lesson detail including drafts
+      parameters:
+        - { in: path, name: lessonId, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Lesson detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/LessonDetail' }
+
+  /admin/v1/lessons/{lessonId}/review:
+    post:
+      tags: [admin]
+      summary: Publish or hold a lesson
+      parameters:
+        - { in: path, name: lessonId, required: true, schema: { type: string } }
+        - { in: header, name: X-CSRF-Token, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                publish: { type: boolean }
+                reason: { type: string, minLength: 5 }
+      responses:
+        '204': { description: Reviewed }
+
+  /admin/v1/ingestion-runs:
+    get:
+      tags: [admin]
+      summary: Ingestion runs
+      parameters:
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer } }
+      responses:
+        '200': { description: Runs page }
+
+  /admin/v1/ingestion-runs/{runId}:
+    get:
+      tags: [admin]
+      summary: One ingestion run with its items
+      parameters:
+        - { in: path, name: runId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Run and items }
+
+  /admin/v1/channel-posts:
+    get:
+      tags: [admin]
+      summary: Scheduled and sent channel posts
+      responses:
+        '200': { description: Posts page }
+
+  /admin/v1/llm/requests:
+    get:
+      tags: [admin]
+      summary: LLM request log (cost, tokens, latency)
+      parameters:
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer } }
+      responses:
+        '200': { description: Requests page }
+
+  /admin/v1/llm/feedback:
+    get:
+      tags: [admin]
+      summary: Student feedback on tutor answers
+      parameters:
+        - { in: query, name: rating, schema: { type: string, enum: [up, down] } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer } }
+      responses:
+        '200': { description: Feedback page }
+
+  /admin/v1/audit-logs:
+    get:
+      tags: [admin]
+      summary: Append-only audit log
+      parameters:
+        - { in: query, name: action, schema: { type: string } }
+        - { in: query, name: subject_type, schema: { type: string } }
+        - { in: query, name: subject_id, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer } }
+      responses:
+        '200': { description: Audit page }
+
+  # --------------------------------------------------------------- webhooks
+  /webhooks/payments/{provider}:
+    post:
+      tags: [webhooks]
+      summary: Payment gateway callback
+      description: |
+        Signature is verified first. The raw event is persisted with a unique
+        `event_id`, processing is enqueued, and the response is a fast 2xx.
+        Processing is idempotent and verifies the amount against the order.
+      security: []
+      parameters:
+        - { in: path, name: provider, required: true, schema: { type: string, enum: [khqr, payway] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Accepted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /webhooks/telegram:
+    post:
+      tags: [webhooks]
+      summary: Telegram bot update
+      description: |
+        Verified with the `X-Telegram-Bot-Api-Secret-Token` header, deduplicated by
+        `update_id`, acknowledged immediately; slow work is queued.
+      security: []
+      parameters:
+        - { in: header, name: X-Telegram-Bot-Api-Secret-Token, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Acknowledged }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Mini App tokens are short-lived and held in memory. Browsers and the admin
+        dashboard use an httpOnly session cookie instead; admin mutations also
+        require the `X-CSRF-Token` double-submit header.
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid credentials
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Authenticated but not permitted
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Request conflicts with current state
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationFailed:
+      description: Field-level validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    QuotaExceeded:
+      description: Plan quota reached
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Upstream:
+      description: An external provider failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        data: {}
+        meta: {}
+
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        total_pages: { type: integer }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - not_found
+                - validation_error
+                - conflict
+                - unauthorized
+                - forbidden
+                - quota_exceeded
+                - rate_limited
+                - upstream_error
+                - unavailable
+                - internal_error
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+
+    Session:
+      type: object
+      properties:
+        token: { type: string }
+        expires_at: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/User' }
+
+    User:
+      type: object
+      properties:
+        public_id: { type: string }
+        display_name: { type: string }
+        role: { type: string, enum: [student, admin, support] }
+        grade_id: { type: string, nullable: true }
+        locale: { type: string, enum: [km, en] }
+        status: { type: string, enum: [active, blocked] }
+        last_seen_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    Grade:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name_km: { type: string }
+        name_en: { type: string }
+
+    Subject:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name_km: { type: string }
+        name_en: { type: string }
+
+    Chapter:
+      type: object
+      properties:
+        id: { type: string }
+        number: { type: integer }
+        title_km: { type: string }
+        title_en: { type: string, nullable: true }
+
+    Lesson:
+      type: object
+      properties:
+        id: { type: string }
+        chapter_id: { type: string }
+        number: { type: integer }
+        title_km: { type: string }
+        summary_km: { type: string, nullable: true }
+        status: { type: string, enum: [draft, published] }
+
+    LessonSection:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [text, example, exercise, summary] }
+        heading_km: { type: string, nullable: true }
+        body_km: { type: string }
+        sort_order: { type: integer }
+
+    LessonDetail:
+      allOf:
+        - $ref: '#/components/schemas/Lesson'
+        - type: object
+          properties:
+            sections:
+              type: array
+              items: { $ref: '#/components/schemas/LessonSection' }
+
+    PlanPrice:
+      type: object
+      properties:
+        id: { type: string }
+        currency: { type: string, enum: [USD, KHR] }
+        amount_minor: { type: integer }
+        interval: { type: string, enum: [month, quarter, year] }
+        interval_count: { type: integer }
+
+    Plan:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name_km: { type: string }
+        name_en: { type: string }
+        tier: { type: string }
+        prices:
+          type: array
+          items: { $ref: '#/components/schemas/PlanPrice' }
+        entitlements: { $ref: '#/components/schemas/Entitlements' }
+
+    Entitlements:
+      type: object
+      properties:
+        limits:
+          type: object
+          additionalProperties: { type: integer }
+        flags:
+          type: object
+          additionalProperties: { type: boolean }
+        scopes: { type: object, additionalProperties: true }
+        status: { type: string }
+        plan_id: { type: string, nullable: true }
+
+    Subscription:
+      type: object
+      properties:
+        public_id: { type: string }
+        plan_id: { type: string }
+        plan_price_id: { type: string }
+        status: { type: string, enum: [pending, active, past_due, canceled, expired] }
+        current_period_start: { type: string, format: date-time, nullable: true }
+        current_period_end: { type: string, format: date-time, nullable: true }
+        cancel_at_period_end: { type: boolean }
+        grace_until: { type: string, format: date-time, nullable: true }
+
+    Checkout:
+      type: object
+      properties:
+        order_public_id: { type: string }
+        status: { type: string }
+        currency: { type: string }
+        amount_minor: { type: integer }
+        expires_at: { type: string, format: date-time }
+        provider: { type: string }
+        payment_url: { type: string }
+        qr_payload:
+          type: string
+          description: Raw QR payload the client renders as an image; never HTML.
+        method: { type: string }
+
+    OrderStatus:
+      type: object
+      properties:
+        order_public_id: { type: string }
+        status:
+          type: string
+          enum: [created, awaiting_payment, paid, failed, expired, refunded]
+        currency: { type: string }
+        amount_minor: { type: integer }
+        expires_at: { type: string, format: date-time }
+        paid_at: { type: string, format: date-time, nullable: true }
+        provider: { type: string }
+        provider_ref: { type: string }
+
+    AdminOrder:
+      type: object
+      properties:
+        order_public_id: { type: string }
+        user_public_id: { type: string }
+        status: { type: string }
+        currency: { type: string }
+        amount_minor: { type: integer }
+        expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              provider: { type: string }
+              provider_ref: { type: string }
+              method: { type: string, nullable: true }
+              currency: { type: string }
+              amount_minor: { type: integer }
+              status: { type: string }
+              paid_at: { type: string, format: date-time, nullable: true }
+        refunds:
+          type: array
+          items: { $ref: '#/components/schemas/Refund' }
+
+    Refund:
+      type: object
+      properties:
+        id: { type: string }
+        amount_minor: { type: integer }
+        reason: { type: string }
+        status: { type: string, enum: [pending, succeeded, failed] }
+        provider_ref: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    TutorSource:
+      type: object
+      properties:
+        lesson_id: { type: string }
+        section_id: { type: string, nullable: true }
+        lesson_title: { type: string }
+        score: { type: number }
+
+    TutorAnswer:
+      type: object
+      properties:
+        conversation_id: { type: string }
+        message_id: { type: string }
+        content:
+          type: string
+          description: Sanitized Markdown; the client renders never executes it.
+        sources:
+          type: array
+          items: { $ref: '#/components/schemas/TutorSource' }
+        quota: { $ref: '#/components/schemas/Usage' }
+        refused:
+          type: boolean
+          description: True when the question was off-topic or unsafe.
+        degraded:
+          type: boolean
+          description: True when no relevant lesson grounded the answer.
+
+    Usage:
+      type: object
+      properties:
+        key: { type: string }
+        limit: { type: integer }
+        used: { type: integer }
+        remaining: { type: integer }

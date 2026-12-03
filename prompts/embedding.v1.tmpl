@@ -1,0 +1,17 @@
+# ScholarBot — lesson chunking and embedding
+# Version: embedding.v1
+#
+# Chunking rules for Khmer lesson text (see support/khmer):
+#  - Chunk by section first, then by sentence on ។ ៕ and paragraph breaks.
+#  - Never split a grapheme cluster: stacked vowels and subscripts belong to
+#    their base consonant.
+#  - Target INGEST_CHUNK_TOKENS tokens with INGEST_CHUNK_OVERLAP overlap.
+#  - Record the embedding model and dimension with every chunk; a model change
+#    means re-embedding into new rows, never updating in place.
+#
+# The template placeholder is filled per section by modules/ingestion.
+# {{section_text}}
+#
+# Prepended to every chunk before embedding so retrieval favours the right
+# grade and subject even when the section text does not name them:
+#   "ថ្នាក់ {{grade}} — មុខវិជ្ជា {{subject}} — មេរៀន {{lesson}}"

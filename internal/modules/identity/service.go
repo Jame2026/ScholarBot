@@ -78,6 +78,12 @@ type Service interface {
 	LoadActor(ctx context.Context, userID int64) (*Actor, error)
 	UpdateProfile(ctx context.Context, userID int64, displayName string, gradeID *int64, locale string) (*User, error)
 	SetRole(ctx context.Context, userID int64, role string) error
+	SetStatus(ctx context.Context, userID int64, status string) error
+	Count(ctx context.Context) (int64, error)
+	CountByRole(ctx context.Context, role string) (int64, error)
+	// GetTelegramAccount returns the student's Telegram link, which the worker needs
+	// to deliver tutor answers and channel changes.
+	GetTelegramAccount(ctx context.Context, userID int64) (*TelegramAccount, error)
 	TouchLastSeen(ctx context.Context, userID int64) error
 	// BootstrapAdmin creates or promotes the first staff account from a one-time
 	// token supplied by the deployer. It is a no-op when the token is empty.
@@ -377,9 +383,41 @@ func (s *service) SetRole(ctx context.Context, userID int64, role string) error 
 	return s.users.Update(ctx, user)
 }
 
+// SetStatus blocks or unblocks an account. Blocking revokes every outstanding
+// credential so an active session cannot outlive the block.
+func (s *service) SetStatus(ctx context.Context, userID int64, status string) error {
+	switch status {
+	case StatusActive, StatusBlocked:
+	default:
+		return apperrors.Validation("unsupported status").WithDetail("status", status)
+	}
+	user, err := s.users.FindByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	user.Status = status
+	if err := s.users.Update(ctx, user); err != nil {
+		return err
+	}
+	if status == StatusBlocked {
+		if err := s.tokens.DeleteForUser(ctx, userID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // TouchLastSeen records activity without blocking the caller.
 func (s *service) TouchLastSeen(ctx context.Context, userID int64) error {
 	return s.users.TouchLastSeen(ctx, userID, s.clock.Now())
+}
+
+// Count returns the total number of users for the admin overview.
+func (s *service) Count(ctx context.Context) (int64, error) { return s.users.Count(ctx) }
+
+// CountByRole returns the number of users in a role.
+func (s *service) CountByRole(ctx context.Context, role string) (int64, error) {
+	return s.users.CountByRole(ctx, role)
 }
 
 // BootstrapAdmin promotes (or creates) a staff account from a deployer-supplied
@@ -422,3 +460,8 @@ var ErrNotLinked = errors.New("identity: telegram account is not linked")
 func telegramRef(id int64) string { return fmt.Sprintf("tg-%d", id) }
 
 var _ = telegramRef
+
+// GetTelegramAccount returns the Telegram link for a user.
+func (s *service) GetTelegramAccount(ctx context.Context, userID int64) (*TelegramAccount, error) {
+	return s.accounts.FindByUserID(ctx, userID)
+}

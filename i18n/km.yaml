@@ -1,0 +1,51 @@
+# ScholarBot — Khmer messages (default locale)
+# Keys mirror the web catalogs in web/packages/i18n.
+version: 1
+locale: km
+
+bot:
+  start:
+    welcome: "សួស្តី {{name}}! សូមស្វាគមន៍មកកាន់ ScholarBot។ ចុចតំណដើម្បីបើកកម្មវិធី៖ {{nameapp}}"
+  onboarding:
+    chooseGrade: "សូមជ្រើសរើសថ្នាក់របស់អ្នក ដើម្បីឱ្យខ្ញុំណែនាំមេរៀនត្រឹមត្រូវ។"
+    gradeSaved: "អរគុណ! ថ្នាក់របស់អ្នកត្រូវបានរក្សាទុក។"
+    useButtons: "សូមចុចប៊ូតុងខាងក្រោម ដើម្បីជ្រើសរើសថ្នាក់។"
+  lessons:
+    title: "មេរៀនដែលមាន៖"
+    empty: "មិនទាន់មានមេរៀននៅឡើយទេ។"
+    unavailable: "សេវាមេរៀនមិនទាន់អាចប្រើបានទេ។"
+    openApp: "បើកកម្មវិធីដើម្បីអានមេរៀន៖ {{url}}"
+    subjectSelected: "មុខវិជ្ជាដែលបានជ្រើសរើស៖ {{subject}}"
+  subscribe:
+    prompt: "សូមមើលគម្រោងជាវ និងរង្វាន់៖ {{url}}"
+    openCheckout: "បន្តទូទាត់៖ {{url}}"
+  account:
+    summary: "គណនី៖ {{name}}\nលេខសម្គាល់៖ {{id}}"
+  help:
+    commands: "ពាក្យបញ្ជា៖ /start /lessons /ask /subscribe /account /help"
+    prompt: "សូមសួរសំណួរអំពីមេរៀន ឬវាយ /help ដើម្បីមើលពាក្យបញ្ជា។"
+  ask:
+    empty: "សូមសរសេរសំណួររបស់អ្នកបន្ទាប់ពី /ask។"
+    unavailable: "សេវាគ្រូ AI មិនទាន់អាចប្រើបានទេ។"
+    thinking: "កំពុងគិត… សូមរង់ចាំបន្តិច។"
+    quotaExceeded: "អ្នកបានប្រើសំណួរប្រចាំថ្ងៃអស់ហើយ។ សូមធ្វើឱ្យប្រសើរ៖ {{url}}"
+  command:
+    unknown: "ពាក្យបញ្ជា /{{command}} មិនស្គាល់ទេ។ វាយ /help ដើម្បីមើលពាក្យបញ្ជា។"
+  common:
+    invalidChoice: "ជម្រើសមិនត្រឹមត្រូវ។ សូមព្យាយាមម្តងទៀត។"
+    stateReset: "សូមចាប់ផ្តើមឡើងវិញដោយ /start។"
+
+notifications:
+  subscription:
+    activated: "ការជាវរបស់អ្នកត្រូវបានធ្វើឱ្យសកម្ម។ អរគុណ!"
+    renewed: "ការជាវរបស់អ្នកត្រូវបានបន្ត។ អរគុណ!"
+    expiring: "ការជាវរបស់អ្នកនឹងផុតកំណត់ក្នុងរយៈពេលបីថ្ងៃ។"
+    expired: "ការជាវរបស់អ្នកបានផុតកំណត់។ សូមបន្តដើម្បីរក្សាការចូលប្រើ។"
+  payment:
+    failed: "ការទូទាត់មិនបានជោគជ័យទេ។ សូមព្យាយាមម្តងទៀត។"
+    success: "ការទូទាត់ទទួលបានជោគជ័យ។"
+  tutor:
+    answerReady: "ចម្លើយរបស់អ្នករួចរាល់ហើយ។"
+    quotaReached: "អ្នកបានប្រើសំណួរប្រចាំថ្ងៃអស់ហើយ។"
+  channel:
+    invite: "អ្នកអាចចូលរួមឆានែលសម្រាប់សមាជិកបានហើយ។"

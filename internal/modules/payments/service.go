@@ -3,12 +3,15 @@ package payments
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
+	"github.com/Jame2026/ScholarBot/internal/platform/db"
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
@@ -84,6 +87,8 @@ type Service interface {
 	AdminRefund(ctx context.Context, orderPublicID string, amountMinor int64, reason string) (*Refund, error)
 	HandleWebhook(ctx context.Context, in WebhookInput) (*WebhookEventRecord, error)
 	ProcessWebhookEvent(ctx context.Context, eventRecordID int64) error
+	// ProcessPendingWebhooks drains webhook rows whose queued processing was lost.
+	ProcessPendingWebhooks(ctx context.Context, limit int) (int, error)
 	Reconcile(ctx context.Context, limit int) (int, error)
 	ExpireStaleOrders(ctx context.Context, limit int) (int, error)
 	ListOrders(ctx context.Context, filter OrderFilter) ([]Order, int64, error)
@@ -140,24 +145,22 @@ type Transactor interface {
 	Transact(ctx context.Context, fn func(ctx context.Context, repo Repository) error) error
 }
 
-// GormTransactor adapts a *gorm.DB to the Transactor contract.
+// GormTransactor adapts a *gorm.DB to the Transactor contract, so transaction
+// ownership stays in the service layer.
 type GormTransactor struct {
-	DB   any // *gorm.DB, kept generic so unit tests build the service without a DB
+	DB   *gorm.DB
 	Repo Repository
 }
 
-// Transact runs fn in a transaction when a database is configured.
+// Transact runs fn in a database transaction, passing a transaction-bound
+// repository. Without a database (unit tests) it runs inline.
 func (t GormTransactor) Transact(ctx context.Context, fn func(ctx context.Context, repo Repository) error) error {
 	if t.DB == nil {
 		return fn(ctx, t.Repo)
 	}
-	type txRunner interface {
-		Transaction(fn func(txDB any) error) error
-	}
-	_ = txRunner(nil)
-	// The concrete wiring uses NewGormTransactor; this fallback keeps the fake
-	// transactor in tests simple.
-	return fn(ctx, t.Repo)
+	return db.InTx(ctx, t.DB, func(tx *gorm.DB) error {
+		return fn(ctx, t.Repo.WithTx(tx))
+	})
 }
 
 type service struct {
@@ -560,19 +563,13 @@ func (s *service) HandleWebhook(ctx context.Context, in WebhookInput) (*WebhookE
 
 // ProcessWebhookEvent applies a persisted, verified webhook. It is idempotent:
 // already-processed rows are skipped and a replayed payment is detected by the
-// payment status.
+// payment status, so a gateway retry can never activate twice.
 func (s *service) ProcessWebhookEvent(ctx context.Context, eventRecordID int64) error {
-	record, err := s.repo.FindWebhookEvent(ctx, "", "")
-	if err != nil {
-		_ = record
-	}
-	_ = record
-
-	stored, err := s.findWebhookByID(ctx, eventRecordID)
+	stored, err := s.repo.FindWebhookEventByID(ctx, eventRecordID)
 	if err != nil {
 		return err
 	}
-	if stored.ProcessStatus == WebhookProcessed {
+	if stored.ProcessStatus == WebhookProcessed || stored.ProcessStatus == WebhookIgnored {
 		return nil
 	}
 	if !stored.SignatureValid {
@@ -580,55 +577,66 @@ func (s *service) ProcessWebhookEvent(ctx context.Context, eventRecordID int64) 
 		return s.repo.UpdateWebhookEvent(ctx, stored)
 	}
 
-	payment, err := s.repo.FindPaymentByProviderRef(ctx, stored.Provider, "")
-	if err != nil {
-		_ = payment
-	}
-
-	// Decode the payload through the adapter so provider formats stay inside it.
 	gateway, err := s.gateways.Get(stored.Provider)
 	if err != nil {
 		return err
 	}
-	verified, err := gateway.VerifyWebhook(http.Header{}, []byte(stored.Payload))
+	// Decoding the stored payload through the adapter keeps provider formats
+	// inside the adapter boundary.
+	header := http.Header{}
+	header.Set("X-ScholarBot-Reprocess", "1")
+	verified, err := gateway.VerifyWebhook(header, []byte(stored.Payload))
 	if err != nil {
-		stored.ProcessStatus = WebhookFailed
-		message := err.Error()
-		stored.Error = &message
-		if updateErr := s.repo.UpdateWebhookEvent(ctx, stored); updateErr != nil {
-			return updateErr
-		}
-		return err
+		return s.markWebhookFailed(ctx, stored, err)
 	}
 
-	processed, err := s.applyVerifiedEvent(ctx, stored.Provider, verified)
+	changed, err := s.applyVerifiedEvent(ctx, stored.Provider, verified)
 	if err != nil {
-		stored.ProcessStatus = WebhookFailed
-		message := err.Error()
-		stored.Error = &message
-		if updateErr := s.repo.UpdateWebhookEvent(ctx, stored); updateErr != nil {
-			return updateErr
-		}
-		return err
+		return s.markWebhookFailed(ctx, stored, err)
 	}
-	_ = processed
-
+	if !changed {
+		// Nothing to apply (already paid). Record it as processed so the sweep
+		// stops revisiting it.
+		stored.ProcessStatus = WebhookProcessed
+	} else {
+		stored.ProcessStatus = WebhookProcessed
+	}
 	now := s.clock.Now()
-	stored.ProcessStatus = WebhookProcessed
 	stored.ProcessedAt = &now
 	return s.repo.UpdateWebhookEvent(ctx, stored)
 }
 
-// findWebhookByID loads a webhook row by primary key. The repository interface
-// exposes lookup by (provider, event_id); this helper keeps the ID lookup local
-// by scanning the pending set when needed.
-func (s *service) findWebhookByID(ctx context.Context, id int64) (*WebhookEventRecord, error) {
-	if finder, ok := s.repo.(interface {
-		FindWebhookEventByID(ctx context.Context, id int64) (*WebhookEventRecord, error)
-	}); ok {
-		return finder.FindWebhookEventByID(ctx, id)
+func (s *service) markWebhookFailed(ctx context.Context, stored *WebhookEventRecord, cause error) error {
+	stored.ProcessStatus = WebhookFailed
+	message := cause.Error()
+	stored.Error = &message
+	// Persisting the failure state matters more than the handler error, but both
+	// are reported so the worker retries.
+	if updateErr := s.repo.UpdateWebhookEvent(ctx, stored); updateErr != nil {
+		s.log.ErrorContext(ctx, "payments: failed to record webhook failure",
+			slog.Int64("webhook_event_id", stored.ID), slog.String("error", updateErr.Error()))
 	}
-	return nil, apperrors.NotFound("webhook event not found")
+	return cause
+}
+
+// ProcessPendingWebhooks drains webhook rows whose queued processing was lost
+// (for example a worker crash between persistence and enqueue). The scheduler
+// runs it, and it is safe to re-run.
+func (s *service) ProcessPendingWebhooks(ctx context.Context, limit int) (int, error) {
+	pending, err := s.repo.ListPendingWebhookEvents(ctx, limit)
+	if err != nil {
+		return 0, err
+	}
+	processed := 0
+	for _, event := range pending {
+		if err := s.ProcessWebhookEvent(ctx, event.ID); err != nil {
+			s.log.ErrorContext(ctx, "payments: pending webhook processing failed",
+				slog.Int64("webhook_event_id", event.ID), slog.String("error", err.Error()))
+			continue
+		}
+		processed++
+	}
+	return processed, nil
 }
 
 // applyVerifiedEvent marks the payment and order paid, then notifies billing.
@@ -766,7 +774,8 @@ func (s *service) ExpireStaleOrders(ctx context.Context, limit int) (int, error)
 		return 0, err
 	}
 	expired := 0
-	for _, order := range open {
+	for i := range open {
+		order := &open[i]
 		if !order.Expired(now) {
 			continue
 		}
@@ -832,5 +841,3 @@ func encodeRaw(raw []byte) string {
 	}
 	return string(encoded)
 }
-
-var _ = errors.New

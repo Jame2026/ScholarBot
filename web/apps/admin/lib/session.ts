@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 
-import { getEnv, useSecureCookies } from '@/lib/env';
+import { getEnv, shouldUseSecureCookies } from '@/lib/env';
 import {
   CSRF_COOKIE_NAME,
   SESSION_COOKIE_NAME,
@@ -67,7 +67,7 @@ export async function writeCsrfCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(CSRF_COOKIE_NAME, token, {
     httpOnly: false, // double-submit token must be readable by the browser form helper
-    secure: useSecureCookies(),
+    secure: shouldUseSecureCookies(),
     sameSite: 'lax',
     path: '/',
     maxAge: getEnv().ADMIN_SESSION_TTL_SECONDS,
@@ -81,7 +81,7 @@ export async function writeSessionCookie(payload: SessionPayload): Promise<void>
   const maxAge = Math.max(0, payload.expiresAt - Math.floor(Date.now() / 1000));
   cookieStore.set(SESSION_COOKIE_NAME, value, {
     httpOnly: true,
-    secure: useSecureCookies(),
+    secure: shouldUseSecureCookies(),
     sameSite: 'lax',
     path: '/',
     maxAge,
@@ -92,7 +92,7 @@ export async function clearAuthCookies(): Promise<void> {
   const cookieStore = await cookies();
   const options = {
     httpOnly: true,
-    secure: useSecureCookies(),
+    secure: shouldUseSecureCookies(),
     sameSite: 'lax' as const,
     path: '/',
     maxAge: 0,

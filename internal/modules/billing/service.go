@@ -68,6 +68,7 @@ type Service interface {
 	HasLiveSubscription(ctx context.Context, userID int64) (bool, error)
 	SubscriptionFor(ctx context.Context, userID int64) (*Subscription, error)
 	SubscriptionByPublicID(ctx context.Context, publicID string) (*Subscription, error)
+	SubscriptionByID(ctx context.Context, id int64) (*Subscription, error)
 	EventsFor(ctx context.Context, subscriptionID int64, limit int) ([]SubscriptionEvent, error)
 
 	// EnsurePending creates the pending subscription that an order pays for.
@@ -90,6 +91,15 @@ type Service interface {
 	Stats(ctx context.Context) (BillingStats, error)
 	ListSubscriptions(ctx context.Context, filter SubscriptionFilter) ([]Subscription, int64, error)
 	PurgeEntitlementCache(ctx context.Context, userID int64) error
+
+	// Staff-facing operations used by the admin module. Each requires a reason and
+	// the admin module writes the audit row around the call.
+	AdminActivateByPublicID(ctx context.Context, subscriptionPublicID string, reason string) error
+	CancelByStaff(ctx context.Context, subscriptionPublicID string, reason string) error
+	StatsByStatus(ctx context.Context) (map[string]int64, error)
+	// SubscriptionsExpiringSoon lists active subscriptions ending in a window, for
+	// renewal reminders.
+	SubscriptionsExpiringSoon(ctx context.Context, from, to time.Time, limit int) ([]Subscription, error)
 }
 
 // BillingStats feeds the admin overview.
@@ -295,6 +305,12 @@ func (s *service) SubscriptionFor(ctx context.Context, userID int64) (*Subscript
 // SubscriptionByPublicID returns a subscription by external identifier.
 func (s *service) SubscriptionByPublicID(ctx context.Context, publicID string) (*Subscription, error) {
 	return s.repo.FindSubscriptionByPublicID(ctx, publicID)
+}
+
+// SubscriptionByID resolves a subscription by its internal identifier. It is
+// used by the payments-to-billing handoff, which carries the numeric id.
+func (s *service) SubscriptionByID(ctx context.Context, id int64) (*Subscription, error) {
+	return s.repo.FindSubscriptionByID(ctx, id)
 }
 
 // EventsFor returns the audit trail of a subscription.
@@ -536,6 +552,40 @@ func (s *service) PurgeEntitlementCache(ctx context.Context, userID int64) error
 	return s.cache.Delete(ctx, entitlementsKey(userID))
 }
 
+// AdminActivateByPublicID grants access by external subscription id, for staff
+// actions. The admin module validates the reason and writes the audit row.
+func (s *service) AdminActivateByPublicID(ctx context.Context, subscriptionPublicID string, reason string) error {
+	sub, err := s.repo.FindSubscriptionByPublicID(ctx, subscriptionPublicID)
+	if err != nil {
+		return err
+	}
+	_, err = s.AdminActivate(ctx, sub.ID, reason)
+	return err
+}
+
+// CancelByStaff schedules cancellation on the student's behalf.
+func (s *service) CancelByStaff(ctx context.Context, subscriptionPublicID string, reason string) error {
+	sub, err := s.repo.FindSubscriptionByPublicID(ctx, subscriptionPublicID)
+	if err != nil {
+		return err
+	}
+	_, err = s.Cancel(ctx, sub.ID, reason)
+	return err
+}
+
+// StatsByStatus returns subscription counts per status for the admin overview.
+func (s *service) StatsByStatus(ctx context.Context) (map[string]int64, error) {
+	out := map[string]int64{}
+	for _, status := range []string{StatusActive, StatusPastDue, StatusPending, StatusCanceled, StatusExpired} {
+		total, err := s.repo.CountByStatus(ctx, status)
+		if err != nil {
+			return nil, err
+		}
+		out[status] = total
+	}
+	return out, nil
+}
+
 // transition applies a state change inside one transaction and appends an event
 // row only when something actually changed. Mutators report whether they changed
 // state, which makes every transition idempotent: a replayed webhook or a
@@ -710,4 +760,10 @@ func (t GormTransactor) Transact(ctx context.Context, fn func(ctx context.Contex
 	return db.InTx(ctx, t.DB, func(tx *gorm.DB) error {
 		return fn(ctx, t.Repo.WithTx(tx))
 	})
+}
+
+// SubscriptionsExpiringSoon lists subscriptions whose period ends inside the
+// window, used by the scheduler for renewal reminders.
+func (s *service) SubscriptionsExpiringSoon(ctx context.Context, from, to time.Time, limit int) ([]Subscription, error) {
+	return s.repo.ListExpiringSoon(ctx, from, to, limit)
 }
