@@ -1,0 +1,13 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Newly published releases are allowed for the pinned toolchain versions above;
+# anything else must clear the default release-age gate.
+minimumReleaseAgeStrict: false
+
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  msw: true

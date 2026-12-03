@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "scholarbot-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.28.5",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev:student": "pnpm --filter @scholarbot/student dev",
+    "dev:admin": "pnpm --filter @scholarbot/admin dev",
+    "build": "pnpm --filter @scholarbot/student build && pnpm --filter @scholarbot/admin build",
+    "build:student": "pnpm --filter @scholarbot/student build",
+    "build:admin": "pnpm --filter @scholarbot/admin build",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "pnpm -r --parallel lint",
+    "test": "pnpm -r --parallel test",
+    "test:e2e": "pnpm --filter @scholarbot/student test:e2e && pnpm --filter @scholarbot/admin test:e2e",
+    "format": "prettier --write \"**/*.{ts,tsx,css,md,json}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,css,md,json}\"",
+    "storybook": "pnpm --filter @scholarbot/ui storybook",
+    "generate:api": "pnpm --filter @scholarbot/api-client generate",
+    "check": "pnpm typecheck && pnpm lint && pnpm test"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,45 @@
+# Binaries and build output
+/bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test and coverage output
+*.test
+*.out
+coverage.*
+/tests/evals/out/
+
+# Local configuration and secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Frontend
+web/node_modules/
+web/.next/
+web/.turbo/
+web/storybook-static/
+web/coverage/
+web/**/next-env.d.ts
+
+# Local runtime data
+/data/
+/tmp/
+uploads/
+
+# Local tooling caches (the sandbox keeps GOCACHE inside the workspace)
+/.gocache/
+*.tsbuildinfo

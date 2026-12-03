@@ -1,0 +1,16 @@
+{
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "plugins": [],
+  "overrides": [
+    {
+      "files": ["packages/i18n/src/messages/*.json"],
+      "options": { "printWidth": 60 }
+    }
+  ]
+}

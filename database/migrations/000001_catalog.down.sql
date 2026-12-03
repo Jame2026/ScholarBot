@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS lesson_sections;
+DROP TABLE IF EXISTS lessons;
+DROP TABLE IF EXISTS source_documents;
+DROP TABLE IF EXISTS chapters;
+DROP TABLE IF EXISTS curricula;
+DROP TABLE IF EXISTS subjects;
+DROP TABLE IF EXISTS grades;

@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+@import '@scholarbot/ui/styles.css';
+
+/*
+ * The design system owns the tokens (`@theme` in `@scholarbot/ui/styles.css`).
+ * This file only adds the admin shell's layout primitives and Khmer typography
+ * rules, which are different from the student app: a fixed-width sidebar and
+ * dense desktop tables, but the same Khmer line-height and no-uppercase rules
+ * from CONVENTIONS.md §10.
+ *
+ * Plain CSS (no `@apply`) is used for the shell so this file cannot break when
+ * a utility or token name changes inside `packages/ui`.
+ */
+@source './**/*.{ts,tsx}';
+@source '../components/**/*.{ts,tsx}';
+@source '../features/**/*.{ts,tsx}';
+@source '../../../packages/ui/src/**/*.{ts,tsx}';
+
+@theme {
+  /* Desktop-first back office: fixed sidebar, comfortable table width. */
+  --spacing-sidebar: 15rem;
+  --spacing-topbar: 4rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    /* Khmer needs a generous line box: stacked vowels and subscripts clip at
+     * tighter leading. System Khmer faces are the offline-safe fallback, so the
+     * admin build never depends on a font CDN. */
+    --admin-font-sans:
+      'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Battambang', 'Khmer OS', system-ui,
+      -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  html {
+    /* Khmer must never be uppercased or letter-spaced (CONVENTIONS.md §10). */
+    font-family: var(--admin-font-sans);
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-surface, #f8fafc);
+    color: var(--color-fg, #0f172a);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Dense tables: numbers and Latin identifiers stay aligned in a column. */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus, #2563eb);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Long Khmer bodies and provider references may have no break opportunity. */
+  .admin-break-anywhere {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-layout {
+    display: grid;
+    grid-template-columns: var(--spacing-sidebar) minmax(0, 1fr);
+    grid-template-rows: var(--spacing-topbar) minmax(0, 1fr);
+    grid-template-areas:
+      'sidebar topbar'
+      'sidebar main';
+    min-height: 100dvh;
+  }
+
+  .admin-sidebar {
+    grid-area: sidebar;
+  }
+
+  .admin-topbar {
+    grid-area: topbar;
+  }
+
+  .admin-main {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  @media (max-width: 64rem) {
+    .admin-layout {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'topbar'
+        'main';
+    }
+
+    .admin-sidebar {
+      display: none;
+    }
+  }
+}
