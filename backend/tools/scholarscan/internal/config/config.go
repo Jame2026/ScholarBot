@@ -73,7 +73,7 @@ func Default() Config {
 	return Config{
 		Version: 1,
 		Scope: ScopeConfig{
-			Include: []string{"internal/**", "cmd/**", "web/**", "database/**", "prompts/**", "i18n/**", "tools/scholarscan/**"},
+			Include: []string{"backend/internal/**", "backend/cmd/**", "web/**", "backend/database/**", "backend/prompts/**", "backend/i18n/**", "backend/tools/scholarscan/**"},
 			Exclude: []string{"**/*_gen.go", "**/node_modules/**", "web/**/.next/**", "**/testdata/**"},
 		},
 		Analyzers: AnalyzerConfig{

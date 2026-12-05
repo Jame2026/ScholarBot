@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 )
@@ -47,6 +48,11 @@ func TestRunnerRun_Golangci(t *testing.T) {
 	if len(result.Findings) == 0 {
 		t.Fatal("expected findings from a repository with lint debt; the runner is not reading the report")
 	}
+	for _, f := range result.Findings {
+		if !strings.HasPrefix(f.File, "backend/") {
+			t.Fatalf("finding path %q is not repo-relative under backend/", f.File)
+		}
+	}
 }
 
 // TestRunnerRoot_IsRepoRoot asserts the runner hands the tool the repository root, not the
@@ -63,7 +69,7 @@ func TestRunnerRoot_IsRepoRoot(t *testing.T) {
 	if root == wd {
 		t.Skip("test binary already running at the repo root")
 	}
-	if _, err := os.Stat(root + "/go.mod"); err != nil {
-		t.Fatalf("derived root %q has no go.mod: %v", root, err)
+	if _, err := os.Stat(root + "/scholarscan.yaml"); err != nil {
+		t.Fatalf("derived root %q has no scholarscan.yaml: %v", root, err)
 	}
 }

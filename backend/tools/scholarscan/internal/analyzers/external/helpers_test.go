@@ -18,7 +18,7 @@ func repositoryRootForTest() (string, error) {
 		return "", err
 	}
 	for {
-		if _, statErr := os.Stat(filepath.Join(dir, "go.mod")); statErr == nil {
+		if _, statErr := os.Stat(filepath.Join(dir, "scholarscan.yaml")); statErr == nil {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)

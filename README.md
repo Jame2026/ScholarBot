@@ -32,21 +32,24 @@ dashboard.
 
 ```
 scholarbot/
-├── cmd/{api,bot,worker,scheduler,migrate}/   # five processes, one code base
-├── internal/
-│   ├── app/          # composition root: the only code that wires modules together
-│   ├── routes/  middleware/  http/   # transport (moving into modules/*/internal/transport)
-│   ├── platform/     # config, db, cache, queue, storage, clock, idgen, logger
-│   ├── kernel/       # shared kernel: apperrors, money, khmer text, pagination, hashing, slug
-│   └── modules/
-│       ├── identity/  catalog/  ingestion/
-│       ├── billing/   payments/  telegram/
-│       └── ai/  notifications/  admin/
-├── database/{migrations,seeders}/
-├── prompts/          # versioned LLM prompt templates (also a Go package)
-├── i18n/             # bot/user-facing Khmer + English catalogs
-├── web/              # Next.js monorepo (student app, admin app, packages)
-├── tests/{integration,evals}/
+├── backend/              # Go module (go.mod, Makefile)
+│   ├── cmd/{api,bot,worker,scheduler,migrate}/   # five processes, one code base
+│   ├── cmd/ingest/       # one-shot ingestion tool
+│   ├── internal/
+│   │   ├── app/          # composition root: the only code that wires modules together
+│   │   ├── routes/  middleware/  http/   # transport (moving into modules/*/internal/transport)
+│   │   ├── platform/     # config, db, cache, queue, storage, clock, idgen, logger
+│   │   ├── kernel/       # shared kernel: apperrors, money, khmer text, pagination, hashing, slug
+│   │   └── modules/
+│   │       ├── identity/  catalog/  ingestion/
+│   │       ├── billing/   payments/  telegram/
+│   │       └── ai/  notifications/  admin/
+│   ├── database/{migrations,seeders}/
+│   ├── prompts/          # versioned LLM prompt templates (also a Go package)
+│   ├── i18n/             # bot/user-facing Khmer + English catalogs
+│   ├── tests/{integration,evals,architecture}/
+│   └── tools/scholarscan/
+├── web/                  # Next.js monorepo (student app, admin app, packages)
 └── docs/{adr,openapi}/
 ```
 
@@ -60,6 +63,7 @@ tests), and optionally Redis (in-memory drivers are used when `REDIS_ADDR` is
 empty).
 
 ```bash
+cd backend
 cp .env.example .env          # fill in DB_* and, for Telegram, the bot token
 make migrate-up               # apply database migrations
 make seed                     # load grades, subjects, plans, flags
@@ -90,11 +94,12 @@ See [`web/README.md`](web/README.md) for the package contract.
 ## Verification
 
 ```bash
+cd backend
 make check                    # gofmt + go vet + lint + unit tests
 go test ./...                 # unit tests
 make test-integration         # real PostgreSQL via testcontainers
 make test-evals               # real model provider; eval results go in the PR
-cd web && pnpm check          # frontend gate
+cd ../web && pnpm check       # frontend gate
 ```
 
 ## Operating notes

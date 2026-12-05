@@ -28,7 +28,7 @@ genuinely different vocabulary, and they already have separate normative documen
 │   ├── adr/                           ← system-wide decisions (0001-0003 today)
 │   ├── openapi/openapi.yaml
 │   └── agents/                        ← these consumer rules
-├── internal/                          ← backend context source
+├── backend/                           ← backend context source (Go module)
 └── web/
     ├── GLOSSARY.md                    ← frontend context (Next.js, Mini App, design system)
     ├── apps/{student,admin}/
@@ -39,7 +39,7 @@ Contexts:
 
 | Context | Root | Glossary | Scope |
 |---|---|---|---|
-| **backend** | `/` (`cmd/`, `internal/`, `database/`, `prompts/`, `i18n/`) | `GLOSSARY.md` | Go modular monolith: modules, services, repositories, migrations, payments, Telegram, LLM, ingestion |
+| **backend** | `backend/` (`cmd/`, `internal/`, `database/`, `prompts/`, `i18n/`) | `GLOSSARY.md` | Go modular monolith: modules, services, repositories, migrations, payments, Telegram, LLM, ingestion |
 | **frontend** | `web/` | `web/GLOSSARY.md` | Next.js monorepo: routes, features, packages, Base UI wrappers, Mini App |
 
 A decision that constrains both (for example a provider abstraction that both the API and the

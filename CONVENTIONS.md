@@ -1,5 +1,7 @@
 # ScholarBot Conventions
 
+> Go paths in this document (`cmd/`, `internal/`, `database/`, …) are relative to `backend/`.
+
 Rules for every contributor, human or AI agent. If a rule conflicts with existing code, follow this
 document and note the conflict in the PR or run report. See `ARCHITECTURE.md` for structure,
 modules and schema.

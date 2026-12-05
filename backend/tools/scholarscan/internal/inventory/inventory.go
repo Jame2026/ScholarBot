@@ -81,7 +81,7 @@ var defaultExcludes = []string{
 	"test-results/",
 	"playwright-report/",
 	"vendor/",
-	"tools/scholarscan/testdata/",
+	"backend/tools/scholarscan/testdata/",
 	".agents/",
 	".claude/",
 	".gocache/",
@@ -205,6 +205,7 @@ func DetectLanguage(path string) Language {
 // ModuleFor maps a workspace path onto the module that owns it, matching the
 // layout in ARCHITECTURE.md §5. The module name is what rules and reports group by.
 func ModuleFor(path string) string {
+	path = strings.TrimPrefix(path, "backend/")
 	switch {
 	case strings.HasPrefix(path, "internal/modules/"):
 		rest := strings.TrimPrefix(path, "internal/modules/")

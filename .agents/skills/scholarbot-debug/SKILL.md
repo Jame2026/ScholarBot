@@ -54,7 +54,7 @@ Write down (ask the user only for what you cannot find yourself):
 4. Database state (read-only queries, see `references/playbooks.md`).
 5. Run `scholarscan scan --path <module>` if available: findings often point at the cause
    (missing idempotency, direct `time.Now()`, ignored errors, float money).
-6. Run targeted tests with `-race` and `-count=1` for Go: `go test -race -count=1 ./internal/modules/<m>/...`
+6. Run targeted tests with `-race` and `-count=1` for Go (from `backend/`): `go test -race -count=1 ./internal/modules/<m>/...`
 7. For frontend: reproduce in the browser at a mobile viewport and in a Telegram-WebView-sized
    viewport; check server vs client rendering and network calls.
 
@@ -79,7 +79,7 @@ Write down (ask the user only for what you cannot find yourself):
 - Smallest safe change; no unrelated refactors.
 - Add a **regression test** that fails before and passes after. For data issues, add a
   migration or a reviewed admin/backfill job, idempotent and reversible where possible.
-- Run `make lint test` (and `scholarscan scan --diff origin/main` if available). Fix new
+- Run `make lint test` in `backend/` (and `scholarscan scan --diff origin/main` if available). Fix new
   findings; do not suppress to get green.
 - Consider the blast radius: other callers, retries, in-flight jobs, existing bad data that the
   bug already produced (needs a backfill or repair plan).

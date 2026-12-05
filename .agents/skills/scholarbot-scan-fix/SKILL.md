@@ -21,7 +21,7 @@ scholarscan scan --path <dir>                                     # focused
 Fallback if the tool is not available yet (say so in the report):
 
 ```bash
-make lint test
+cd backend && make lint test
 golangci-lint run ./...
 go vet ./... && govulncheck ./...
 gitleaks detect --no-banner
@@ -77,7 +77,7 @@ Allowed only when the finding is a true false positive or an accepted, documente
 ## 5. Verify
 
 1. Re-run the same scan command; confirm the targeted findings are gone and no new ones appeared.
-2. Run `make lint test` (and frontend tests if `web/` changed).
+2. Run `make lint test` in `backend/` (and frontend tests if `web/` changed).
 3. Confirm the quality gate status.
 
 ## 6. Report (exact structure)

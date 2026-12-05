@@ -236,7 +236,7 @@ func checkTimeNow(source *Source) []findings.Finding {
 	}
 	// Process startup and the composition root legitimately need the real time, and the
 	// middleware measures request latency rather than domain time.
-	if strings.HasPrefix(source.File.Path, "cmd/") || source.File.Module == "app" ||
+	if strings.HasPrefix(source.File.Path, "backend/cmd/") || source.File.Module == "app" ||
 		source.File.Module == "middleware" {
 		return nil
 	}
@@ -274,7 +274,7 @@ func checkTimeNow(source *Source) []findings.Finding {
 
 // checkPanic enforces SCH-GO-009: no panic outside process startup.
 func checkPanic(source *Source) []findings.Finding {
-	if source.AST == nil || strings.HasPrefix(source.File.Path, "cmd/") || source.File.Module == "app" || source.File.IsTest {
+	if source.AST == nil || strings.HasPrefix(source.File.Path, "backend/cmd/") || source.File.Module == "app" || source.File.IsTest {
 		return nil
 	}
 	var out []findings.Finding

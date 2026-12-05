@@ -19,13 +19,14 @@ parser does not read grade or subject from document content.
 ## Running a pass
 
 ```sh
+cd backend
 make ingest GRADE=grade_12 SUBJECT=chemistry YEAR=2026
 # or
 go run ./cmd/ingest -grade=grade_12 -subject=chemistry -year=2026 -dir=./uploads/sources
 ```
 
 The same work also runs as the `ingestion.run` queue job, registered in
-`internal/modules/ingestion/jobs/jobs.go`. Both paths call `ingestion.Service.Run`, so they
+`backend/internal/modules/ingestion/jobs/jobs.go`. Both paths call `ingestion.Service.Run`, so they
 share every rule below.
 
 Exit status is non-zero only when the pass itself could not run (bad

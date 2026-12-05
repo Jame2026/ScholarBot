@@ -15,11 +15,11 @@ skills to use.
 ## Commands
 
 ```bash
-make check          # gofmt + go vet + lint + unit tests (backend gate)
-make test           # unit tests
-make test-integration   # real PostgreSQL via testcontainers
-cd web && pnpm check    # typecheck + lint + tests (frontend gate)
-make scan           # scholarscan: the quality gate
+cd backend && make check   # gofmt + go vet + lint + unit tests (backend gate)
+cd backend && make test    # unit tests
+cd backend && make test-integration   # real PostgreSQL via testcontainers
+cd backend && make scan    # scholarscan: the quality gate (scans backend/ and web/)
+cd web && pnpm check       # typecheck + lint + tests (frontend gate)
 ```
 
 ## Agent skills

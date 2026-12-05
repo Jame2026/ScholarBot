@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -38,6 +39,8 @@ type Tool struct {
 	ReportFormat string
 	// SkipWhenUnavailable records that the tool is absent instead of failing.
 	SkipWhenUnavailable bool
+	// Dir is the repo-relative directory the tool runs in; reported paths are prefixed with it.
+	Dir string
 }
 
 // Mode selects how much work the tool does.
@@ -95,7 +98,7 @@ func (r Runner) Run(ctx context.Context, tool Tool, mode Mode) Result {
 
 	args := tool.Args(mode)
 	cmd := exec.CommandContext(runCtx, tool.Command, args...)
-	cmd.Dir = r.Root
+	cmd.Dir = filepath.Join(r.Root, filepath.FromSlash(tool.Dir))
 	cmd.Env = r.toolEnv()
 
 	// Some tools (gitleaks) only emit machine-readable output to a file. Letting the runner
@@ -143,6 +146,13 @@ func (r Runner) Run(ctx context.Context, tool Tool, mode Mode) Result {
 	}
 	if debugEnabled() {
 		debugRecord(tool.Name, cmd.Args, r.Root, runErr, string(payload), stderr.String())
+	}
+	if tool.Dir != "" {
+		for i := range parsed {
+			if parsed[i].File != "" {
+				parsed[i].File = path.Join(tool.Dir, filepath.ToSlash(parsed[i].File))
+			}
+		}
 	}
 	result.Findings = parsed
 	return result

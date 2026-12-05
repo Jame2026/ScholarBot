@@ -259,9 +259,9 @@ func targetName(expr ast.Expr) string {
 // injection would be ceremony.
 func isInfrastructurePath(path string) bool {
 	switch {
-	case strings.HasPrefix(path, "internal/platform/"):
+	case strings.HasPrefix(path, "backend/internal/platform/"):
 		return true
-	case strings.HasPrefix(path, "tools/scholarscan/"):
+	case strings.HasPrefix(path, "backend/tools/scholarscan/"):
 		return true
 	case strings.Contains(path, "/adapters/"):
 		return true

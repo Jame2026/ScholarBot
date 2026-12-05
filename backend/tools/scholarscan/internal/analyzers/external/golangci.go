@@ -26,6 +26,7 @@ func GolangciTool() Tool {
 	return Tool{
 		Name:    "golangci-lint",
 		Command: "golangci-lint",
+		Dir:     "backend",
 		Args: func(Mode) []string {
 			return []string{
 				"run",

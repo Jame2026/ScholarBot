@@ -1,5 +1,7 @@
 # backend
 
+> Go paths in this document (`cmd/`, `internal/`, `database/`, …) are relative to `backend/`.
+
 The vocabulary of the ScholarBot backend: the Go modular monolith under `cmd/` and `internal/`.
 Read this before naming anything in an issue, a test, an ADR, or a commit.
 

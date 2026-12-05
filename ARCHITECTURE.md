@@ -2,6 +2,8 @@
 
 > Assumptions (edit if different): Go REST API with a Laravel-style layered structure, PostgreSQL
 > (+ pgvector), Redis, a **modular monolith** deployed as several processes from one repo.
+>
+> Go paths in this document (`cmd/`, `internal/`, `database/`, …) are relative to `backend/`.
 
 ## 1. Purpose and Product Scope
 
@@ -68,7 +70,7 @@ boundary) with **hard module boundaries enforced by the Go compiler**, so any mo
 become its own service without a rewrite.
 
 ```
-scholarbot/                                   # backend repo root
+backend/                                      # Go module root (repo: backend/ web/ docs/)
 ├── cmd/
 │   ├── api/main.go                           # HTTP API + payment webhooks
 │   ├── bot/main.go                           # Telegram webhook receiver
@@ -115,7 +117,6 @@ scholarbot/                                   # backend repo root
 ├── prompts/  i18n/                           # LLM prompt templates, bot message catalogs
 ├── tests/{integration,e2e,evals,architecture}/
 ├── tools/scholarscan/                        # code scanner (see CODE_SCAN.md)
-├── docs/{adr,runbooks}/
 ├── sqlc.yaml  Makefile  Dockerfile  go.mod
 ```
 

@@ -10,13 +10,13 @@ version: 1
 
 scope:
   include:
-    - internal/**
-    - cmd/**
+    - backend/internal/**
+    - backend/cmd/**
     - web/**
-    - database/**
-    - prompts/**
-    - i18n/**
-    - tools/scholarscan/**
+    - backend/database/**
+    - backend/prompts/**
+    - backend/i18n/**
+    - backend/tools/scholarscan/**
   exclude:
     - "**/*_gen.go"
     - "**/node_modules/**"

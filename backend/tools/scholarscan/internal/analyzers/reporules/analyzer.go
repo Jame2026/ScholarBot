@@ -101,7 +101,7 @@ func checkI18nParity(files []inventory.File) []findings.Finding {
 		if file.Language != inventory.LanguageYAML {
 			continue
 		}
-		isBackendCatalog := strings.HasPrefix(file.Path, "i18n/")
+		isBackendCatalog := strings.HasPrefix(file.Path, "backend/i18n/")
 		if !isBackendCatalog {
 			continue
 		}
@@ -112,15 +112,15 @@ func checkI18nParity(files []inventory.File) []findings.Finding {
 		catalogs[file.Path] = keys
 	}
 
-	km, hasKM := catalogs["i18n/km.yaml"]
-	en, hasEN := catalogs["i18n/en.yaml"]
+	km, hasKM := catalogs["backend/i18n/km.yaml"]
+	en, hasEN := catalogs["backend/i18n/en.yaml"]
 	if !hasKM || !hasEN {
 		return nil
 	}
 
 	var out []findings.Finding
-	out = append(out, compareKeySets("i18n/km.yaml", km, en)...)
-	out = append(out, compareKeySets("i18n/en.yaml", en, km)...)
+	out = append(out, compareKeySets("backend/i18n/km.yaml", km, en)...)
+	out = append(out, compareKeySets("backend/i18n/en.yaml", en, km)...)
 	return out
 }
 

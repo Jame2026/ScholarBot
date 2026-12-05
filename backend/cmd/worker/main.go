@@ -1,9 +1,4 @@
-// Command worker executes background jobs.
-//
-// Heavy or slow work never runs in a request path: ingestion, embeddings, tutor
-// answers, payment-webhook processing, notifications and channel syncing are all
-// queued by the api/bot processes and handled here. The handler sets live in
-// `<module>/jobs/`; this process only registers them (ARCHITECTURE.md §4).
+// Command worker runs background jobs from the queue.
 package main
 
 import (

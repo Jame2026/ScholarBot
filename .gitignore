@@ -1,5 +1,6 @@
 # Binaries and build output
 /bin/
+/backend/bin/
 /dist/
 *.exe
 *.exe~
@@ -11,7 +12,7 @@
 *.test
 *.out
 coverage.*
-/tests/evals/out/
+/backend/tests/evals/out/
 
 # Local configuration and secrets
 .env

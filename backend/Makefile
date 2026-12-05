@@ -14,7 +14,7 @@ tidy: ## Resolve and prune module dependencies
 
 .PHONY: fmt
 fmt: ## Format Go code with gofmt
-	gofmt -l -w $$(find . -name '*.go' -not -path './web/*')
+	gofmt -l -w $$(find . -name '*.go')
 
 .PHONY: vet
 vet: ## Run go vet
@@ -113,8 +113,8 @@ scan-sarif: ## Produce a SARIF report for code-scanning upload
 
 .PHONY: web-install
 web-install: ## Install frontend dependencies
-	cd web && pnpm install --frozen-lockfile || cd web && pnpm install
+	cd ../web && (pnpm install --frozen-lockfile || pnpm install)
 
 .PHONY: web-check
 web-check: ## Typecheck, lint and test the frontend
-	cd web && pnpm -r typecheck && pnpm -r lint && pnpm -r test
+	cd ../web && pnpm -r typecheck && pnpm -r lint && pnpm -r test

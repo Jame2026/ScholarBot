@@ -113,19 +113,19 @@ Exit codes: 0 pass, 1 gate failed, 2 tool error.
 `)
 }
 
-// repoRoot locates the workspace root by walking up to go.mod.
+// repoRoot locates the repository root by walking up to scholarscan.yaml.
 func repoRoot() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
 		return "", err
 	}
 	for {
-		if _, statErr := os.Stat(filepath.Join(dir, "go.mod")); statErr == nil {
+		if _, statErr := os.Stat(filepath.Join(dir, config.DefaultPath)); statErr == nil {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return "", errors.New("scholarscan: not inside the ScholarBot repository (no go.mod found)")
+			return "", errors.New("scholarscan: not inside the ScholarBot repository (no scholarscan.yaml found)")
 		}
 		dir = parent
 	}
