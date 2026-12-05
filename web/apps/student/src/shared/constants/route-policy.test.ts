@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   AUTHENTICATED_SEGMENTS,
   isAuthenticatedPath,
-  resolveSessionCookieName,
   splitLocalePath,
 } from './route-policy'
 
@@ -62,29 +61,5 @@ describe('isAuthenticatedPath', () => {
   it('does not match a segment by prefix', () => {
     expect(isAuthenticatedPath('/lessons-archive')).toBe(false)
     expect(isAuthenticatedPath('/tutorz')).toBe(false)
-  })
-})
-
-describe('resolveSessionCookieName', () => {
-  it('falls back to the documented cookie name', () => {
-    const previous = process.env.SESSION_COOKIE_NAME
-    delete process.env.SESSION_COOKIE_NAME
-
-    expect(resolveSessionCookieName()).toBe('sb_session')
-
-    process.env.SESSION_COOKIE_NAME = previous
-  })
-
-  it('honours a configured override', () => {
-    const previous = process.env.SESSION_COOKIE_NAME
-    process.env.SESSION_COOKIE_NAME = 'custom_session'
-
-    expect(resolveSessionCookieName()).toBe('custom_session')
-
-    if (previous === undefined) {
-      delete process.env.SESSION_COOKIE_NAME
-    } else {
-      process.env.SESSION_COOKIE_NAME = previous
-    }
   })
 })

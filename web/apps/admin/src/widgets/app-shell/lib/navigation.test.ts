@@ -11,14 +11,29 @@ import { ADMIN_DASHBOARD_SEGMENTS, ADMIN_ROUTES } from '@/shared/constants/route
 describe('ADMIN_NAV_SECTIONS', () => {
   const items = ADMIN_NAV_SECTIONS.flatMap((section) => [...section.items]);
 
-  it('links every dashboard segment exactly once', () => {
+  it('links every dashboard segment, directly or through its child pages, with no duplicates', () => {
     const dashboardLinks = items
       .map((item) => item.href)
       .filter((href) => href !== ADMIN_ROUTES.home);
     for (const segment of ADMIN_DASHBOARD_SEGMENTS) {
-      expect(dashboardLinks).toContain(segment);
+      const reachable = dashboardLinks.some(
+        (href) => href === segment || href.startsWith(`${segment}/`),
+      );
+      expect(reachable, `${segment} is not reachable from the sidebar`).toBe(true);
     }
     expect(new Set(dashboardLinks).size).toBe(dashboardLinks.length);
+  });
+
+  it('only links routes that exist under a dashboard segment', () => {
+    const dashboardLinks = items
+      .map((item) => item.href)
+      .filter((href) => href !== ADMIN_ROUTES.home);
+    for (const href of dashboardLinks) {
+      const owned = ADMIN_DASHBOARD_SEGMENTS.some(
+        (segment) => href === segment || href.startsWith(`${segment}/`),
+      );
+      expect(owned, `${href} is outside every dashboard segment`).toBe(true);
+    }
   });
 
   it('gives every item a catalog key so no link renders as a raw key', () => {

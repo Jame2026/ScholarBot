@@ -4,6 +4,7 @@ import { getUserApiClient } from '@/server/api'
 import { isAuthenticated } from '@/server/session'
 import { errorMessageKey } from '@/shared/lib/errors'
 
+import { orderIdSchema } from '../schemas/order-status-schema'
 import { toOrderSnapshot, type OrderSnapshot } from '../types'
 
 export type OrderStatusResult =
@@ -18,14 +19,19 @@ export type OrderStatusResult =
  * Route Handler. Success is derived exclusively from this payload: the return
  * URL of the gateway is never consulted.
  */
-export async function getOrderStatusAction(orderId: string): Promise<OrderStatusResult> {
+export async function getOrderStatusAction(orderId: unknown): Promise<OrderStatusResult> {
+  const parsed = orderIdSchema.safeParse(orderId)
+  if (!parsed.success) {
+    return { ok: false, errorKey: 'errors.validation' }
+  }
+
   if (!(await isAuthenticated())) {
     return { ok: false, errorKey: 'errors.unauthorized' }
   }
 
   try {
     const api = getUserApiClient()
-    const order = await api.orders.get(orderId)
+    const order = await api.orders.get(parsed.data)
 
     return { ok: true, order: toOrderSnapshot(order) }
   } catch (error) {

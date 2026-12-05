@@ -3,10 +3,8 @@ import type { AdminSubscription } from '@scholarbot/api-client';
 import { EmptyState } from '@scholarbot/ui';
 
 import { FilterBar } from '@/shared/components/filter-bar';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
-import { SubscriptionsTable } from '@/features/subscriptions/components/subscriptions-table';
-import { listSubscriptions } from '@/features/subscriptions/queries/subscriptions-queries';
-import { SUBSCRIPTION_STATUS_OPTIONS } from '@/features/subscriptions/types';
+import { PageHeader } from '@/widgets/page-header';
+import { SubscriptionsTable, listSubscriptions, SUBSCRIPTION_STATUS_OPTIONS } from '@/features/subscriptions';
 import { parseListQuery, subscriptionListQuerySchema, toSortingState } from '@/shared/lib/filters';
 import { getTranslator } from '@/i18n/request';
 import { can } from '@/shared/lib/permissions';

@@ -23,10 +23,12 @@ Capabilities:
 
 | Concern | Choice |
 |---|---|
-| Language / HTTP | Go, Gin (kept behind `routes/`) |
+| Language / HTTP | Go, Gin (behind `platform/httpx`; chi is an acceptable alternative) |
+| API contract | **OpenAPI-first**: spec in `api/openapi/`, server stubs via oapi-codegen, TS types generated for the frontend |
+| Async events | Transactional outbox + Redis queue (asynq) |
 | Database | PostgreSQL 15+ with `pgvector` |
 | Cache / queue / locks | Redis (asynq or equivalent for jobs) |
-| Data access | GORM **or** sqlc (pick one, do not mix) |
+| Data access | **pgx + sqlc** (type-safe SQL; no ORM) |
 | Migrations | golang-migrate (SQL) |
 | Object storage | S3-compatible (source documents, exports) |
 | Telegram | Bot API via webhook (library hidden behind `telegram` module interface) |
@@ -59,61 +61,136 @@ Capabilities:
 All share `internal/` modules. Heavy or slow work (LLM calls, ingestion, broadcasts) never runs in
 the webhook request path; it is queued and processed by the worker.
 
-## 5. Module Layout
+## 5. Backend Structure (Modular Monolith)
 
-Each domain is a module with its own services, repositories, and models. Modules talk to each other
-through **service interfaces**, never by reading another module's tables directly.
+Why this shape: one deployable code base (simple for a small team, one database transaction
+boundary) with **hard module boundaries enforced by the Go compiler**, so any module can later
+become its own service without a rewrite.
 
 ```
-scholarbot/
-├── cmd/{api,bot,worker,scheduler,migrate}/
+scholarbot/                                   # backend repo root
+├── cmd/
+│   ├── api/main.go                           # HTTP API + payment webhooks
+│   ├── bot/main.go                           # Telegram webhook receiver
+│   ├── worker/main.go                        # queue consumers (jobs, outbox relay)
+│   ├── scheduler/main.go                     # cron triggers (single instance / locked)
+│   └── migrate/main.go
+├── api/
+│   └── openapi/                              # OpenAPI spec (source of truth for API + frontend)
 ├── internal/
-│   ├── config/
-│   ├── platform/                # Cross-cutting infrastructure
-│   │   ├── db/  cache/  queue/  storage/  logger/  clock/  idgen/
-│   ├── routes/                  # Route registration per surface (api, admin, webhooks)
-│   ├── middleware/              # Auth, request ID, rate limit, recovery, webhook signature
-│   ├── http/{controllers,requests,resources}/
-│   ├── modules/
-│   │   ├── identity/            # users, telegram accounts, roles, auth
-│   │   ├── catalog/             # grades, subjects, curricula, chapters, lessons, sections
-│   │   ├── ingestion/           # sources, parser, normalizer, mapper, runs
-│   │   ├── billing/             # plans, prices, subscriptions, entitlements, coupons
-│   │   ├── payments/            # orders, payments, gateway adapters, webhook events
-│   │   ├── telegram/            # bot handlers, commands, conversation state, channels
-│   │   ├── ai/                  # LLM gateway, RAG, prompts, conversations, usage, evals
-│   │   ├── notifications/       # templates, outbound messages (Telegram, later email/SMS)
-│   │   └── admin/               # back-office use cases, audit log
-│   ├── apperrors/
-│   └── support/                 # Pagination, money, khmer text, hashing, slug
-├── database/{migrations,seeders}/
-├── prompts/                     # Versioned LLM prompt templates (Khmer + English)
-├── i18n/                        # Bot/user-facing message catalogs (km, en)
-├── web/                         # Frontend monorepo (see FRONTEND_ARCHITECTURE.md)
-├── tests/  docs/{adr,openapi}/
-├── ARCHITECTURE.md  FRONTEND_ARCHITECTURE.md  CONVENTIONS.md  Makefile  go.mod
+│   ├── app/                                  # COMPOSITION ROOT (only place that wires everything)
+│   │   ├── api.go  bot.go  worker.go  scheduler.go
+│   │   └── modules.go                        # constructs modules, passes contracts between them
+│   ├── platform/                             # infrastructure, no business rules
+│   │   ├── config/  logger/  clock/  idgen/
+│   │   ├── db/                               # pgx pool, TxManager (unit of work), migrations runner
+│   │   ├── cache/  queue/  storage/  lock/
+│   │   ├── httpx/                            # router, middleware (auth, request id, rate limit, recover)
+│   │   ├── outbox/                           # transactional outbox writer + relay
+│   │   ├── eventbus/                         # publish/subscribe over the queue, inbox dedupe
+│   │   └── telemetry/                        # OpenTelemetry traces, Prometheus metrics
+│   ├── kernel/                               # shared kernel: tiny, stable, no module imports
+│   │   ├── apperrors/  money/  khmer/  pagination/  ids/  validate/
+│   └── modules/
+│       ├── identity/   catalog/   ingestion/   billing/   payments/
+│       ├── telegram/   ai/   notifications/   admin/
+│       └── <module>/                         # every module has this anatomy:
+│           ├── <module>.go                   # PUBLIC CONTRACT: Service interface, DTOs, errors
+│           ├── events.go                     # PUBLIC events this module publishes
+│           ├── module.go                     # Register(): routes, jobs, event handlers
+│           └── internal/                     # PRIVATE: other modules cannot import (compiler-enforced)
+│               ├── domain/                   # entities, value objects, state machines, rules (pure Go, no IO)
+│               ├── service/                  # use cases / application services, transactions
+│               ├── repository/               # Postgres implementations
+│               │   └── queries/*.sql         # sqlc input (owned by this module's tables only)
+│               ├── transport/
+│               │   ├── http/                 # controllers, requests, resources, routes (Laravel-style naming)
+│               │   ├── bot/                  # Telegram handlers (telegram module)
+│               │   ├── jobs/                 # queue job handlers
+│               │   └── subscribers/          # handlers for other modules' events
+│               └── adapters/                 # external providers (payment gateways, LLM, Telegram API)
+├── database/
+│   ├── migrations/                           # NNNNNN_<module>_description.up|down.sql
+│   └── seeders/
+├── prompts/  i18n/                           # LLM prompt templates, bot message catalogs
+├── tests/{integration,e2e,evals,architecture}/
+├── tools/scholarscan/                        # code scanner (see CODE_SCAN.md)
+├── docs/{adr,runbooks}/
+├── sqlc.yaml  Makefile  Dockerfile  go.mod
 ```
 
-Inside each module: `service.go`, `repository.go`, `model.go`, `dto.go`, `errors.go`,
-`adapters/` (external providers), `jobs/` (background handlers).
+### Module rules
+1. **Public surface = the module's root package** (`billing.go`, `events.go`): interfaces, DTOs,
+   typed errors, event definitions. Nothing else is importable, because everything else lives
+   under `internal/`.
+2. A module's tables belong to that module only. No other module queries them; it calls the
+   public `Service` or consumes events.
+3. `domain/` has **zero** imports from platform, database, HTTP, or providers. It is where
+   business rules live and is tested without mocks.
+4. `adapters/` hold provider SDKs/clients and translate provider types to module types.
+5. `internal/app/` is the only code that knows all modules; it injects one module's public
+   interface into another (manual dependency injection, no globals, no service locator).
+6. Module dependency graph must be acyclic. Allowed direction (examples):
+   `telegram → billing, catalog, ai, identity`; `ai → catalog, billing(entitlements)`;
+   `payments → billing`; `billing → identity`; `ingestion → catalog`; `notifications` is a leaf.
+   Anything that would create a cycle becomes an **event** instead.
 
-## 6. Layer Rules
+## 6. Layers, Communication, and Transactions
 
-Dependencies point downward only:
-`routes → controllers → services → repositories → models`.
+### 6.1 Layers inside a module
+`transport → service → domain` and `service → repository`; `repository` and `domain` never
+import `service` or `transport`.
 
 | Layer | Does | Must NOT |
 |---|---|---|
-| Controller / bot handler | Parse input, call one service method, format output | Contain business logic, touch DB |
-| Request / Resource | Validate input / shape output | Query the DB, leak internal fields |
-| Service | Business rules, orchestration, transactions, entitlement checks | Depend on HTTP or Telegram types |
-| Repository | Persistence only | Contain business rules |
-| Adapter | Talk to one external provider, translate to internal types | Leak provider types past its boundary |
+| transport/http (controller, request, resource) | Bind and validate input, call one service method, map result to response shape | Business logic, SQL, provider calls |
+| transport/bot, jobs, subscribers | Same role for Telegram updates, queue jobs, and events | Business logic, SQL |
+| service | Use cases, authorization policies, transactions, calls to other modules' contracts, publishes events | HTTP/Telegram types, raw SQL |
+| domain | Rules, invariants, state machines (e.g., subscription transitions) | IO, `time.Now()`, context |
+| repository | SQL via sqlc, mapping rows to domain objects | Business rules |
+| adapters | Provider calls, retries, signature verification, error translation | Leaking provider types outward |
 
-- Services and repositories are interfaces; wiring is manual in `cmd/*/main.go`.
-- `context.Context` is the first argument everywhere.
-- **Provider SDKs live only inside `adapters/`.** The rest of the code sees internal interfaces
-  (`PaymentGateway`, `LLMClient`, `TelegramClient`).
+### 6.2 Communication between modules
+- **Synchronous (query or command that needs an answer now)**: call the other module's public
+  `Service` interface. Example: `ai` asks `billing.Entitlements.Limit(user, key)`.
+- **Asynchronous (something happened, others may react)**: publish an event through the
+  **transactional outbox**:
+  1. The service writes its change and an `outbox_events` row in the **same DB transaction**.
+  2. The relay (worker) publishes the event to the queue after commit.
+  3. Subscribers handle it idempotently, recording `event_id` in an inbox table to dedupe.
+- Events are past-tense facts with a version: `billing.subscription_activated.v1`,
+  `payments.payment_succeeded.v1`, `catalog.lesson_published.v1`,
+  `ingestion.lesson_changed.v1`.
+- Example chain: `payments` verifies webhook → publishes `payment_succeeded` → `billing`
+  activates subscription (own transaction) → publishes `subscription_activated` →
+  `telegram` syncs channel access, `notifications` sends the confirmation, `ai` refreshes quotas.
+- Never call external providers (payment, LLM, Telegram) inside a database transaction.
+
+### 6.3 Transactions
+- `platform/db.TxManager.WithTx(ctx, func(ctx) error)` opens a transaction; repositories read
+  the transaction from the context, so services compose several repository calls atomically.
+- One transaction per use case, opened in the service. Keep it short; lock rows with
+  `SELECT ... FOR UPDATE` where concurrency matters (order activation, quota increments).
+
+### 6.4 Persistence
+- `pgx` + `sqlc`: SQL is written by hand in `queries/*.sql`, types are generated. No ORM,
+  no hidden queries; easier to reason about locking, money, and idempotency.
+- Repositories return domain objects, not generated row structs.
+- Migrations are plain SQL, named with the owning module, and reviewed like code.
+
+### 6.5 API contract and authorization
+- **OpenAPI-first**: edit `api/openapi/`, generate server interfaces (oapi-codegen) that
+  controllers implement, and generate TypeScript types for the frontend from the same spec.
+  CI fails on spec/handler drift.
+- Authentication in `platform/httpx` middleware (Mini App token, browser cookie session,
+  admin session); **authorization is a service-level policy** (Laravel-gate style):
+  `policy.Can(actor, "refund:create", resource)`, never only a route check.
+
+### 6.6 Enforcement
+- Compiler: `internal/` blocks cross-module imports of private code.
+- Architecture tests in `tests/architecture/` (or `depguard`/`go-arch-lint`) assert the
+  allowed module graph, "domain imports nothing", and "provider SDKs only in adapters".
+- `scholarscan` rules SCH-GO-001 to SCH-GO-003 mirror these checks.
 
 ## 7. Data Model
 
@@ -197,6 +274,9 @@ usage_counters        id, user_id, key, period_start, period_end, used BIGINT   
 ### 7.7 Operations
 ```
 notifications_outbox  id, user_id, channel (telegram), template_key, payload JSONB, status, attempts, next_attempt_at
+outbox_events         id, event_id (UNIQUE), type, version, aggregate_type, aggregate_id, payload JSONB,
+                      created_at, published_at NULL      -- written in the same tx as the change
+processed_events      id, consumer, event_id, processed_at   UNIQUE (consumer, event_id)   -- inbox dedupe
 audit_logs            id, actor_user_id NULL, action, subject_type, subject_id, metadata JSONB, created_at
 feature_flags         id, key (UNIQUE), is_enabled, rules JSONB
 ```

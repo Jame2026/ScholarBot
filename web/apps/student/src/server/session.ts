@@ -5,10 +5,9 @@ import { cookies } from 'next/headers'
 import type { MeResponse } from '@scholarbot/api-client'
 
 import { getServerEnv, isProduction } from '@/env'
-import {
-  SESSION_COOKIE_NAME,
-  resolveSessionCookieName,
-} from '@/shared/constants/route-policy'
+import { SESSION_COOKIE_NAME } from '@/shared/constants/route-policy'
+
+import { resolveSessionCookieName } from './session-cookie-name'
 
 import { getUserApiClient } from './api'
 

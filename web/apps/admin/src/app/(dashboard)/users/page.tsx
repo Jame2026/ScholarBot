@@ -4,10 +4,8 @@ import type { Metadata } from 'next';
 import { EmptyState } from '@scholarbot/ui';
 
 import { FilterBar } from '@/shared/components/filter-bar';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
-import { UsersTable } from '@/features/users/components/users-table';
-import { listUsers } from '@/features/users/queries/users-queries';
-import { USER_ROLE_OPTIONS, USER_STATUS_OPTIONS } from '@/features/users/types';
+import { PageHeader } from '@/widgets/page-header';
+import { UsersTable, listUsers, USER_ROLE_OPTIONS, USER_STATUS_OPTIONS } from '@/features/users';
 import { parseListQuery, toSortingState, userListQuerySchema } from '@/shared/lib/filters';
 import { getTranslator } from '@/i18n/request';
 

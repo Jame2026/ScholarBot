@@ -2,10 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 
-import { isLocale } from '@scholarbot/i18n'
-
 import { setLocalePreference } from '@/server/preferences'
 import { isAuthenticated } from '@/server/session'
+import { localeSchema } from '@/shared/lib/locale'
 
 export interface UpdateLocaleResult {
   readonly ok: boolean
@@ -20,11 +19,13 @@ export interface UpdateLocaleResult {
  * written by `server/preferences`, where app code is allowed to touch cookies.
  */
 export async function updateLocaleAction(formData: FormData): Promise<UpdateLocaleResult> {
-  const requested = String(formData.get('locale') ?? '')
+  const parsed = localeSchema.safeParse(formData.get('locale'))
 
-  if (!isLocale(requested)) {
+  if (!parsed.success) {
     return { ok: false, errorKey: 'errors.validation' }
   }
+
+  const requested = parsed.data
 
   await setLocalePreference(requested)
 

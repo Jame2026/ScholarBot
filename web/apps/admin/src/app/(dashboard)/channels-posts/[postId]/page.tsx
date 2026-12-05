@@ -2,11 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
-import { PageHeader } from '@/widgets/page-header/components/page-header';
-import { ChannelPostCard } from '@/features/channels-posts/components/channel-post-card';
-import { DispatchChannelPostDialog } from '@/features/channels-posts/components/dispatch-channel-post-dialog';
-import { isDispatchable } from '@/features/channels-posts/types';
-import { getChannelPost } from '@/features/channels-posts/queries/channel-posts-queries';
+import { PageHeader } from '@/widgets/page-header';
+import { ChannelPostCard, DispatchChannelPostDialog, isDispatchable, getChannelPost } from '@/features/channels-posts';
 import { getTranslator } from '@/i18n/request';
 import { can } from '@/shared/lib/permissions';
 import { requireStaff } from '@/server/session';

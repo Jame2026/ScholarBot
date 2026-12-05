@@ -55,7 +55,11 @@ modules and schema.
 - Transactions are opened in **services**.
 - **Modules never read another module's tables.** Call the other module's service interface.
 - **Provider SDKs and HTTP clients are imported only inside `adapters/`.**
-- Dependency direction: `routes → controllers/handlers → services → repositories → models`.
+- Dependency direction inside a module: `transport → service → domain`, `service → repository`; `domain` imports nothing from platform, DB, HTTP, or providers.
+- Another module is reached only through its **public contract** (root package) or its published events; never through its `internal/`.
+- Cross-module reactions use the transactional outbox; never call providers inside a DB transaction.
+- Persistence is `pgx` + `sqlc`; SQL lives in the owning module's `internal/repository/queries/`.
+- The API is OpenAPI-first: change `api/openapi/` first, regenerate, then implement.
 
 ## 4. Database and Schema Conventions
 

@@ -4,10 +4,8 @@ import type { Metadata } from 'next';
 import { EmptyState } from '@scholarbot/ui';
 
 import { FilterBar } from '@/shared/components/filter-bar';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
-import { IngestionRunsTable } from '@/features/ingestion/components/ingestion-runs-table';
-import { INGESTION_STATUS_OPTIONS } from '@/features/ingestion/types';
-import { listIngestionRuns } from '@/features/ingestion/queries/ingestion-queries';
+import { PageHeader } from '@/widgets/page-header';
+import { IngestionRunsTable, INGESTION_STATUS_OPTIONS, listIngestionRuns } from '@/features/ingestion';
 import { ingestionListQuerySchema, parseListQuery, toSortingState } from '@/shared/lib/filters';
 import { getTranslator } from '@/i18n/request';
 

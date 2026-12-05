@@ -5,7 +5,7 @@ import { EmptyState } from '@scholarbot/ui';
 
 import { PageHeader } from '@/widgets/page-header';
 import { listPlans } from '@/features/plans';
-import { PlanCard } from '@/features/plans/components/plan-card';
+import { PlanCard } from '@/features/plans';
 import { getTranslator } from '@/i18n/request';
 
 export const metadata: Metadata = { title: 'Plans' };

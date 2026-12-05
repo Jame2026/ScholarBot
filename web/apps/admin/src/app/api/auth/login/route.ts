@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { loginSchema } from '@/features/auth/schemas/login-schema';
+import { loginSchema } from '@/features/auth';
 import { LoginError, loginWithCredentials } from '@/server/auth';
 import { assertSameOrigin, isMutationRejection } from '@/server/csrf';
 import { messageKeyForCode } from '@/shared/lib/errors';

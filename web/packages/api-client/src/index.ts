@@ -6,8 +6,9 @@
  * - `@scholarbot/api-client` — transport, wire types, query keys (any runtime).
  * - `@scholarbot/api-client/react` — TanStack Query hooks (client components).
  * - `@scholarbot/api-client/server` — request-bound client (server only).
- * - `@scholarbot/api-client/mocks` — MSW handlers and fixtures, re-exported from
- *   `@scholarbot/testing`.
+ *
+ * MSW handlers and fixtures live in `@scholarbot/testing`, which depends on this
+ * package for its wire types; this package must never depend back on it.
  */
 
 // --- transport ---------------------------------------------------------------

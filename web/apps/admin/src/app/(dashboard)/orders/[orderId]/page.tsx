@@ -3,13 +3,8 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
 import { DateTimeText } from '@/shared/components/date-time-text';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
-import { OrderSummaryCard } from '@/features/orders-payments/components/order-summary-card';
-import { OrderTimeline } from '@/features/orders-payments/components/order-timeline';
-import { PaymentsTable } from '@/features/orders-payments/components/payments-table';
-import { RefundOrderDialog } from '@/features/orders-payments/components/refund-order-dialog';
-import { RefundsTable } from '@/features/orders-payments/components/refunds-table';
-import { getOrder } from '@/features/orders-payments/queries/orders-queries';
+import { PageHeader } from '@/widgets/page-header';
+import { OrderSummaryCard, OrderTimeline, PaymentsTable, RefundOrderDialog, RefundsTable, getOrder } from '@/features/orders-payments';
 import { getTranslator } from '@/i18n/request';
 import { sumMinor, toMinorValue } from '@/shared/lib/money';
 import { can } from '@/shared/lib/permissions';

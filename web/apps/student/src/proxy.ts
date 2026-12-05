@@ -4,11 +4,8 @@ import createIntlMiddleware from 'next-intl/middleware'
 
 import { routing } from '@/i18n/routing'
 import { MINIAPP_BASE_PATH } from '@/shared/constants/routes'
-import {
-  isAuthenticatedPath,
-  resolveSessionCookieName,
-  splitLocalePath,
-} from '@/shared/constants/route-policy'
+import { isAuthenticatedPath, splitLocalePath } from '@/shared/constants/route-policy'
+import { resolveSessionCookieName } from '@/server/session-cookie-name'
 import { CSP_HEADER, CSP_NONCE_HEADER, buildContentSecurityPolicy, createNonce } from '@/server/csp'
 import { applySecurityHeaders } from '@/server/headers'
 

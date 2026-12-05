@@ -1,3 +1,5 @@
+import 'server-only'
+
 import type { AbstractIntlMessages } from 'next-intl'
 import { getMessages, type Locale } from '@scholarbot/i18n'
 import { setRequestLocale } from 'next-intl/server'

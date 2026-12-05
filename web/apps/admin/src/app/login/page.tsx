@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { LoginForm } from '@/features/auth/components/login-form';
+import { LoginForm } from '@/features/auth';
 import { getAdminLocale } from '@/i18n/request';
 import { translate } from '@/i18n/messages';
 

@@ -58,9 +58,3 @@ export function isAuthenticatedPath(pathWithoutLocale: string): boolean {
 
   return AUTHENTICATED_SEGMENTS.includes(firstSegment)
 }
-
-/** Reads the configured cookie name, falling back to the default. */
-export function resolveSessionCookieName(): string {
-  const configured = process.env.SESSION_COOKIE_NAME
-  return configured && configured.length > 0 ? configured : SESSION_COOKIE_NAME
-}

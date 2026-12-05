@@ -6,13 +6,9 @@ import { Card } from '@scholarbot/ui';
 
 import { DateTimeText } from '@/shared/components/date-time-text';
 import { DetailGrid } from '@/shared/components/detail-grid';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
+import { PageHeader } from '@/widgets/page-header';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { HoldLessonDialog } from '@/features/lessons-review/components/hold-lesson-dialog';
-import { LessonSectionsPreview } from '@/features/lessons-review/components/lesson-sections-preview';
-import { PublishLessonDialog } from '@/features/lessons-review/components/publish-lesson-dialog';
-import { canHold, canPublish } from '@/features/lessons-review/types';
-import { getLesson } from '@/features/lessons-review/queries/lessons-queries';
+import { HoldLessonDialog, LessonSectionsPreview, PublishLessonDialog, canHold, canPublish, getLesson } from '@/features/lessons-review';
 import { getTranslator } from '@/i18n/request';
 import { can } from '@/shared/lib/permissions';
 import { requireStaff } from '@/server/session';

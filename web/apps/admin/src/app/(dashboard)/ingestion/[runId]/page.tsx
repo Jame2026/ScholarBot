@@ -6,12 +6,9 @@ import { Card } from '@scholarbot/ui';
 
 import { DateTimeText } from '@/shared/components/date-time-text';
 import { DetailGrid } from '@/shared/components/detail-grid';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
+import { PageHeader } from '@/widgets/page-header';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { IngestionRunItems } from '@/features/ingestion/components/ingestion-run-items';
-import { RefreshIngestionButton } from '@/features/ingestion/components/refresh-ingestion-button';
-import { getIngestionRun } from '@/features/ingestion/queries/ingestion-queries';
-import { isRunInProgress } from '@/features/ingestion/types';
+import { IngestionRunItems, RefreshIngestionButton, getIngestionRun, isRunInProgress } from '@/features/ingestion';
 import { getTranslator } from '@/i18n/request';
 import { can } from '@/shared/lib/permissions';
 import { requireStaff } from '@/server/session';

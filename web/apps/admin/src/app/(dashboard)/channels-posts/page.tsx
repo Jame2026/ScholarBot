@@ -4,10 +4,8 @@ import type { Metadata } from 'next';
 import { EmptyState } from '@scholarbot/ui';
 
 import { FilterBar } from '@/shared/components/filter-bar';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
-import { ChannelPostsTable } from '@/features/channels-posts/components/channel-posts-table';
-import { CHANNEL_POST_STATUS_OPTIONS } from '@/features/channels-posts/types';
-import { listChannelPosts } from '@/features/channels-posts/queries/channel-posts-queries';
+import { PageHeader } from '@/widgets/page-header';
+import { ChannelPostsTable, CHANNEL_POST_STATUS_OPTIONS, listChannelPosts } from '@/features/channels-posts';
 import { channelPostListQuerySchema, parseListQuery, toSortingState } from '@/shared/lib/filters';
 import { getTranslator } from '@/i18n/request';
 import { can } from '@/shared/lib/permissions';

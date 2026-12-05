@@ -4,9 +4,9 @@ import { getAdminLocale, getTranslator } from '@/i18n/request';
 import { ADMIN_ROUTES } from '@/shared/constants/routes';
 import { PageHeader } from '@/widgets/page-header';
 import { RecentActivity } from '@/widgets/recent-activity';
-import { getRecentActivity } from '@/widgets/recent-activity/queries/recent-activity';
+import { getRecentActivity } from '@/widgets/recent-activity';
 import { StatGrid } from '@/widgets/stat-grid';
-import { getOverviewCounts } from '@/widgets/stat-grid/queries/overview-counts';
+import { getOverviewCounts } from '@/widgets/stat-grid';
 
 export const metadata: Metadata = { title: 'Overview' };
 

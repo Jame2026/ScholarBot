@@ -7,7 +7,6 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./mocks": "./src/mocks/index.ts",
     "./react": "./src/react/index.ts",
     "./server": "./src/server/index.ts",
     "./query-keys": "./src/query-keys.ts"
@@ -19,15 +18,11 @@
     "generate": "openapi-typescript ../../../docs/openapi/openapi.yaml -o src/generated/schema.d.ts && prettier --write src/generated/schema.d.ts"
   },
   "peerDependencies": {
-    "@scholarbot/testing": "0.1.0",
     "@tanstack/react-query": "5.108.4",
     "msw": "2.15.0",
     "react": "19.3.1"
   },
   "peerDependenciesMeta": {
-    "@scholarbot/testing": {
-      "optional": true
-    },
     "@tanstack/react-query": {
       "optional": true
     },
@@ -39,7 +34,6 @@
     }
   },
   "devDependencies": {
-    "@scholarbot/testing": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",

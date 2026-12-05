@@ -4,10 +4,7 @@ import { EmptyState } from '@scholarbot/ui';
 
 import { FilterBar } from '@/shared/components/filter-bar';
 import { PageHeader } from '@/widgets/page-header';
-import { AuditLogTable } from '@/features/audit-log/components/audit-log-table';
-import { listAuditLogs } from '@/features/audit-log/queries/audit-log-queries';
-import { auditLogListQuerySchema } from '@/features/audit-log/schemas/audit-log-schemas';
-import { AUDIT_ACTION_OPTIONS, AUDIT_SUBJECT_TYPE_OPTIONS } from '@/features/audit-log/types';
+import { AuditLogTable, listAuditLogs, auditLogListQuerySchema, AUDIT_ACTION_OPTIONS, AUDIT_SUBJECT_TYPE_OPTIONS } from '@/features/audit-log';
 import { getTranslator } from '@/i18n/request';
 import { parseListQuery, toSortingState } from '@/shared/lib/filters';
 

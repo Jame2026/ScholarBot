@@ -4,10 +4,8 @@ import type { Metadata } from 'next';
 import { EmptyState } from '@scholarbot/ui';
 
 import { FilterBar } from '@/shared/components/filter-bar';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
-import { OrdersTable } from '@/features/orders-payments/components/orders-table';
-import { ORDER_STATUS_OPTIONS } from '@/features/orders-payments/types';
-import { listOrders } from '@/features/orders-payments/queries/orders-queries';
+import { PageHeader } from '@/widgets/page-header';
+import { OrdersTable, ORDER_STATUS_OPTIONS, listOrders } from '@/features/orders-payments';
 import { orderListQuerySchema, parseListQuery, toSortingState } from '@/shared/lib/filters';
 import { getTranslator } from '@/i18n/request';
 

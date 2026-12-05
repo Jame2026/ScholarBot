@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import * as root from './index'
-import * as mocks from './mocks'
 import type {
   AdminLessonReviewInput,
   AdminListParams,
@@ -196,19 +195,5 @@ describe('root entry — preserved public surface', () => {
     ] as const) {
       expect(api[namespace], `api.${namespace} is missing`).toBeTypeOf('object')
     }
-  })
-})
-
-describe('mocks entry — compatibility shim', () => {
-  it('re-exports the MSW handlers and fixtures from @scholarbot/testing', () => {
-    expect(mocks.handlers.length).toBeGreaterThan(0)
-    expect(mocks.resetMockState).toBeTypeOf('function')
-    expect(mocks.grade.public_id).toBeTruthy()
-    expect(mocks.khmerLongText.length).toBeGreaterThan(0)
-  })
-
-  it('exposes the envelope helpers', () => {
-    expect(mocks.envelope({ ok: true })).toEqual({ data: { ok: true } })
-    expect(mocks.paginated([], mocks.meta)).toEqual({ data: [], meta: mocks.meta })
   })
 })

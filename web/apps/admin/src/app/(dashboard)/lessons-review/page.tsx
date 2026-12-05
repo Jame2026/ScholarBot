@@ -4,10 +4,8 @@ import type { Metadata } from 'next';
 import { EmptyState } from '@scholarbot/ui';
 
 import { FilterBar } from '@/shared/components/filter-bar';
-import { PageHeader } from '@/widgets/page-header/components/page-header';
-import { LessonsTable } from '@/features/lessons-review/components/lessons-table';
-import { LESSON_STATUS_OPTIONS } from '@/features/lessons-review/types';
-import { listLessons } from '@/features/lessons-review/queries/lessons-queries';
+import { PageHeader } from '@/widgets/page-header';
+import { LessonsTable, LESSON_STATUS_OPTIONS, listLessons } from '@/features/lessons-review';
 import { lessonListQuerySchema, parseListQuery, toSortingState } from '@/shared/lib/filters';
 import { getTranslator } from '@/i18n/request';
 

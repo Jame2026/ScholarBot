@@ -1,6 +1,13 @@
+import { z } from 'zod'
+
 import { defaultLocale, isLocale, locales, type Locale } from '@scholarbot/i18n'
 
 /** Shared, client-safe locale helpers. */
+
+/** Zod schema for a locale coming from a form or Server Action argument. */
+export const localeSchema = z.custom<Locale>((value) => typeof value === 'string' && isLocale(value), {
+  message: 'Unsupported locale',
+})
 
 /** Locales in display order (Khmer first, because it is the product default). */
 export const supportedLocales: readonly Locale[] = locales

@@ -1,4 +1,5 @@
 import nextVitals from 'eslint-config-next/core-web-vitals';
+import { appImportRules } from '@scholarbot/config/app-imports';
 
 /**
  * Student app lint configuration.
@@ -22,6 +23,7 @@ const config = [
       '**/next-env.d.ts',
     ],
   },
+  ...appImportRules,
   {
     files: ['e2e/**/*.ts'],
     rules: {
