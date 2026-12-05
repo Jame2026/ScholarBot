@@ -11,12 +11,12 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/money"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/db"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
 	"github.com/Jame2026/ScholarBot/internal/platform/queue"
-	"github.com/Jame2026/ScholarBot/internal/support/money"
 )
 
 // OrderExpiry is how long a checkout intent stays payable.

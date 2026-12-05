@@ -11,11 +11,11 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/hashing"
+	"github.com/Jame2026/ScholarBot/internal/kernel/khmer"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/db"
-	"github.com/Jame2026/ScholarBot/internal/support/hashing"
-	"github.com/Jame2026/ScholarBot/internal/support/khmer"
 )
 
 // Parser turns a source document into structured lessons. Parsers are pure

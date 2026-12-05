@@ -34,9 +34,10 @@ dashboard.
 scholarbot/
 ├── cmd/{api,bot,worker,scheduler,migrate}/   # five processes, one code base
 ├── internal/
-│   ├── config/  apperrors/  routes/  middleware/  http/  worker/  app/
-│   ├── platform/     # db, cache, queue, storage, clock, idgen, logger, ratelimit
-│   ├── support/      # money, khmer text, pagination, hashing, slug
+│   ├── app/          # composition root: the only code that wires modules together
+│   ├── routes/  middleware/  http/   # transport (moving into modules/*/internal/transport)
+│   ├── platform/     # config, db, cache, queue, storage, clock, idgen, logger
+│   ├── kernel/       # shared kernel: apperrors, money, khmer text, pagination, hashing, slug
 │   └── modules/
 │       ├── identity/  catalog/  ingestion/
 │       ├── billing/   payments/  telegram/

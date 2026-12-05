@@ -7,7 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 )
 
 // LessonFilter narrows a lesson listing for students or staff.

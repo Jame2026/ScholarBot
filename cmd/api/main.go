@@ -1,7 +1,7 @@
 // Command api serves the public REST API, the admin API and provider webhooks.
 //
 // It is one of five processes built from this repository (api, bot, worker,
-// scheduler, migrate). Dependencies are wired in cmd/internal/wiring and the
+// scheduler, migrate). Dependencies are wired in internal/app and the
 // routes are assembled in internal/routes; this file only owns process lifecycle:
 // start, serve, shut down gracefully.
 package main
@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/cmd/internal/wiring"
+	"github.com/Jame2026/ScholarBot/internal/app"
 	"github.com/Jame2026/ScholarBot/internal/routes"
 )
 
@@ -32,7 +32,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	container, err := wiring.New(ctx)
+	container, err := app.New(ctx)
 	if err != nil {
 		return err
 	}

@@ -3,7 +3,7 @@ package requests
 import (
 	"strings"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 )
 
 // The admin payloads live here for the same reason as the client ones: the route

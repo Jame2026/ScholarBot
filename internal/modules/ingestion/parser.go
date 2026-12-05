@@ -8,7 +8,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/Jame2026/ScholarBot/internal/support/khmer"
+	"github.com/Jame2026/ScholarBot/internal/kernel/khmer"
 )
 
 // Registry resolves a parser for a source filename. It is the seam that lets

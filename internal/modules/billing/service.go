@@ -7,12 +7,12 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/money"
 	"github.com/Jame2026/ScholarBot/internal/platform/cache"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/db"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
-	"github.com/Jame2026/ScholarBot/internal/support/money"
 
 	"gorm.io/gorm"
 )

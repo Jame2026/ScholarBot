@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/khmer"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
-	"github.com/Jame2026/ScholarBot/internal/support/khmer"
 	"github.com/Jame2026/ScholarBot/prompts"
 )
 

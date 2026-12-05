@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/http/resources"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/modules/payments"
 	"github.com/Jame2026/ScholarBot/internal/modules/telegram"
 )

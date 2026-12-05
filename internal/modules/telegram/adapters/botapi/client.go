@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 )
 
 // BotAPIClient is the Bot API adapter. It is the only place that knows the

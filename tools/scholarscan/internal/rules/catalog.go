@@ -35,7 +35,7 @@ var catalog = map[string]Rule{
 	"SCH-GO-002": {
 		ID: "SCH-GO-002", Title: "Module imports another module's internals", Severity: findings.Critical, Type: findings.TypeConvention,
 		Why:  "ARCHITECTURE.md §6 and CONVENTIONS.md §3: modules never read another module's tables or internals, only its service interface.",
-		Fix:  "Depend on the other module's exported Service interface, or move the shared type into support/.",
+		Fix:  "Depend on the other module's exported Service interface, or move the shared type into kernel/.",
 		Tags: []string{"architecture", "modules"},
 	},
 	"SCH-GO-003": {
@@ -58,7 +58,7 @@ var catalog = map[string]Rule{
 	},
 	"SCH-GO-006": {
 		ID: "SCH-GO-006", Title: "Global mutable state or init() wiring", Severity: findings.Major, Type: findings.TypeConvention,
-		Why:  "CONVENTIONS.md §2: no global mutable state and no init() wiring; dependencies are injected in cmd/*/main.go.",
+		Why:  "CONVENTIONS.md §2: no global mutable state and no init() wiring; dependencies are injected in the internal/app composition root.",
 		Fix:  "Pass the dependency through a constructor and wire it in the composition root.",
 		Tags: []string{"testability", "architecture"},
 	},
@@ -91,7 +91,7 @@ var catalog = map[string]Rule{
 	"SCH-PAY-001": {
 		ID: "SCH-PAY-001", Title: "Money represented as a float", Severity: findings.Blocker, Type: findings.TypeBug,
 		Why:  "ARCHITECTURE.md §7 and CONVENTIONS.md §4: money is amount_minor BIGINT plus currency, never a float.",
-		Fix:  "Use support/money (or int64 minor units) and format at the presentation layer.",
+		Fix:  "Use kernel/money (or int64 minor units) and format at the presentation layer.",
 		Tags: []string{"payments", "money"},
 	},
 	"SCH-PAY-002": {
@@ -143,7 +143,7 @@ var catalog = map[string]Rule{
 	"SCH-KM-001": {
 		ID: "SCH-KM-001", Title: "Text sliced or measured by bytes or runes", Severity: findings.Major, Type: findings.TypeBug,
 		Why:  "CONVENTIONS.md §10: never truncate, reverse or index Khmer text by bytes or runes; use grapheme-aware helpers.",
-		Fix:  "Use support/khmer (Truncate, CountGraphemes) or @scholarbot/utils on the frontend.",
+		Fix:  "Use kernel/khmer (Truncate, CountGraphemes) or @scholarbot/utils on the frontend.",
 		Tags: []string{"khmer", "unicode"},
 	},
 	"SCH-KM-002": {

@@ -3,7 +3,7 @@ package ai
 import (
 	"context"
 
-	"github.com/Jame2026/ScholarBot/internal/support/khmer"
+	"github.com/Jame2026/ScholarBot/internal/kernel/khmer"
 )
 
 // LessonSectionInput is the slice of a lesson section the embedding pipeline

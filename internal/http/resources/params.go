@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/Jame2026/ScholarBot/internal/support/pagination"
+	"github.com/Jame2026/ScholarBot/internal/kernel/pagination"
 )
 
 // itoa formats an integer identifier. Kept as a tiny helper so every resource

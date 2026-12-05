@@ -25,7 +25,7 @@ go run ./cmd/ingest -grade=grade_12 -subject=chemistry -year=2026 -dir=./uploads
 ```
 
 The same work also runs as the `ingestion.run` queue job, registered in
-`internal/worker/handlers.go`. Both paths call `ingestion.Service.Run`, so they
+`internal/modules/ingestion/jobs/jobs.go`. Both paths call `ingestion.Service.Run`, so they
 share every rule below.
 
 Exit status is non-zero only when the pass itself could not run (bad

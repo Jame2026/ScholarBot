@@ -1,4 +1,4 @@
-package wiring
+package app
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/Jame2026/ScholarBot/internal/config"
 	"github.com/Jame2026/ScholarBot/internal/modules/notifications"
 	"github.com/Jame2026/ScholarBot/internal/modules/payments"
 	"github.com/Jame2026/ScholarBot/internal/modules/payments/adapters/fake"
@@ -17,6 +16,7 @@ import (
 	"github.com/Jame2026/ScholarBot/internal/modules/payments/adapters/payway"
 	"github.com/Jame2026/ScholarBot/internal/modules/telegram"
 	botapi "github.com/Jame2026/ScholarBot/internal/modules/telegram/adapters/botapi"
+	"github.com/Jame2026/ScholarBot/internal/platform/config"
 )
 
 // CookieWriter sets and clears the httpOnly session cookie.

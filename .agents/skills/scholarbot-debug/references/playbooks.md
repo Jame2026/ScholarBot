@@ -68,7 +68,7 @@ Verify with a recorded fixture through `VerifyWebhook` in a unit test; compare r
 
 ### 1.4 Wrong amount or currency
 Causes: float math; `amount_minor` vs major units confusion (USD cents vs KHR); coupon applied
-twice; rounding. Verify with table-driven tests on `support/money`. Fix: integer minor units only.
+twice; rounding. Verify with table-driven tests on `kernel/money`. Fix: integer minor units only.
 
 ### 1.5 Order stuck in `awaiting_payment`
 Causes: reconciliation job not running; provider lookup error swallowed; expiry job not

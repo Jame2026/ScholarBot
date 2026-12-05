@@ -52,7 +52,7 @@ Do not run LLM-layer review unless it is enabled in `scholarscan.yaml` and a bud
 3. Fix the **cause**, in the layer that owns the rule. Examples:
    - `SCH-GO-004` (time.Now): inject the `clock` interface; update tests to use a fake clock.
    - `SCH-GO-002` (cross-module import): call the other module's service interface instead.
-   - `SCH-PAY-001` (float money): switch to `support/money` and `amount_minor`.
+   - `SCH-PAY-001` (float money): switch to `kernel/money` and `amount_minor`.
    - `SCH-TG-002` / `SCH-TS-004` (hard-coded strings): add i18n keys in `km` **and** `en`.
    - `SCH-DB-004` (FK without index): new migration, never edit an old one.
    - `SCH-KM-001` (byte/rune truncation): use the grapheme-aware helper.

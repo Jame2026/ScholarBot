@@ -16,8 +16,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/http/resources"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 )
 
 // RequestID assigns an id to every request, echoes it back to the client and

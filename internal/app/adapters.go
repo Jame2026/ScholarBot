@@ -1,4 +1,4 @@
-package wiring
+package app
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 
 	"github.com/Jame2026/ScholarBot/internal/routes"
 
-	"github.com/Jame2026/ScholarBot/internal/config"
 	"github.com/Jame2026/ScholarBot/internal/modules/ai"
 	"github.com/Jame2026/ScholarBot/internal/modules/ai/adapters/openai"
 	"github.com/Jame2026/ScholarBot/internal/modules/billing"
@@ -17,6 +16,7 @@ import (
 	"github.com/Jame2026/ScholarBot/internal/modules/notifications"
 	"github.com/Jame2026/ScholarBot/internal/modules/payments"
 	"github.com/Jame2026/ScholarBot/internal/modules/telegram"
+	"github.com/Jame2026/ScholarBot/internal/platform/config"
 	"github.com/Jame2026/ScholarBot/internal/platform/queue"
 )
 

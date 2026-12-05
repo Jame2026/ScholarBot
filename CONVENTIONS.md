@@ -70,7 +70,7 @@ modules and schema.
 - Khmer text columns end `_km`, English `_en`.
 - Fixed value sets use `CHECK` constraints or enum types.
 - **Money**: `amount_minor BIGINT` + `currency` (ISO 4217). Never float/decimal-in-code math;
-  use the `support/money` type.
+  use the `kernel/money` type.
 - Natural keys get `UNIQUE` constraints. Provider references and webhook event IDs are `UNIQUE`
   (per provider) for idempotency.
 - Append-only tables (`subscription_events`, `payment_webhook_events`, `audit_logs`) are never
@@ -153,7 +153,7 @@ modules and schema.
 ## 10. Khmer and Unicode Rules
 
 - UTF-8 everywhere, no BOM. Normalize to **NFC** before storing or hashing.
-- Do not truncate, reverse, or index by bytes/runes; use grapheme-aware helpers in `support/khmer`.
+- Do not truncate, reverse, or index by bytes/runes; use grapheme-aware helpers in `kernel/khmer`.
 - Do not strip zero-width characters without reviewing context.
 - Do not assume spaces separate words; chunk by section/sentence (`។`, `៕`) and token budget.
 - Tests include real Khmer fixtures (headings, numerals `០១២៣`, punctuation).

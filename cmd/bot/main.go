@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/cmd/internal/wiring"
+	"github.com/Jame2026/ScholarBot/internal/app"
 	"github.com/Jame2026/ScholarBot/internal/routes"
 )
 
@@ -30,7 +30,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	container, err := wiring.New(ctx)
+	container, err := app.New(ctx)
 	if err != nil {
 		return err
 	}
@@ -42,7 +42,7 @@ func run() error {
 		}
 	}()
 
-	if err := wiring.MustValidateEnv(container); err != nil {
+	if err := app.MustValidateEnv(container); err != nil {
 		return err
 	}
 

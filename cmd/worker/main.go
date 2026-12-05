@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/cmd/internal/wiring"
+	"github.com/Jame2026/ScholarBot/internal/app"
 )
 
 func main() {
@@ -28,7 +28,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	container, err := wiring.New(ctx)
+	container, err := app.New(ctx)
 	if err != nil {
 		return err
 	}

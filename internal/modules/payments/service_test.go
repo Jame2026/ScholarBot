@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
 	"github.com/Jame2026/ScholarBot/internal/platform/logger"

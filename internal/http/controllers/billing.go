@@ -3,9 +3,9 @@ package controllers
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/http/requests"
 	"github.com/Jame2026/ScholarBot/internal/http/resources"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 )
 
 // BillingController serves plans, the student's subscription and entitlements.

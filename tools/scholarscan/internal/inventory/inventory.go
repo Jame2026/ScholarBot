@@ -212,18 +212,24 @@ func ModuleFor(path string) string {
 			return rest[:idx]
 		}
 		return rest
+	// platform/config keeps the "config" module name: the env-key rule keys on it.
+	case strings.HasPrefix(path, "internal/platform/config"):
+		return "config"
 	case strings.HasPrefix(path, "internal/platform/"):
 		rest := strings.TrimPrefix(path, "internal/platform/")
 		if idx := strings.Index(rest, "/"); idx > 0 {
 			return "platform/" + rest[:idx]
 		}
 		return "platform"
-	case strings.HasPrefix(path, "internal/support/"):
-		rest := strings.TrimPrefix(path, "internal/support/")
+	// kernel/apperrors keeps the "apperrors" module name that rules key on.
+	case strings.HasPrefix(path, "internal/kernel/apperrors"):
+		return "apperrors"
+	case strings.HasPrefix(path, "internal/kernel/"):
+		rest := strings.TrimPrefix(path, "internal/kernel/")
 		if idx := strings.Index(rest, "/"); idx > 0 {
-			return "support/" + rest[:idx]
+			return "kernel/" + rest[:idx]
 		}
-		return "support"
+		return "kernel"
 	case strings.HasPrefix(path, "internal/http/controllers"):
 		return "http/controllers"
 	case strings.HasPrefix(path, "internal/http/requests"):
@@ -234,12 +240,8 @@ func ModuleFor(path string) string {
 		return "routes"
 	case strings.HasPrefix(path, "internal/middleware"):
 		return "middleware"
-	case strings.HasPrefix(path, "internal/config"):
-		return "config"
-	case strings.HasPrefix(path, "internal/apperrors"):
-		return "apperrors"
-	case strings.HasPrefix(path, "cmd/internal/wiring"):
-		return "wiring"
+	case strings.HasPrefix(path, "internal/app/"):
+		return "app"
 	case strings.HasPrefix(path, "cmd/"):
 		rest := strings.TrimPrefix(path, "cmd/")
 		if idx := strings.Index(rest, "/"); idx > 0 {

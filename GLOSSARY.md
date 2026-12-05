@@ -16,7 +16,7 @@ Using them invites a bug, because several of them are the subject of a `scholars
 | **repository** | The persistence boundary inside a module. Owns SQL, translates driver errors into `apperrors`. | "DAO", "store", "gateway" |
 | **adapter** | A provider implementation under `modules/*/adapters/` (`khqr`, `payway`, `botapi`, `openai`). The only place provider wire formats exist. | "client" (reserved for the interface), "SDK" |
 | **platform** | Cross-cutting infrastructure: `db`, `cache`, `queue`, `storage`, `logger`, `clock`, `idgen`. | "infra", "lib", "common" |
-| **support** | Pure helpers: `money`, `khmer`, `pagination`, `hashing`, `slug`. No I/O, fully testable. | "util", "helper" |
+| **kernel** | The shared kernel under `internal/kernel/`: `apperrors`, `money`, `khmer`, `pagination`, `hashing`, `slug`. Tiny, stable, no I/O, imports no module or platform package. | "support", "util", "helper", "common" |
 
 ## Billing and payments
 

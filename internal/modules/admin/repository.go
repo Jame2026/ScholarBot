@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/Jame2026/ScholarBot/internal/support/pagination"
+	"github.com/Jame2026/ScholarBot/internal/kernel/pagination"
 )
 
 // Repository is the persistence boundary for the audit log.

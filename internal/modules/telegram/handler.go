@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/khmer"
 	"github.com/Jame2026/ScholarBot/internal/modules/identity"
 	"github.com/Jame2026/ScholarBot/internal/modules/notifications"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/queue"
-	"github.com/Jame2026/ScholarBot/internal/support/khmer"
 )
 
 // CatalogReader resolves the lesson browsing tree for the /lessons command.

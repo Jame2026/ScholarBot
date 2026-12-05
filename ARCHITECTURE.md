@@ -90,7 +90,7 @@ scholarbot/                                   # backend repo root
 │   │   ├── eventbus/                         # publish/subscribe over the queue, inbox dedupe
 │   │   └── telemetry/                        # OpenTelemetry traces, Prometheus metrics
 │   ├── kernel/                               # shared kernel: tiny, stable, no module imports
-│   │   ├── apperrors/  money/  khmer/  pagination/  ids/  validate/
+│   │   ├── apperrors/  money/  khmer/  pagination/  hashing/  slug/  ids/  validate/
 │   └── modules/
 │       ├── identity/   catalog/   ingestion/   billing/   payments/
 │       ├── telegram/   ai/   notifications/   admin/
@@ -415,7 +415,7 @@ with overlap) → compute embeddings via `Embedder` → upsert `lesson_chunks` k
 ## 13. Khmer Language Handling
 
 - UTF-8 everywhere; NFC normalization on ingestion and before hashing.
-- Do not truncate by bytes/runes; use grapheme-aware helpers (`support/khmer`).
+- Do not truncate by bytes/runes; use grapheme-aware helpers (`kernel/khmer`).
 - Khmer has no word spaces: do not rely on whitespace tokenization for search or chunking;
   use section/sentence boundaries (`។`, `៕`) and token budgets.
 - Telegram messages: mind the 4096-character limit and Markdown/HTML escaping with Khmer text.

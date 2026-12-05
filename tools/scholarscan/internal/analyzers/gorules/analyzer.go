@@ -236,7 +236,7 @@ func checkTimeNow(source *Source) []findings.Finding {
 	}
 	// Process startup and the composition root legitimately need the real time, and the
 	// middleware measures request latency rather than domain time.
-	if strings.HasPrefix(source.File.Path, "cmd/") ||
+	if strings.HasPrefix(source.File.Path, "cmd/") || source.File.Module == "app" ||
 		source.File.Module == "middleware" {
 		return nil
 	}
@@ -274,7 +274,7 @@ func checkTimeNow(source *Source) []findings.Finding {
 
 // checkPanic enforces SCH-GO-009: no panic outside process startup.
 func checkPanic(source *Source) []findings.Finding {
-	if source.AST == nil || strings.HasPrefix(source.File.Path, "cmd/") || source.File.IsTest {
+	if source.AST == nil || strings.HasPrefix(source.File.Path, "cmd/") || source.File.Module == "app" || source.File.IsTest {
 		return nil
 	}
 	var out []findings.Finding
@@ -450,7 +450,7 @@ func checkMoneyFloat(source *Source) []findings.Finding {
 			for _, name := range value.Names {
 				if looksLikeMoney(name.Name, moneyWords) {
 					out = append(out, ruleFinding("SCH-PAY-001", source.File.Path, source.lineOf(value.Pos()),
-						"money value "+name.Name+" uses a float type; use support/money or int64 minor units"))
+						"money value "+name.Name+" uses a float type; use kernel/money or int64 minor units"))
 					break
 				}
 			}
@@ -506,7 +506,7 @@ func looksLikeMoney(name string, words []string) bool {
 // student-facing prose. Without both, it stays quiet.
 func checkKhmerSlicing(source *Source) []findings.Finding {
 	// The grapheme helpers are where this work belongs.
-	if source.File.Module == "support/khmer" {
+	if source.File.Module == "kernel/khmer" {
 		return nil
 	}
 	if source.AST == nil || source.File.IsTest || isInfrastructurePath(source.File.Path) {

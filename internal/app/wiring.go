@@ -1,12 +1,11 @@
-// Package wiring assembles the process dependency graph.
+// Package app is the composition root: it assembles the process dependency graph.
 //
-// ARCHITECTURE.md §6 says services and repositories are interfaces and "wiring is
-// manual in cmd/*/main.go". The graph is shared by five processes, so instead of
-// duplicating ~200 lines of constructor calls in each main, the composition lives
-// in `cmd/internal/wiring` — still inside `cmd/`, still manual, still no globals
-// and no `init()`. Each `main.go` calls exactly one constructor from here and
-// owns nothing but its process lifecycle.
-package wiring
+// ARCHITECTURE.md §5 rule 5: `internal/app/` is the only code that knows all
+// modules; it injects one module's public interface into another by hand — no
+// globals, no `init()`, no service locator. The graph is shared by five processes,
+// so each `main.go` calls exactly one constructor from here and owns nothing but
+// its process lifecycle.
+package app
 
 import (
 	"context"
@@ -19,7 +18,6 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
-	"github.com/Jame2026/ScholarBot/internal/config"
 	"github.com/Jame2026/ScholarBot/internal/modules/admin"
 	"github.com/Jame2026/ScholarBot/internal/modules/ai"
 	"github.com/Jame2026/ScholarBot/internal/modules/billing"
@@ -31,6 +29,7 @@ import (
 	"github.com/Jame2026/ScholarBot/internal/modules/telegram"
 	"github.com/Jame2026/ScholarBot/internal/platform/cache"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
+	"github.com/Jame2026/ScholarBot/internal/platform/config"
 	"github.com/Jame2026/ScholarBot/internal/platform/db"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
 	"github.com/Jame2026/ScholarBot/internal/platform/logger"

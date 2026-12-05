@@ -12,9 +12,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/http/resources"
-	"github.com/Jame2026/ScholarBot/internal/support/hashing"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/hashing"
 )
 
 // WebhookSignature verifies a provider webhook signature over the raw body

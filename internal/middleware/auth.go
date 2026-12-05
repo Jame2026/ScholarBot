@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/http/resources"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 )
 
 // Actor is the authenticated caller attached to the request context.

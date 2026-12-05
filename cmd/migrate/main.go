@@ -10,7 +10,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/Jame2026/ScholarBot/internal/config"
+	"github.com/Jame2026/ScholarBot/internal/platform/config"
 	"github.com/Jame2026/ScholarBot/internal/platform/db"
 )
 

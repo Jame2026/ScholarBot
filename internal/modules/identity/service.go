@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/hashing"
+	"github.com/Jame2026/ScholarBot/internal/kernel/khmer"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
-	"github.com/Jame2026/ScholarBot/internal/support/hashing"
-	"github.com/Jame2026/ScholarBot/internal/support/khmer"
 )
 
 // TelegramIdentity is the verified Telegram profile of a student. It is built

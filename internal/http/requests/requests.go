@@ -6,7 +6,7 @@ package requests
 import (
 	"strings"
 
-	"github.com/Jame2026/ScholarBot/internal/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 )
 
 // ValidationError accumulates field-level problems so a client receives every

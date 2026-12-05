@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Jame2026/ScholarBot/internal/support/khmer"
+	"github.com/Jame2026/ScholarBot/internal/kernel/khmer"
 )
 
 // Client is the Telegram Bot API boundary. The Bot API library and raw HTTP
