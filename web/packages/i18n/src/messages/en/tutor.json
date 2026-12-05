@@ -1,0 +1,47 @@
+{
+  "title": "Ask the AI tutor",
+  "subtitle": "Ask about a lesson and get an answer in Khmer",
+  "inputLabel": "Your question",
+  "inputPlaceholder": "Type your question here...",
+  "send": "Send",
+  "sending": "Sending...",
+  "thinking": "The tutor is thinking...",
+  "answerLabel": "Answer",
+  "sources": "Lesson sources",
+  "sourcesCount": "{count} sources",
+  "noSources": "No sources",
+  "openSource": "Open lesson",
+  "disclaimer": "Answers can be wrong. Please check them against the lesson and your teacher.",
+  "feedback": {
+    "question": "Was this answer helpful?",
+    "helpful": "Helpful",
+    "notHelpful": "Not helpful",
+    "thanks": "Thanks for your feedback!",
+    "commentLabel": "Additional comment",
+    "commentPlaceholder": "Tell us more (optional)",
+    "submit": "Send feedback"
+  },
+  "quota": {
+    "label": "Daily questions",
+    "remaining": "{remaining} of {limit} left",
+    "exhausted": "You have used all your questions for today",
+    "upgrade": "Upgrade to ask more",
+    "resetsAt": "Resets at {time}"
+  },
+  "errors": {
+    "timeout": "The answer took too long. Please try again.",
+    "failed": "We could not get an answer. Please try again.",
+    "empty": "Type a question before sending.",
+    "tooLong": "Your question is too long. Please shorten it.",
+    "quota": "You have used all your questions. Upgrade or come back tomorrow."
+  },
+  "empty": {
+    "title": "Start asking",
+    "description": "Ask about any lesson and the tutor will answer using that lesson as a source.",
+    "suggestion1": "Explain quadratic equations to me",
+    "suggestion2": "Summarise the lesson about cells",
+    "suggestion3": "I do not understand this exercise"
+  },
+  "history": "Question history",
+  "newChat": "New chat"
+}

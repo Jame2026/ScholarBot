@@ -1,0 +1,128 @@
+/*
+ * Global base styles for the ScholarBot design system.
+ *
+ * Order matters: Tailwind first, then the design tokens, then the base layer.
+ * Khmer typography lives in `khmer.css` (imported beside this file by
+ * `styles/index.css`) so the rules that keep stacked diacritics from clipping
+ * are readable in one place.
+ *
+ * Safe-area variables come from the Telegram Mini App viewport so fixed chrome
+ * (bottom sheets, main buttons) never sits under the iOS home bar.
+ */
+@import 'tailwindcss';
+@import '../tokens/index.css';
+
+/* Safe-area and viewport variables, set by the Mini App bootstrap. */
+:root {
+  --safe-area-top: var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-area-right: var(--tg-safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-area-bottom: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-area-left: var(--tg-safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --app-height: var(--tg-viewport-stable-height, 100dvh);
+
+  /* Reduced-motion is respected globally (FRONTEND_ARCHITECTURE.md §12). */
+  color-scheme: light;
+}
+
+/* Dark theme: applied via `data-theme="dark"` on <html> or by system preference. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: oklch(0.21 0.012 250);
+  --color-surface-muted: oklch(0.25 0.012 250);
+  --color-surface-raised: oklch(0.28 0.014 250);
+  --color-border: oklch(0.34 0.014 250);
+  --color-border-strong: oklch(0.42 0.016 250);
+  --color-foreground: oklch(0.96 0.005 250);
+  --color-foreground-muted: oklch(0.76 0.01 250);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-surface: oklch(0.21 0.012 250);
+    --color-surface-muted: oklch(0.25 0.012 250);
+    --color-surface-raised: oklch(0.28 0.014 250);
+    --color-border: oklch(0.34 0.014 250);
+    --color-border-strong: oklch(0.42 0.016 250);
+    --color-foreground: oklch(0.96 0.005 250);
+    --color-foreground-muted: oklch(0.76 0.01 250);
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    /* Never uppercase or track the whole page: Khmer breaks under both. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-surface);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    -webkit-font-smoothing: antialiased;
+    min-block-size: var(--app-height);
+  }
+
+  /* Visible focus for keyboard users on every interactive element. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-inline-size: 100%;
+  }
+}
+
+@layer utilities {
+  /* Safe-area padding helpers for fixed chrome. */
+  .pt-safe {
+    padding-top: var(--safe-area-top);
+  }
+
+  .pb-safe {
+    padding-bottom: var(--safe-area-bottom);
+  }
+
+  .px-safe {
+    padding-inline: var(--safe-area-left) var(--safe-area-right);
+  }
+
+  /* Respect reduced motion everywhere animation is used. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Base UI overlay transitions, driven by data attributes only (no JS toggling). */
+@layer components {
+  .sb-overlay-popup {
+    transition:
+      opacity 150ms ease,
+      transform 150ms ease;
+  }
+
+  .sb-overlay-popup[data-starting-style],
+  .sb-overlay-popup[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}

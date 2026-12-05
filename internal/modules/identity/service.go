@@ -2,8 +2,6 @@ package identity
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -81,6 +79,8 @@ type Service interface {
 	SetStatus(ctx context.Context, userID int64, status string) error
 	Count(ctx context.Context) (int64, error)
 	CountByRole(ctx context.Context, role string) (int64, error)
+	// ListUsers is the staff user list, filtered and paginated.
+	ListUsers(ctx context.Context, filter UserFilter) ([]User, int64, error)
 	// GetTelegramAccount returns the student's Telegram link, which the worker needs
 	// to deliver tutor answers and channel changes.
 	GetTelegramAccount(ctx context.Context, userID int64) (*TelegramAccount, error)
@@ -452,16 +452,12 @@ func (s *service) PurgeExpiredTokens(ctx context.Context) (int64, error) {
 	return s.tokens.DeleteExpired(ctx, s.clock.Now())
 }
 
-// ErrNotLinked reports a Telegram update from an account that has no user yet.
-var ErrNotLinked = errors.New("identity: telegram account is not linked")
-
-// Formatting helper kept here so callers cannot accidentally log the raw
-// Telegram id at info level.
-func telegramRef(id int64) string { return fmt.Sprintf("tg-%d", id) }
-
-var _ = telegramRef
-
 // GetTelegramAccount returns the Telegram link for a user.
 func (s *service) GetTelegramAccount(ctx context.Context, userID int64) (*TelegramAccount, error) {
 	return s.accounts.FindByUserID(ctx, userID)
+}
+
+// ListUsers returns a page of users for the back office.
+func (s *service) ListUsers(ctx context.Context, filter UserFilter) ([]User, int64, error) {
+	return s.users.List(ctx, filter)
 }

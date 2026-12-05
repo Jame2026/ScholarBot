@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,19 +17,19 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
-	"github.com/Jame2026/ScholarBot/internal/http/httpx"
+	"github.com/Jame2026/ScholarBot/internal/http/resources"
 )
 
 // RequestID assigns an id to every request, echoes it back to the client and
 // stores it in the context so logs can be correlated.
 func RequestID() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id := strings.TrimSpace(c.GetHeader(httpx.HeaderRequestID))
+		id := strings.TrimSpace(c.GetHeader(resources.HeaderRequestID))
 		if id == "" || len(id) > 128 {
 			id = uuid.NewString()
 		}
-		c.Set(httpx.ContextRequestID, id)
-		c.Header(httpx.HeaderRequestID, id)
+		c.Set(resources.ContextRequestID, id)
+		c.Header(resources.HeaderRequestID, id)
 		c.Next()
 	}
 }
@@ -40,7 +41,7 @@ func AccessLog(log *slog.Logger) gin.HandlerFunc {
 		start := time.Now()
 		c.Next()
 		attrs := []any{
-			slog.String("request_id", httpx.RequestID(c)),
+			slog.String("request_id", resources.RequestID(c)),
 			slog.String("method", c.Request.Method),
 			slog.String("route", c.FullPath()),
 			slog.String("path", c.Request.URL.Path),
@@ -70,11 +71,11 @@ func Recovery(log *slog.Logger) gin.HandlerFunc {
 			if recovered := recover(); recovered != nil {
 				log.ErrorContext(c.Request.Context(), "panic recovered",
 					slog.Any("panic", recovered),
-					slog.String("request_id", httpx.RequestID(c)),
+					slog.String("request_id", resources.RequestID(c)),
 					slog.String("route", c.FullPath()),
 					slog.String("stack", string(debug.Stack())),
 				)
-				c.AbortWithStatusJSON(http.StatusInternalServerError, httpx.ErrorEnvelope{Error: httpx.ErrorBody{
+				c.AbortWithStatusJSON(http.StatusInternalServerError, resources.ErrorEnvelope{Error: resources.ErrorBody{
 					Code:    apperrors.CodeInternal,
 					Message: "internal error",
 				}})
@@ -112,4 +113,12 @@ func SecurityHeaders() gin.HandlerFunc {
 		c.Header("X-Frame-Options", "DENY")
 		c.Next()
 	}
+}
+
+// strconvItoa renders a small non-negative integer for a header value.
+func strconvItoa(v int) string {
+	if v < 0 {
+		v = 0
+	}
+	return strconv.Itoa(v)
 }

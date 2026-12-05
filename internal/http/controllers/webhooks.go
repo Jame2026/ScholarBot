@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
-	"github.com/Jame2026/ScholarBot/internal/http/httpx"
+	"github.com/Jame2026/ScholarBot/internal/http/resources"
 	"github.com/Jame2026/ScholarBot/internal/modules/payments"
 	"github.com/Jame2026/ScholarBot/internal/modules/telegram"
 )
@@ -37,13 +37,13 @@ func NewWebhookController(paymentsService payments.Service, telegramHandler *tel
 func (h *WebhookController) Payment(c *gin.Context) {
 	provider := c.Param("provider")
 	if provider == "" {
-		httpx.Fail(c, h.log, apperrors.Validation("provider is required"))
+		resources.Fail(c, h.log, apperrors.Validation("provider is required"))
 		return
 	}
 
 	body, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
 	if err != nil {
-		httpx.Fail(c, h.log, apperrors.Validation("unreadable webhook body").WithCause(err))
+		resources.Fail(c, h.log, apperrors.Validation("unreadable webhook body").WithCause(err))
 		return
 	}
 
@@ -59,13 +59,13 @@ func (h *WebhookController) Payment(c *gin.Context) {
 		SignatureValid: true,
 	})
 	if err != nil {
-		httpx.Fail(c, h.log, err)
+		resources.Fail(c, h.log, err)
 		return
 	}
 
 	// Acknowledge immediately: the worker applies the event. Gateways retry on
 	// non-2xx, so only a persistence failure returns an error above.
-	httpx.OK(c, gin.H{"received": true, "event_id": record.EventID})
+	resources.OK(c, gin.H{"received": true, "event_id": record.EventID})
 }
 
 // Telegram handles POST /webhooks/telegram.
@@ -76,11 +76,11 @@ func (h *WebhookController) Payment(c *gin.Context) {
 func (h *WebhookController) Telegram(c *gin.Context) {
 	body, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
 	if err != nil {
-		httpx.Fail(c, h.log, apperrors.Validation("unreadable update body").WithCause(err))
+		resources.Fail(c, h.log, apperrors.Validation("unreadable update body").WithCause(err))
 		return
 	}
 	if h.telegram == nil {
-		httpx.Fail(c, h.log, apperrors.Unavailable("telegram bot is not configured"))
+		resources.Fail(c, h.log, apperrors.Unavailable("telegram bot is not configured"))
 		return
 	}
 	if err := h.telegram.HandleUpdate(c.Request.Context(), body); err != nil {
@@ -88,7 +88,7 @@ func (h *WebhookController) Telegram(c *gin.Context) {
 		// retrying a payload that will fail the same way again.
 		h.log.Error("telegram: webhook failed", "error", err.Error())
 	}
-	httpx.OK(c, gin.H{"ok": true})
+	resources.OK(c, gin.H{"ok": true})
 }
 
 // HasTelegram reports whether the bot handler is wired. The router uses it to
@@ -97,5 +97,5 @@ func (h *WebhookController) HasTelegram() bool { return h.telegram != nil }
 
 // Health reports process liveness.
 func (h *WebhookController) Health(c *gin.Context) {
-	httpx.OK(c, gin.H{"status": "ok"})
+	resources.OK(c, gin.H{"status": "ok"})
 }

@@ -1,0 +1,65 @@
+{
+  "title": "Checkout",
+  "selectTitle": "Choose the plan for you",
+  "selectPlan": "Select a plan",
+  "selectCycle": "Select a billing period",
+  "billingCycle": {
+    "monthly": "Monthly",
+    "quarterly": "3 months",
+    "yearly": "Yearly"
+  },
+  "perMonth": "per month",
+  "perYear": "per year",
+  "total": "Total",
+  "subtotal": "Subtotal",
+  "payWith": "Pay with",
+  "continue": "Continue to payment",
+  "creatingOrder": "Creating your order...",
+  "orderCreated": "Order created",
+  "orderId": "Order number",
+  "qr": {
+    "title": "Scan to pay",
+    "hint": "Open your banking app and scan this QR code.",
+    "alt": "Payment QR code",
+    "expiresIn": "Expires in {time}",
+    "openApp": "Open banking app",
+    "copyAmount": "Copy amount"
+  },
+  "openPaymentLink": "Open payment page",
+  "status": {
+    "pending": "Waiting for payment",
+    "paid": "Paid",
+    "failed": "Payment failed",
+    "expired": "Expired",
+    "refunded": "Refunded"
+  },
+  "polling": "Waiting for the bank to confirm...",
+  "pollingHint": "This usually takes less than a minute. Please keep this page open.",
+  "alreadyPaid": "I already paid",
+  "alreadyPaidHint": "If you already paid, please wait a moment. Confirmation can take 1-2 minutes.",
+  "secureNote": "We never store your card or bank details.",
+  "success": {
+    "title": "Payment successful!",
+    "description": "Your subscription is active. You can start studying now.",
+    "cta": "Start learning"
+  },
+  "failed": {
+    "title": "Payment was not successful",
+    "description": "Please try again, or choose a different payment method.",
+    "retry": "Try again"
+  },
+  "expired": {
+    "title": "This order expired",
+    "description": "Create a new order to continue.",
+    "retry": "Create a new order"
+  },
+  "cancelled": {
+    "title": "Payment cancelled",
+    "description": "You can pick a plan again at any time.",
+    "retry": "Choose a plan"
+  },
+  "orderSummary": "Order summary",
+  "planName": "Plan",
+  "duration": "Duration",
+  "durationDays": "{days} days"
+}

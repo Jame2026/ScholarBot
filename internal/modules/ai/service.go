@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
-	"github.com/Jame2026/ScholarBot/prompts"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
 	"github.com/Jame2026/ScholarBot/internal/support/khmer"
+	"github.com/Jame2026/ScholarBot/prompts"
 )
 
 // QuotaKeyAIQuestions is the usage counter key for the daily question limit.
@@ -69,6 +69,9 @@ type Service interface {
 	Stats(ctx context.Context) (AIStats, error)
 	ListRequests(ctx context.Context, filter LLMRequestFilter) ([]LLMRequest, int64, error)
 	ListFeedback(ctx context.Context, filter FeedbackFilter) ([]FeedbackRow, int64, error)
+	// EmbedLesson chunks a lesson and stores its vectors, replacing any previous
+	// chunks. It is idempotent per lesson and returns the chunk count.
+	EmbedLesson(ctx context.Context, lessonID int64) (int, error)
 }
 
 // Config carries the model tuning knobs.
@@ -87,6 +90,7 @@ func NewService(
 	llm LLMClient,
 	embedder Embedder,
 	retriever Retriever,
+	lessons LessonSource,
 	entitlements EntitlementReader,
 	config Config,
 	ids idgen.Generator,
@@ -113,6 +117,7 @@ func NewService(
 		llm:          llm,
 		embedder:     embedder,
 		retriever:    retriever,
+		lessons:      lessons,
 		entitlements: entitlements,
 		config:       config,
 		ids:          ids,
@@ -126,6 +131,7 @@ type service struct {
 	llm          LLMClient
 	embedder     Embedder
 	retriever    Retriever
+	lessons      LessonSource
 	entitlements EntitlementReader
 	config       Config
 	ids          idgen.Generator
@@ -479,7 +485,7 @@ func buildContextBlock(hits []RetrievalHit) string {
 		if i > 0 {
 			builder.WriteString("\n\n")
 		}
-		builder.WriteString(fmt.Sprintf("[%d] មេរៀន៖ %s\n%s", i+1, hit.LessonTitle, hit.TextKm))
+		fmt.Fprintf(&builder, "[%d] មេរៀន៖ %s\n%s", i+1, hit.LessonTitle, hit.TextKm)
 	}
 	return builder.String()
 }
@@ -500,7 +506,7 @@ func buildHistoryBlock(history []Message) string {
 		if message.Role == RoleAssistant {
 			speaker = "គ្រូ"
 		}
-		builder.WriteString(fmt.Sprintf("%s៖ %s\n", speaker, khmer.TruncateEllipsis(message.Content, 300)))
+		fmt.Fprintf(&builder, "%s៖ %s\n", speaker, khmer.TruncateEllipsis(message.Content, 300))
 	}
 	return strings.TrimSpace(builder.String())
 }

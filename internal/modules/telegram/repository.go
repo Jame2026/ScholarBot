@@ -65,7 +65,7 @@ func (r *repository) MarkUpdateProcessed(ctx context.Context, updateID int64, st
 		Updates(map[string]any{
 			"status":       status,
 			"processed_at": at,
-			"updated_at":   time.Now().UTC(),
+			"updated_at":   gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("telegram: mark update processed: %w", err)
@@ -195,7 +195,7 @@ func (r *repository) ListMembersByStatus(ctx context.Context, channelID int64, s
 }
 
 func (r *repository) UpdateMemberStatus(ctx context.Context, id int64, status string, at time.Time) error {
-	updates := map[string]any{"status": status, "updated_at": time.Now().UTC()}
+	updates := map[string]any{"status": status, "updated_at": gorm.Expr("now()")}
 	switch status {
 	case MemberJoined:
 		updates["joined_at"] = at
@@ -256,7 +256,7 @@ func (r *repository) MarkPostSent(ctx context.Context, id int64, messageID int64
 			"status":              PostSent,
 			"sent_at":             at,
 			"telegram_message_id": messageID,
-			"updated_at":          time.Now().UTC(),
+			"updated_at":          gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("telegram: mark post sent: %w", err)
@@ -266,7 +266,7 @@ func (r *repository) MarkPostSent(ctx context.Context, id int64, messageID int64
 
 func (r *repository) MarkPostStatus(ctx context.Context, id int64, status string) error {
 	err := r.db.WithContext(ctx).Model(&ChannelPost{}).Where("id = ?", id).
-		Updates(map[string]any{"status": status, "updated_at": time.Now().UTC()}).Error
+		Updates(map[string]any{"status": status, "updated_at": gorm.Expr("now()")}).Error
 	if err != nil {
 		return fmt.Errorf("telegram: update post status: %w", err)
 	}

@@ -1,14 +1,20 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 
+import { SECURITY_HEADERS } from './src/server/headers'
+import { MINIAPP_BASE_PATH } from './src/shared/constants/routes'
+
 /**
  * Student app build configuration (Mini App + web app + public site).
  *
- * Rendered mostly on the server so a low-end Android phone on a slow Cambodian
- * network downloads as little JavaScript as possible. Standalone output is used
- * for the Docker image deployed behind a CDN.
+ * Rendered mostly on the server so a low-end Android phone on a slow Cambodian network
+ * downloads as little JavaScript as possible. Standalone output is used for the Docker
+ * image deployed behind a CDN.
+ *
+ * The header list is imported from `src/server/headers.ts` rather than duplicated here,
+ * so the static headers and the proxy's per-request CSP cannot drift.
  */
-const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -32,15 +38,11 @@ const nextConfig: NextConfig = {
       {
         // Defence in depth: the proxy also sets CSP with a per-request nonce.
         source: '/:path*',
-        headers: [
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-        ],
+        headers: [...SECURITY_HEADERS],
       },
       {
         // The Mini App must be embeddable inside the Telegram WebView.
-        source: '/:locale/miniapp/:path*',
+        source: '/:locale' + MINIAPP_BASE_PATH + '/:path*',
         headers: [{ key: 'X-Frame-Options', value: 'ALLOWALL' }],
       },
     ]

@@ -6,8 +6,8 @@
  * import this factory so plugin configuration can never drift between them.
  *
  * The plugin is named **by string** rather than imported. Next resolves plugin
- * names relative to the config file that loads this factory
- * (`apps/*/postcss.config.mjs`), and the apps declare `@tailwindcss/postcss`
+ * names relative to the config file that loads this factory (each app's
+ * `postcss.config.mjs`), and the apps declare `@tailwindcss/postcss`
  * themselves. Importing it here instead would force this tooling package to
  * carry a runtime PostCSS dependency purely to re-export one call, and under
  * pnpm's strict layout an undeclared dependency is not resolvable from

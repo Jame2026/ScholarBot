@@ -1,0 +1,59 @@
+{
+  "generic": "Something went wrong. Please try again.",
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for may have moved or been deleted.",
+    "backHome": "Back to home"
+  },
+  "server": {
+    "title": "Server problem",
+    "description": "We are working on it. Please try again shortly.",
+    "retry": "Try again"
+  },
+  "network": {
+    "title": "No network connection",
+    "description": "Please check your internet connection and try again.",
+    "retry": "Try again"
+  },
+  "unauthorized": {
+    "title": "Sign in required",
+    "description": "Please sign in to continue to this page.",
+    "action": "Sign in"
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "description": "You do not have permission to view this page.",
+    "backHome": "Back to home"
+  },
+  "validation": {
+    "title": "Check your details",
+    "description": "Some of the information is not valid. Please review it and try again."
+  },
+  "rateLimited": {
+    "title": "Too many requests",
+    "description": "Please wait a moment and try again."
+  },
+  "quotaExceeded": {
+    "title": "Limit reached",
+    "description": "You have reached today's limit. Upgrade your plan or come back tomorrow.",
+    "upgrade": "Upgrade plan"
+  },
+  "boundary": {
+    "title": "Something went wrong",
+    "description": "We have recorded this problem. Please try again.",
+    "retry": "Try again"
+  },
+  "codes": {
+    "networkError": "Could not reach the network.",
+    "serverError": "Server error. Please try again.",
+    "unauthorized": "Please sign in again.",
+    "forbidden": "You do not have permission to do that.",
+    "notFound": "We could not find what you were looking for.",
+    "validationError": "Some details are invalid. Please review them.",
+    "rateLimited": "Too many requests. Please wait a moment.",
+    "quotaExceeded": "You reached today's limit.",
+    "paymentFailed": "The payment did not succeed.",
+    "orderExpired": "The order expired.",
+    "unknown": "Something went wrong."
+  }
+}

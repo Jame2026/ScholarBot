@@ -2,6 +2,7 @@ package ingestion
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -83,7 +84,7 @@ func (r *repository) FinishRun(ctx context.Context, run *Run) error {
 			"unchanged":      run.Unchanged,
 			"skipped":        run.Skipped,
 			"error_summary":  run.ErrorSummary,
-			"updated_at":     time.Now().UTC(),
+			"updated_at":     gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("ingestion: finish run %d: %w", run.ID, err)
@@ -95,7 +96,7 @@ func (r *repository) FindRun(ctx context.Context, id int64) (*Run, error) {
 	var run Run
 	err := r.db.WithContext(ctx).Where("id = ?", id).Take(&run).Error
 	if err != nil {
-		if err == gorm.ErrRecordNotFound {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, apperrors.NotFound("ingestion run not found")
 		}
 		return nil, fmt.Errorf("ingestion: find run: %w", err)
@@ -285,4 +286,10 @@ func (r *repository) MarkSourceIngested(ctx context.Context, id int64, at time.T
 		return fmt.Errorf("ingestion: mark source ingested: %w", err)
 	}
 	return nil
+}
+
+// GormTransactor adapts *gorm.DB to the Transactor contract.
+type GormTransactor struct {
+	DB   *gorm.DB
+	Repo Repository
 }

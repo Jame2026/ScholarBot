@@ -39,8 +39,8 @@ func (f *fakeRepository) FindConversation(_ context.Context, publicID string) (*
 	defer f.mu.Unlock()
 	for _, conversation := range f.conversations {
 		if conversation.PublicID == publicID {
-			copy := *conversation
-			return &copy, nil
+			cloned := *conversation
+			return &cloned, nil
 		}
 	}
 	return nil, apperrors.NotFound("conversation not found")
@@ -53,8 +53,8 @@ func (f *fakeRepository) FindConversationByID(_ context.Context, id int64) (*Con
 	if !ok {
 		return nil, apperrors.NotFound("conversation not found")
 	}
-	copy := *conversation
-	return &copy, nil
+	cloned := *conversation
+	return &cloned, nil
 }
 
 func (f *fakeRepository) FindOpenConversation(_ context.Context, userID int64, channel string) (*Conversation, error) {
@@ -62,8 +62,8 @@ func (f *fakeRepository) FindOpenConversation(_ context.Context, userID int64, c
 	defer f.mu.Unlock()
 	for _, conversation := range f.conversations {
 		if conversation.UserID == userID && conversation.Channel == channel && conversation.Status == "open" {
-			copy := *conversation
-			return &copy, nil
+			cloned := *conversation
+			return &cloned, nil
 		}
 	}
 	return nil, apperrors.NotFound("conversation not found")
@@ -74,8 +74,8 @@ func (f *fakeRepository) CreateConversation(_ context.Context, conversation *Con
 	defer f.mu.Unlock()
 	conversation.ID = f.nextID
 	f.nextID++
-	copy := *conversation
-	f.conversations[conversation.ID] = &copy
+	cloned := *conversation
+	f.conversations[conversation.ID] = &cloned
 	return nil
 }
 
@@ -93,8 +93,8 @@ func (f *fakeRepository) CreateMessage(_ context.Context, message *Message) erro
 	defer f.mu.Unlock()
 	message.ID = f.nextID
 	f.nextID++
-	copy := *message
-	f.messages[message.ID] = &copy
+	cloned := *message
+	f.messages[message.ID] = &cloned
 	return nil
 }
 
@@ -127,8 +127,8 @@ func (f *fakeRepository) FindMessage(_ context.Context, id int64) (*Message, err
 	if !ok {
 		return nil, apperrors.NotFound("message not found")
 	}
-	copy := *message
-	return &copy, nil
+	cloned := *message
+	return &cloned, nil
 }
 
 func (f *fakeRepository) CreateLLMRequest(_ context.Context, request *LLMRequest) error {
@@ -136,8 +136,8 @@ func (f *fakeRepository) CreateLLMRequest(_ context.Context, request *LLMRequest
 	defer f.mu.Unlock()
 	request.ID = f.nextID
 	f.nextID++
-	copy := *request
-	f.requests[request.ID] = &copy
+	cloned := *request
+	f.requests[request.ID] = &cloned
 	return nil
 }
 
@@ -169,8 +169,8 @@ func (f *fakeRepository) UpsertFeedback(_ context.Context, feedback *MessageFeed
 	defer f.mu.Unlock()
 	feedback.ID = f.nextID
 	f.nextID++
-	copy := *feedback
-	f.feedback[feedback.MessageID] = &copy
+	cloned := *feedback
+	f.feedback[feedback.MessageID] = &cloned
 	return nil
 }
 
@@ -181,8 +181,8 @@ func (f *fakeRepository) FindFeedback(_ context.Context, messageID int64) (*Mess
 	if !ok {
 		return nil, apperrors.NotFound("feedback not found")
 	}
-	copy := *feedback
-	return &copy, nil
+	cloned := *feedback
+	return &cloned, nil
 }
 
 func (f *fakeRepository) IncrementUsage(_ context.Context, userID int64, key string, periodStart, _ time.Time) (int64, error) {
@@ -284,8 +284,8 @@ type classifierLLM struct {
 	answer  string
 	// calls counts every Generate invocation so tests can assert that a quota
 	// rejection never reached the model.
-	calls     int
-	mu        sync.Mutex
+	calls       int
+	mu          sync.Mutex
 	generateErr error
 }
 

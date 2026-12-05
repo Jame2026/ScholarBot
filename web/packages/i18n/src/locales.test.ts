@@ -26,7 +26,20 @@ describe('isLocale', () => {
   })
 
   it('rejects values that are not supported locales', () => {
-    const invalid: unknown[] = ['fr', 'KM', 'km-KH', 'kh', '', 'english', null, undefined, 42, {}, [], true]
+    const invalid: unknown[] = [
+      'fr',
+      'KM',
+      'km-KH',
+      'kh',
+      '',
+      'english',
+      null,
+      undefined,
+      42,
+      {},
+      [],
+      true,
+    ]
     for (const value of invalid) expect(isLocale(value)).toBe(false)
   })
 

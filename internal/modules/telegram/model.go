@@ -12,8 +12,8 @@ const (
 
 // Channel kinds mirror the telegram_channels.kind check constraint.
 const (
-	KindBroadcast        = "broadcast"
-	KindSubscribersOnly  = "subscribers_only"
+	KindBroadcast       = "broadcast"
+	KindSubscribersOnly = "subscribers_only"
 )
 
 // Member status values mirror telegram_channel_members.status.

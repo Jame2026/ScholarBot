@@ -7,26 +7,46 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./mocks": "./src/mocks/index.ts"
+    "./mocks": "./src/mocks/index.ts",
+    "./react": "./src/react/index.ts",
+    "./server": "./src/server/index.ts",
+    "./query-keys": "./src/query-keys.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "generate": "openapi-typescript ../../docs/openapi/openapi.yaml -o src/generated/schema.d.ts"
+    "generate": "openapi-typescript ../../../docs/openapi/openapi.yaml -o src/generated/schema.d.ts && prettier --write src/generated/schema.d.ts"
   },
   "peerDependencies": {
-    "msw": "2.15.0"
+    "@scholarbot/testing": "0.1.0",
+    "@tanstack/react-query": "5.108.4",
+    "msw": "2.15.0",
+    "react": "19.3.1"
   },
   "peerDependenciesMeta": {
+    "@scholarbot/testing": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
+    },
     "msw": {
+      "optional": true
+    },
+    "react": {
       "optional": true
     }
   },
   "devDependencies": {
+    "@scholarbot/testing": "workspace:*",
+    "@tanstack/react-query": "5.108.4",
     "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
     "msw": "2.15.0",
     "openapi-typescript": "7.13.0",
+    "react": "19.3.1",
+    "server-only": "0.0.1",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   }

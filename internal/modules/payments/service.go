@@ -11,9 +11,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/Jame2026/ScholarBot/internal/platform/db"
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
+	"github.com/Jame2026/ScholarBot/internal/platform/db"
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
 	"github.com/Jame2026/ScholarBot/internal/platform/queue"
 	"github.com/Jame2026/ScholarBot/internal/support/money"
@@ -35,10 +35,10 @@ type CreateOrderInput struct {
 
 // CheckoutResult is what the checkout screen renders.
 type CheckoutResult struct {
-	Order      *Order
-	Charge     ChargeResult
-	Provider   string
-	Reused     bool
+	Order    *Order
+	Charge   ChargeResult
+	Provider string
+	Reused   bool
 }
 
 // WebhookInput is a raw gateway callback received by the API.
@@ -98,10 +98,10 @@ type Service interface {
 
 // PaymentStats feeds the admin overview.
 type PaymentStats struct {
-	PaidOrders           int64 `json:"paid_orders"`
-	AwaitingPayment      int64 `json:"awaiting_payment_orders"`
-	ExpiredOrders        int64 `json:"expired_orders"`
-	UnprocessedWebhooks  int64 `json:"unprocessed_webhooks"`
+	PaidOrders          int64 `json:"paid_orders"`
+	AwaitingPayment     int64 `json:"awaiting_payment_orders"`
+	ExpiredOrders       int64 `json:"expired_orders"`
+	UnprocessedWebhooks int64 `json:"unprocessed_webhooks"`
 }
 
 // NewService wires the payments service.
@@ -121,16 +121,16 @@ func NewService(
 		log = slog.Default()
 	}
 	return &service{
-		repo:       repo,
-		tx:         transactor,
-		gateways:   gateways,
-		quotes:     quotes,
-		paid:       paid,
-		jobs:       jobs,
-		ids:        ids,
-		clock:      clk,
-		log:        log,
-		orderTTL:   orderTTL,
+		repo:     repo,
+		tx:       transactor,
+		gateways: gateways,
+		quotes:   quotes,
+		paid:     paid,
+		jobs:     jobs,
+		ids:      ids,
+		clock:    clk,
+		log:      log,
+		orderTTL: orderTTL,
 	}
 }
 
@@ -143,13 +143,6 @@ type PriceQuoteProvider interface {
 // Transactor runs a unit of work against a repository bound to one transaction.
 type Transactor interface {
 	Transact(ctx context.Context, fn func(ctx context.Context, repo Repository) error) error
-}
-
-// GormTransactor adapts a *gorm.DB to the Transactor contract, so transaction
-// ownership stays in the service layer.
-type GormTransactor struct {
-	DB   *gorm.DB
-	Repo Repository
 }
 
 // Transact runs fn in a database transaction, passing a transaction-bound

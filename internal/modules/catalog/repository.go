@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -225,12 +224,12 @@ func (r *repository) CreateLesson(ctx context.Context, lesson *Lesson) error {
 func (r *repository) UpdateLesson(ctx context.Context, lesson *Lesson) error {
 	err := r.db.WithContext(ctx).Model(&Lesson{}).Where("id = ?", lesson.ID).
 		Updates(map[string]any{
-			"number":      lesson.Number,
-			"title_km":    lesson.TitleKm,
-			"summary_km":  lesson.SummaryKm,
+			"number":       lesson.Number,
+			"title_km":     lesson.TitleKm,
+			"summary_km":   lesson.SummaryKm,
 			"content_hash": lesson.ContentHash,
-			"sort_order":  lesson.SortOrder,
-			"updated_at":  time.Now().UTC(),
+			"sort_order":   lesson.SortOrder,
+			"updated_at":   gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("catalog: update lesson %d: %w", lesson.ID, err)
@@ -240,7 +239,7 @@ func (r *repository) UpdateLesson(ctx context.Context, lesson *Lesson) error {
 
 func (r *repository) UpdateLessonStatus(ctx context.Context, id int64, status string) error {
 	err := r.db.WithContext(ctx).Model(&Lesson{}).Where("id = ?", id).
-		Updates(map[string]any{"status": status, "updated_at": time.Now().UTC()}).Error
+		Updates(map[string]any{"status": status, "updated_at": gorm.Expr("now()")}).Error
 	if err != nil {
 		return fmt.Errorf("catalog: update lesson status %d: %w", id, err)
 	}

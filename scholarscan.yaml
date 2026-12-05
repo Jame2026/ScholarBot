@@ -1,0 +1,59 @@
+# scholarscan configuration
+#
+# The rules themselves live in tools/scholarscan/internal/rules and are documented in
+# CODE_SCAN.md. This file decides what runs and what fails the build.
+#
+# Changing a severity or a gate threshold has the same review weight as changing
+# CONVENTIONS.md (CODE_SCAN.md §17), so this file is intentionally short and explicit.
+
+version: 1
+
+scope:
+  include:
+    - internal/**
+    - cmd/**
+    - web/**
+    - database/**
+    - prompts/**
+    - i18n/**
+    - tools/scholarscan/**
+  exclude:
+    - "**/*_gen.go"
+    - "**/node_modules/**"
+    - "web/**/.next/**"
+    - "**/testdata/**"
+    - "**/*.d.ts"
+
+analyzers:
+  layers: [L1, L2]
+
+  # L1: wrapped mature analyzers. Each one degrades to "skipped" when the binary is
+  # absent, so a contributor without golangci-lint still gets the project rules.
+  golangci:
+    enabled: true
+  gitleaks:
+    enabled: true
+  tsc:
+    enabled: true
+  gosec:
+    enabled: false      # enable once the CI image ships it
+
+  # L3: LLM review. Off by default: it costs money and can be wrong, so every finding
+  # from it is advisory and marked needs_human_confirmation.
+  llm:
+    enabled: false
+    model_tier: standard
+    max_chunks_per_run: 40
+    budget_usd_per_run: 2.00
+    min_confidence: medium
+
+# Rules that are advisory in this repo. A downgrade here must be justified in the PR.
+severity_overrides:
+  SCH-KM-005: minor
+  SCH-REPO-004: minor
+
+gate:
+  # A gate that does not fail on blockers protects nothing; Validate() rejects such a
+  # config rather than letting it through.
+  fail_on: [blocker, critical]
+  max_new_major: 5

@@ -108,12 +108,12 @@ func TestProviderCredentialsAreNamespaced(t *testing.T) {
 	t.Parallel()
 
 	cfg, err := LoadFrom(testEnv(map[string]string{
-		"PAYMENT_ENABLED_PROVIDERS":   "khqr,payway",
-		"PAYMENT_DEFAULT_PROVIDER":    "khqr",
-		"PAYMENT_KHQR_BASE_URL":       "https://sandbox.example",
-		"PAYMENT_KHQR_API_KEY":        "khqr-key",
-		"PAYMENT_KHQR_WEBHOOK_SECRET": "khqr-secret",
-		"PAYMENT_PAYWAY_BASE_URL":     "https://sandbox.payway.example",
+		"PAYMENT_ENABLED_PROVIDERS":     "khqr,payway",
+		"PAYMENT_DEFAULT_PROVIDER":      "khqr",
+		"PAYMENT_KHQR_BASE_URL":         "https://sandbox.example",
+		"PAYMENT_KHQR_API_KEY":          "khqr-key",
+		"PAYMENT_KHQR_WEBHOOK_SECRET":   "khqr-secret",
+		"PAYMENT_PAYWAY_BASE_URL":       "https://sandbox.payway.example",
 		"PAYMENT_PAYWAY_WEBHOOK_SECRET": "payway-secret",
 	}))
 	if err != nil {

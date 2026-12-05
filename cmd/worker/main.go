@@ -2,8 +2,8 @@
 //
 // Heavy or slow work never runs in a request path: ingestion, embeddings, tutor
 // answers, payment-webhook processing, notifications and channel syncing are all
-// queued by the api/bot processes and handled here. Every handler is registered
-// in one place and must be idempotent, because delivery is at-least-once.
+// queued by the api/bot processes and handled here. The handler sets live in
+// `<module>/jobs/`; this process only registers them (ARCHITECTURE.md §4).
 package main
 
 import (
@@ -14,9 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/app"
-	"github.com/Jame2026/ScholarBot/internal/platform/queue"
-	"github.com/Jame2026/ScholarBot/internal/worker"
+	"github.com/Jame2026/ScholarBot/cmd/internal/wiring"
 )
 
 func main() {
@@ -30,7 +28,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	container, err := app.New(ctx)
+	container, err := wiring.New(ctx)
 	if err != nil {
 		return err
 	}
@@ -42,8 +40,8 @@ func run() error {
 		}
 	}()
 
-	handlers := worker.New(container)
-	if err := handlers.Register(container.Queue); err != nil {
+	names, err := container.RegisterJobs(container.Queue)
+	if err != nil {
 		return err
 	}
 	if err := container.Queue.Start(ctx); err != nil {
@@ -51,14 +49,11 @@ func run() error {
 	}
 
 	container.Log.Info("worker: running",
-		slog.Int("handlers", len(handlers.Names())),
-		slog.Any("jobs", handlers.Names()),
+		slog.Int("handler_sets", len(names)),
+		slog.Any("handlers", names),
 	)
 
 	<-ctx.Done()
 	container.Log.Info("worker: shutting down")
 	return nil
 }
-
-// ensure the queue job names stay referenced in this process.
-var _ = queue.JobPaymentWebhook

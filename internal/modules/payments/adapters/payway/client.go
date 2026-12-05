@@ -54,11 +54,11 @@ func New(cfg Config) (*Client, error) {
 func (c *Client) Name() string { return "payway" }
 
 type checkoutRequest struct {
-	MerchantID string `json:"merchant_id"`
-	Amount     string `json:"amount"`
-	Currency   string `json:"currency"`
-	Reference  string `json:"reference"`
-	ReturnURL  string `json:"return_url,omitempty"`
+	MerchantID  string `json:"merchant_id"`
+	Amount      string `json:"amount"`
+	Currency    string `json:"currency"`
+	Reference   string `json:"reference"`
+	ReturnURL   string `json:"return_url,omitempty"`
 	Description string `json:"description,omitempty"`
 }
 
@@ -98,7 +98,7 @@ func (c *Client) CreateCharge(ctx context.Context, in payments.ChargeInput) (pay
 	if err != nil {
 		return payments.ChargeResult{}, apperrors.Upstream("payway: checkout request failed").WithCause(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	payload, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return payments.ChargeResult{}, apperrors.Upstream("payway: read checkout response").WithCause(err)
@@ -154,7 +154,7 @@ func (c *Client) GetCharge(ctx context.Context, providerRef string) (payments.Ch
 	if err != nil {
 		return payments.ChargeStatus{}, apperrors.Upstream("payway: status request failed").WithCause(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	payload, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return payments.ChargeStatus{}, apperrors.Upstream("payway: read status response").WithCause(err)
@@ -277,7 +277,7 @@ func (c *Client) Refund(ctx context.Context, in payments.RefundInput) (payments.
 	if err != nil {
 		return payments.RefundResult{}, apperrors.Upstream("payway: refund request failed").WithCause(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	payload, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return payments.RefundResult{}, apperrors.Upstream("payway: read refund response").WithCause(err)

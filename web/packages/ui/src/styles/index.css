@@ -1,0 +1,12 @@
+/*
+ * Single stylesheet entry for `@scholarbot/ui`.
+ *
+ * Exposed as `@scholarbot/ui/styles.css` in `package.json`, so each app imports it
+ * once from its root layout globals stylesheet. It is the only CSS file an app
+ * should ever import.
+ *
+ * - `base.css`  — Tailwind, the design tokens, page/base layer, safe areas;
+ * - `khmer.css` — Khmer line-height, no letter-spacing/uppercase, line-clamp.
+ */
+@import './base.css';
+@import './khmer.css';

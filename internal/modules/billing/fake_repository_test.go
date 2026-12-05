@@ -130,8 +130,8 @@ func (f *fakeRepository) FindPlanByCode(_ context.Context, code string) (*Plan, 
 	defer f.mu.Unlock()
 	for _, plan := range f.plans {
 		if plan.Code == code {
-			copy := plan
-			return &copy, nil
+			cloned := plan
+			return &cloned, nil
 		}
 	}
 	return nil, apperrors.NotFound("plan not found")
@@ -142,8 +142,8 @@ func (f *fakeRepository) FindSubscriptionByPublicID(_ context.Context, publicID 
 	defer f.mu.Unlock()
 	for _, sub := range f.subscriptions {
 		if sub.PublicID == publicID {
-			copy := *sub
-			return &copy, nil
+			cloned := *sub
+			return &cloned, nil
 		}
 	}
 	return nil, apperrors.NotFound("subscription not found")
@@ -158,8 +158,8 @@ func (f *fakeRepository) FindLiveByUser(_ context.Context, userID int64) (*Subsc
 			continue
 		}
 		if best == nil || sub.ID > best.ID {
-			copy := *sub
-			best = &copy
+			cloned := *sub
+			best = &cloned
 		}
 	}
 	if best == nil {
@@ -175,8 +175,8 @@ func (f *fakeRepository) FindSubscriptionByID(_ context.Context, id int64) (*Sub
 	if !ok {
 		return nil, apperrors.NotFound("subscription not found")
 	}
-	copy := *sub
-	return &copy, nil
+	cloned := *sub
+	return &cloned, nil
 }
 
 func (f *fakeRepository) CreateSubscription(_ context.Context, sub *Subscription) error {
@@ -189,8 +189,8 @@ func (f *fakeRepository) CreateSubscription(_ context.Context, sub *Subscription
 	if sub.CreatedAt.IsZero() {
 		sub.CreatedAt = time.Now().UTC()
 	}
-	copy := *sub
-	f.subscriptions[sub.ID] = &copy
+	cloned := *sub
+	f.subscriptions[sub.ID] = &cloned
 	return nil
 }
 
@@ -209,8 +209,8 @@ func (f *fakeRepository) UpdateSubscription(_ context.Context, sub *Subscription
 			}
 		}
 	}
-	copy := *sub
-	f.subscriptions[sub.ID] = &copy
+	cloned := *sub
+	f.subscriptions[sub.ID] = &cloned
 	return nil
 }
 
@@ -242,7 +242,7 @@ func (f *fakeRepository) ListEvents(_ context.Context, subscriptionID int64, lim
 	return out, nil
 }
 
-func (f *fakeRepository) ListSubscriptionsDue(_ context.Context, before time.Time, limit int) ([]Subscription, error) {
+func (f *fakeRepository) ListSubscriptionsDue(_ context.Context, before time.Time, _ int) ([]Subscription, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []Subscription
@@ -254,7 +254,7 @@ func (f *fakeRepository) ListSubscriptionsDue(_ context.Context, before time.Tim
 	return out, nil
 }
 
-func (f *fakeRepository) ListPastDueEnded(_ context.Context, now time.Time, limit int) ([]Subscription, error) {
+func (f *fakeRepository) ListPastDueEnded(_ context.Context, now time.Time, _ int) ([]Subscription, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []Subscription
@@ -266,7 +266,7 @@ func (f *fakeRepository) ListPastDueEnded(_ context.Context, now time.Time, limi
 	return out, nil
 }
 
-func (f *fakeRepository) ListExpiringSoon(_ context.Context, from, to time.Time, limit int) ([]Subscription, error) {
+func (f *fakeRepository) ListExpiringSoon(_ context.Context, from, to time.Time, _ int) ([]Subscription, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []Subscription

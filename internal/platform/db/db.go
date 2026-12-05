@@ -76,7 +76,7 @@ func InTx(ctx context.Context, gdb *gorm.DB, fn func(tx *gorm.DB) error) error {
 	}()
 	if err := fn(tx); err != nil {
 		if rbErr := tx.Rollback().Error; rbErr != nil {
-			return fmt.Errorf("%w (rollback failed: %v)", err, rbErr)
+			return fmt.Errorf("%w (rollback failed: %w)", err, rbErr)
 		}
 		return err
 	}

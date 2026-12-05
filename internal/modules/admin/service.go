@@ -7,17 +7,13 @@ package admin
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
-	"time"
-
-	"gorm.io/gorm"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/modules/identity"
 	"github.com/Jame2026/ScholarBot/internal/modules/payments"
-	"github.com/Jame2026/ScholarBot/internal/support/pagination"
 )
 
 // Action names recorded in audit_logs. They are stable identifiers used by
@@ -34,22 +30,6 @@ const (
 	ActionChannelPostDispatch = "channel_post.dispatched"
 	ActionIngestionTriggered  = "ingestion.run_triggered"
 )
-
-// AuditLog is an append-only record of a staff action. Application code never
-// updates or deletes these rows.
-type AuditLog struct {
-	ID           int64     `gorm:"column:id;primaryKey;autoIncrement"`
-	ActorUserID  *int64    `gorm:"column:actor_user_id"`
-	Action       string    `gorm:"column:action;not null"`
-	SubjectType  string    `gorm:"column:subject_type;not null"`
-	SubjectID    string    `gorm:"column:subject_id;not null"`
-	Metadata     string    `gorm:"column:metadata;not null;default:'{}'"`
-	CreatedAt    time.Time `gorm:"column:created_at;not null;default:now()"`
-	UpdatedAt    time.Time `gorm:"column:updated_at;not null;default:now()"`
-}
-
-// TableName pins the table name.
-func (AuditLog) TableName() string { return "audit_logs" }
 
 // Actor is the staff member performing an action.
 type Actor struct {
@@ -70,41 +50,22 @@ func (r Reason) Validate() error {
 	return nil
 }
 
-// Repository is the persistence boundary for the audit log.
-type Repository interface {
-	CreateLog(ctx context.Context, entry *AuditLog) error
-	ListLogs(ctx context.Context, filter LogFilter) ([]AuditLog, int64, error)
-	// WithTx returns a repository bound to tx so an action and its audit row
-	// commit together.
-	WithTx(tx *gorm.DB) Repository
-}
-
-// LogFilter narrows the audit log listing.
-type LogFilter struct {
-	Action      string
-	SubjectType string
-	SubjectID   string
-	ActorUserID *int64
-	Page        int
-	PerPage     int
-}
-
 // Overview is the dashboard summary. Each number comes from the owning module's
 // service, so the admin module never reads another module's tables.
 type Overview struct {
-	Users          OverviewUsers      `json:"users"`
-	Subscriptions  map[string]int64   `json:"subscriptions"`
-	Payments       OverviewPayments   `json:"payments"`
-	Catalog        OverviewCatalog    `json:"catalog"`
-	AI             OverviewAI         `json:"ai"`
-	RecentLogs     []AuditLogResource `json:"recent_audit_logs"`
+	Users         OverviewUsers    `json:"users"`
+	Subscriptions map[string]int64 `json:"subscriptions"`
+	Payments      OverviewPayments `json:"payments"`
+	Catalog       OverviewCatalog  `json:"catalog"`
+	AI            OverviewAI       `json:"ai"`
+	RecentLogs    []AuditLog
 }
 
 // OverviewUsers holds the user counters.
 type OverviewUsers struct {
-	Total   int64 `json:"total"`
+	Total    int64 `json:"total"`
 	Students int64 `json:"students"`
-	Admins  int64 `json:"admins"`
+	Admins   int64 `json:"admins"`
 }
 
 // OverviewPayments holds the payment counters.
@@ -339,7 +300,7 @@ func (s *service) SetLessonStatus(ctx context.Context, actor Actor, lessonID int
 	if publish {
 		action = ActionLessonPublished
 	}
-	return s.Log(ctx, actor, action, "lesson", formatID(lessonID), map[string]any{
+	return s.Log(ctx, actor, action, "lesson", strconv.FormatInt(lessonID, 10), map[string]any{
 		"reason": string(reason),
 	})
 }
@@ -413,84 +374,26 @@ func (s *service) Overview(ctx context.Context) (Overview, error) {
 	if err != nil {
 		return overview, err
 	}
-	overview.Payments = OverviewPayments{
-		PaidOrders:      paymentStats.PaidOrders,
-		AwaitingPayment: paymentStats.AwaitingPayment,
-		ExpiredOrders:   paymentStats.ExpiredOrders,
-	}
+	overview.Payments = OverviewPayments(paymentStats)
 
 	catalogStats, err := s.deps.Catalog.Stats(ctx)
 	if err != nil {
 		return overview, err
 	}
-	overview.Catalog = OverviewCatalog{
-		PublishedLessons: catalogStats.PublishedLessons,
-		DraftLessons:     catalogStats.DraftLessons,
-	}
+	overview.Catalog = OverviewCatalog(catalogStats)
 
 	if s.deps.AI != nil {
 		aiStats, aiErr := s.deps.AI.Stats(ctx)
 		if aiErr != nil {
 			return overview, aiErr
 		}
-		overview.AI = OverviewAI{RequestsToday: aiStats.RequestsToday, FailedToday: aiStats.FailedToday}
+		overview.AI = OverviewAI(aiStats)
 	}
 
 	logs, _, err := s.repo.ListLogs(ctx, LogFilter{Page: 1, PerPage: 10})
 	if err != nil {
 		return overview, err
 	}
-	overview.RecentLogs = ToAuditLogResources(logs)
+	overview.RecentLogs = logs
 	return overview, nil
-}
-
-// NewRepository builds the GORM-backed audit repository.
-func NewRepository(db *gorm.DB) Repository { return &repository{db: db} }
-
-type repository struct {
-	db *gorm.DB
-}
-
-// WithTx returns a repository bound to tx.
-func (r *repository) WithTx(tx *gorm.DB) Repository {
-	if tx == nil {
-		return r
-	}
-	return &repository{db: tx}
-}
-
-func (r *repository) CreateLog(ctx context.Context, entry *AuditLog) error {
-	if err := r.db.WithContext(ctx).Create(entry).Error; err != nil {
-		return fmt.Errorf("admin: create audit log: %w", err)
-	}
-	return nil
-}
-
-func (r *repository) ListLogs(ctx context.Context, filter LogFilter) ([]AuditLog, int64, error) {
-	query := r.db.WithContext(ctx).Model(&AuditLog{})
-	if filter.Action != "" {
-		query = query.Where("action = ?", filter.Action)
-	}
-	if filter.SubjectType != "" {
-		query = query.Where("subject_type = ?", filter.SubjectType)
-	}
-	if filter.SubjectID != "" {
-		query = query.Where("subject_id = ?", filter.SubjectID)
-	}
-	if filter.ActorUserID != nil {
-		query = query.Where("actor_user_id = ?", *filter.ActorUserID)
-	}
-
-	var total int64
-	if err := query.Count(&total).Error; err != nil {
-		return nil, 0, fmt.Errorf("admin: count audit logs: %w", err)
-	}
-
-	params := pagination.New(filter.Page, filter.PerPage)
-	var logs []AuditLog
-	err := query.Order("id DESC").Offset(params.Offset()).Limit(params.Limit()).Find(&logs).Error
-	if err != nil {
-		return nil, 0, fmt.Errorf("admin: list audit logs: %w", err)
-	}
-	return logs, total, nil
 }

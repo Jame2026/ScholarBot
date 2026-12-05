@@ -1,0 +1,59 @@
+{
+  "title": "មេរៀន",
+  "subtitle": "រៀនតាមថ្នាក់ មុខវិជ្ជា និងជំពូក",
+  "grades": "ថ្នាក់",
+  "subjects": "មុខវិជ្ជា",
+  "chapters": "ជំពូក",
+  "selectGrade": "ជ្រើសរើសថ្នាក់",
+  "selectSubject": "ជ្រើសរើសមុខវិជ្ជា",
+  "selectChapter": "ជ្រើសរើសជំពូក",
+  "allGrades": "ថ្នាក់ទាំងអស់",
+  "allSubjects": "មុខវិជ្ជាទាំងអស់",
+  "lessonCount": "{count} មេរៀន",
+  "chapterCount": "{count} ជំពូក",
+  "sectionKind": {
+    "text": "អត្ថបទ",
+    "example": "ឧទាហរណ៍",
+    "exercise": "លំហាត់",
+    "summary": "សេចក្តីសង្ខេប"
+  },
+  "status": {
+    "draft": "សេចក្តីព្រាង",
+    "review": "រង់ចាំពិនិត្យ",
+    "published": "បានផ្សព្វផ្សាយ"
+  },
+  "reader": {
+    "title": "អានមេរៀន",
+    "lessonNumber": "មេរៀនទី {number}",
+    "estimatedMinutes": "{minutes} នាទីអាន",
+    "progress": "វឌ្ឍនភាពអាន",
+    "markComplete": "សម្គាល់ថាបានបញ្ចប់",
+    "completed": "បានបញ្ចប់",
+    "startReading": "ចាប់ផ្តើមអាន",
+    "continueReading": "បន្តអាន",
+    "previousLesson": "មេរៀនមុន",
+    "nextLesson": "មេរៀនបន្ទាប់",
+    "backToLessons": "ត្រឡប់ទៅមេរៀន",
+    "finished": "អ្នកបានបញ្ចប់មេរៀននេះហើយ។ ពិតជាល្អណាស់!",
+    "largeText": "អក្សរធំ",
+    "largeTextOn": "បើកអក្សរធំ",
+    "largeTextOff": "បិទអក្សរធំ",
+    "saveProgress": "វឌ្ឍនភាពត្រូវបានរក្សាទុកដោយស្វ័យប្រវត្តិ",
+    "noSections": "មេរៀននេះមិនមានខ្លឹមសារនៅឡើយទេ។",
+    "offlineAvailable": "អាចអានក្រៅបណ្តាញ",
+    "offlineSaved": "បានរក្សាទុកសម្រាប់ការអានក្រៅបណ្តាញ"
+  },
+  "empty": {
+    "title": "មិនមានមេរៀនទេ",
+    "description": "សូមជ្រើសរើសថ្នាក់ ឬមុខវិជ្ជាផ្សេង ដើម្បីមើលមេរៀន។",
+    "action": "មើលមុខវិជ្ជាទាំងអស់"
+  },
+  "locked": {
+    "title": "មេរៀននេះសម្រាប់សមាជិក",
+    "description": "ដំឡើងកញ្ចប់ ដើម្បីអានមេរៀនពេញលេញ និងសួរគ្រូ AI។",
+    "action": "មើលកញ្ចប់"
+  },
+  "continueLearning": "បន្តរៀន",
+  "recentlyRead": "បានអានថ្មីៗ",
+  "recommended": "សម្រាប់អ្នក"
+}

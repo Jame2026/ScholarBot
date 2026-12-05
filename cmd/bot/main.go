@@ -1,8 +1,8 @@
 // Command bot receives Telegram webhook updates.
 //
 // It acknowledges every update quickly (well under a second) and offloads slow
-// work to the queue. In local development it can run the same handler in-process
-// so a developer can test flows without a public HTTPS endpoint.
+// work to the queue: local or model latency never enters the webhook path
+// (ARCHITECTURE.md §9).
 package main
 
 import (
@@ -15,8 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/app"
-	"github.com/Jame2026/ScholarBot/internal/http/controllers"
+	"github.com/Jame2026/ScholarBot/cmd/internal/wiring"
 	"github.com/Jame2026/ScholarBot/internal/routes"
 )
 
@@ -31,7 +30,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	container, err := app.New(ctx)
+	container, err := wiring.New(ctx)
 	if err != nil {
 		return err
 	}
@@ -43,34 +42,17 @@ func run() error {
 		}
 	}()
 
-	cfg := container.Config.Raw
-	if !cfg.Telegram.Enabled() {
-		return errors.New("bot: TELEGRAM_BOT_TOKEN is required to run the bot process")
+	if err := wiring.MustValidateEnv(container); err != nil {
+		return err
 	}
 
-	handler := controllers.NewWebhookController(container.Payments, container.Telegram, container.Log)
-
-	router := routes.Build(routes.Deps{
-		Log:      container.Log,
-		Health:   handler,
-		Webhooks: handler,
-		Tokens:   container.SessionStore,
-		Sessions: container.SessionStore,
-		Limiter:  container.Limiter,
-
-		// The bot process serves only health and webhooks: it must never expose the
-		// API surface it does not own.
-		WebhooksOnly:      true,
-		TelegramSecret:    cfg.Telegram.WebhookSecret,
-		WebhookRateLimit:  cfg.Telegram.WebhookRateLimit(),
-		WebhookRateWindow: time.Minute,
-	})
+	cfg := container.Config
 
 	// Register the webhook with Telegram once per environment. A failure here is
-	// logged but not fatal: the receiver can still serve while an operator fixes
-	// the URL or token.
+	// logged but not fatal: the receiver can still serve while an operator fixes the
+	// URL or the token.
 	if cfg.Telegram.WebhookURL != "" {
-		if setter, ok := container.TelegramBot.(interface {
+		if setter, ok := container.Bot.(interface {
 			SetWebhook(ctx context.Context, url, secret string) error
 		}); ok {
 			if webhookErr := setter.SetWebhook(ctx, cfg.Telegram.WebhookURL, cfg.Telegram.WebhookSecret); webhookErr != nil {
@@ -83,7 +65,7 @@ func run() error {
 
 	server := &http.Server{
 		Addr:              cfg.App.HTTP.Addr,
-		Handler:           router,
+		Handler:           routes.NewBotEngine(container.RouteDeps()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       cfg.App.HTTP.ReadTimeout,
 		WriteTimeout:      cfg.App.HTTP.WriteTimeout,

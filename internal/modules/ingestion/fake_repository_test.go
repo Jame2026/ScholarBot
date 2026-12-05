@@ -47,8 +47,8 @@ func (f *fakeRepository) CreateRun(_ context.Context, run *Run) error {
 	defer f.mu.Unlock()
 	run.ID = f.nextID
 	f.nextID++
-	copy := *run
-	f.runs[run.ID] = &copy
+	cloned := *run
+	f.runs[run.ID] = &cloned
 	return nil
 }
 
@@ -78,8 +78,8 @@ func (f *fakeRepository) FindRun(_ context.Context, id int64) (*Run, error) {
 	if !ok {
 		return nil, apperrors.NotFound("run not found")
 	}
-	copy := *run
-	return &copy, nil
+	cloned := *run
+	return &cloned, nil
 }
 
 func (f *fakeRepository) ListRuns(context.Context, int, int) ([]Run, int64, error) {
@@ -162,8 +162,8 @@ func (f *fakeRepository) FindSourceDocument(_ context.Context, externalRef strin
 	if !ok {
 		return nil, apperrors.NotFound("source not found")
 	}
-	copy := row
-	return &copy, nil
+	cloned := row
+	return &cloned, nil
 }
 
 func (f *fakeRepository) UpsertSourceDocument(_ context.Context, row SourceRow) (int64, error) {
@@ -217,6 +217,9 @@ type stubParser struct {
 	document ParsedDocument
 	err      error
 }
+
+// Extensions reports the stub's handled extension so it satisfies Parser.
+func (stubParser) Extensions() []string { return []string{".docx"} }
 
 func (p stubParser) Parse(string, []byte) (ParsedDocument, error) {
 	if p.err != nil {

@@ -2,7 +2,6 @@ package payments
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"time"
 )
@@ -28,9 +27,9 @@ type ChargeResult struct {
 	PaymentURL string
 	// QRPayload is the raw payment string a QR renderer encodes (never HTML).
 	QRPayload string
-	Method     string
-	ExpiresAt  time.Time
-	Raw        []byte
+	Method    string
+	ExpiresAt time.Time
+	Raw       []byte
 }
 
 // ChargeStatus is the authoritative gateway view of a charge, used for
@@ -88,16 +87,6 @@ type GatewayRegistry interface {
 	Get(provider string) (Gateway, error)
 	Default() (Gateway, error)
 	Names() []string
-}
-
-// ErrUnknownProvider is returned when a provider is not configured.
-type ErrUnknownProvider struct {
-	Provider string
-}
-
-// Error implements the error interface.
-func (e ErrUnknownProvider) Error() string {
-	return fmt.Sprintf("payments: provider %q is not configured", e.Provider)
 }
 
 // Registry is the default GatewayRegistry implementation.

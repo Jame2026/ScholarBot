@@ -160,6 +160,7 @@ func (s *service) SetPublished(ctx context.Context, lessonID int64, publish bool
 	_, err := s.PublishLesson(ctx, PublishInput{LessonID: lessonID, Publish: publish, Reason: reason})
 	return err
 }
+
 // ScopeRef is the resolved grade/subject scope of a chapter.
 type ScopeRef struct {
 	GradeID   int64
@@ -172,5 +173,5 @@ func (s *service) ScopeForChapter(ctx context.Context, chapterID int64) (ScopeRe
 	if err != nil {
 		return ScopeRef{}, err
 	}
-	return ScopeRef{GradeID: scope.GradeID, SubjectID: scope.SubjectID}, nil
+	return ScopeRef(scope), nil
 }

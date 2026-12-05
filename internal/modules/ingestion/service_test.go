@@ -37,7 +37,7 @@ func newTestServiceWith(
 	cfg Config,
 ) testDeps {
 	t.Helper()
-	resolver := func(string) (FileParser, error) { return parser, nil }
+	resolver := func(string) (Parser, error) { return parser, nil }
 	service := NewService(
 		repo,
 		fakeTransactor{repo: repo},
@@ -293,7 +293,7 @@ func TestRun_ScansSourceDirectoryAndIsIdempotent(t *testing.T) {
 	embedder := &recordingEmbedder{}
 	// The real registry only accepts .docx; "broken.docx" parses to an error so
 	// the pass has one success and one skip.
-	resolver := func(filename string) (FileParser, error) {
+	resolver := func(filename string) (Parser, error) {
 		if strings.ToLower(filepath.Ext(filename)) != ".docx" {
 			return nil, errors.New("parser: no parser registered")
 		}

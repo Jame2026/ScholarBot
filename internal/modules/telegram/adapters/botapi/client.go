@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -66,7 +67,7 @@ func (c *BotAPIClient) call(ctx context.Context, method string, payload any) (js
 	if err != nil {
 		return nil, apperrors.Upstream("telegram: %s request failed", method).WithCause(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
@@ -109,7 +110,7 @@ func (c *BotAPIClient) SendMessage(ctx context.Context, chatID int64, html strin
 			"is_disabled": true,
 		},
 	})
-	if err == errBlocked {
+	if errors.Is(err, errBlocked) {
 		return true, nil
 	}
 	if err != nil {
@@ -165,8 +166,8 @@ func (c *BotAPIClient) KickChatMember(ctx context.Context, chatID, telegramUserI
 	}
 	// Immediately unban so the student can be re-invited after renewing.
 	_, err = c.call(ctx, "unbanChatMember", map[string]any{
-		"chat_id":       chatID,
-		"user_id":       telegramUserID,
+		"chat_id":        chatID,
+		"user_id":        telegramUserID,
 		"only_if_banned": true,
 	})
 	return err
@@ -190,7 +191,7 @@ func (c *BotAPIClient) SendPhoto(ctx context.Context, chatID int64, photoURL, ca
 		payload["parse_mode"] = "HTML"
 	}
 	_, err := c.call(ctx, "sendPhoto", payload)
-	if err == errBlocked {
+	if errors.Is(err, errBlocked) {
 		return true, nil
 	}
 	if err != nil {
@@ -231,5 +232,3 @@ func (c *BotAPIClient) GetMe(ctx context.Context) (string, error) {
 	}
 	return decoded.Username, nil
 }
-
-

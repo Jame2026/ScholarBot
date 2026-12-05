@@ -4,10 +4,10 @@ import "time"
 
 // Outbox status values mirror the notifications_outbox.status check constraint.
 const (
-	StatusPending  = "pending"
-	StatusSending  = "sending"
-	StatusSent     = "sent"
-	StatusFailed   = "failed"
+	StatusPending = "pending"
+	StatusSending = "sending"
+	StatusSent    = "sent"
+	StatusFailed  = "failed"
 	// StatusBlocked means the student blocked the bot; sending must stop.
 	StatusBlocked = "blocked"
 )

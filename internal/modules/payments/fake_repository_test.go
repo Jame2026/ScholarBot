@@ -60,8 +60,8 @@ func (f *fakeRepository) FindOrderByPublicID(_ context.Context, publicID string)
 	if !ok {
 		return nil, apperrors.NotFound("order not found")
 	}
-	copy := *order
-	return &copy, nil
+	cloned := *order
+	return &cloned, nil
 }
 
 func (f *fakeRepository) FindOrderByID(_ context.Context, id int64) (*Order, error) {
@@ -71,8 +71,8 @@ func (f *fakeRepository) FindOrderByID(_ context.Context, id int64) (*Order, err
 	if !ok {
 		return nil, apperrors.NotFound("order not found")
 	}
-	copy := *order
-	return &copy, nil
+	cloned := *order
+	return &cloned, nil
 }
 
 func (f *fakeRepository) FindOpenOrderByUser(_ context.Context, userID int64) (*Order, error) {
@@ -89,8 +89,8 @@ func (f *fakeRepository) FindOpenOrderByUser(_ context.Context, userID int64) (*
 	if best == nil {
 		return nil, apperrors.NotFound("order not found")
 	}
-	copy := *best
-	return &copy, nil
+	cloned := *best
+	return &cloned, nil
 }
 
 func (f *fakeRepository) FindOrderByIdempotencyKey(_ context.Context, userID int64, key string) (*Order, error) {
@@ -98,8 +98,8 @@ func (f *fakeRepository) FindOrderByIdempotencyKey(_ context.Context, userID int
 	defer f.mu.Unlock()
 	for _, order := range f.orders {
 		if order.UserID == userID && order.IdempotencyKey != nil && *order.IdempotencyKey == key {
-			copy := *order
-			return &copy, nil
+			cloned := *order
+			return &cloned, nil
 		}
 	}
 	return nil, apperrors.NotFound("order not found")
@@ -112,8 +112,8 @@ func (f *fakeRepository) CreateOrder(_ context.Context, order *Order) error {
 		order.ID = f.nextID
 		f.nextID++
 	}
-	copy := *order
-	f.orders[order.PublicID] = &copy
+	cloned := *order
+	f.orders[order.PublicID] = &cloned
 	return nil
 }
 
@@ -142,7 +142,7 @@ func (f *fakeRepository) ListOrders(_ context.Context, filter OrderFilter) ([]Or
 	return out, int64(len(out)), nil
 }
 
-func (f *fakeRepository) ListOpenOrders(_ context.Context, before time.Time, limit int) ([]Order, error) {
+func (f *fakeRepository) ListOpenOrders(_ context.Context, before time.Time, _ int) ([]Order, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []Order
@@ -171,8 +171,8 @@ func (f *fakeRepository) FindPaymentByProviderRef(_ context.Context, provider, r
 	defer f.mu.Unlock()
 	for _, payment := range f.payments {
 		if payment.Provider == provider && payment.ProviderRef == ref {
-			copy := *payment
-			return &copy, nil
+			cloned := *payment
+			return &cloned, nil
 		}
 	}
 	return nil, apperrors.NotFound("payment not found")
@@ -209,8 +209,8 @@ func (f *fakeRepository) CreatePayment(_ context.Context, payment *Payment) erro
 		payment.ID = f.nextID
 		f.nextID++
 	}
-	copy := *payment
-	f.payments[payment.ID] = &copy
+	cloned := *payment
+	f.payments[payment.ID] = &cloned
 	return nil
 }
 
@@ -238,8 +238,8 @@ func (f *fakeRepository) CreateWebhookEvent(_ context.Context, event *WebhookEve
 		event.ID = f.nextID
 		f.nextID++
 	}
-	copy := *event
-	f.webhooks[event.ID] = &copy
+	cloned := *event
+	f.webhooks[event.ID] = &cloned
 	return nil
 }
 
@@ -248,8 +248,8 @@ func (f *fakeRepository) FindWebhookEvent(_ context.Context, provider, eventID s
 	defer f.mu.Unlock()
 	for _, event := range f.webhooks {
 		if event.Provider == provider && event.EventID == eventID {
-			copy := *event
-			return &copy, nil
+			cloned := *event
+			return &cloned, nil
 		}
 	}
 	return nil, apperrors.NotFound("webhook event not found")
@@ -262,8 +262,8 @@ func (f *fakeRepository) FindWebhookEventByID(_ context.Context, id int64) (*Web
 	if !ok {
 		return nil, apperrors.NotFound("webhook event not found")
 	}
-	copy := *event
-	return &copy, nil
+	cloned := *event
+	return &cloned, nil
 }
 
 func (f *fakeRepository) UpdateWebhookEvent(_ context.Context, event *WebhookEventRecord) error {
@@ -291,7 +291,7 @@ func (f *fakeRepository) CountUnprocessedWebhooks(_ context.Context) (int64, err
 	return total, nil
 }
 
-func (f *fakeRepository) ListPendingWebhookEvents(_ context.Context, limit int) ([]WebhookEventRecord, error) {
+func (f *fakeRepository) ListPendingWebhookEvents(_ context.Context, _ int) ([]WebhookEventRecord, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []WebhookEventRecord
@@ -310,8 +310,8 @@ func (f *fakeRepository) CreateRefund(_ context.Context, refund *Refund) error {
 		refund.ID = f.nextID
 		f.nextID++
 	}
-	copy := *refund
-	f.refunds[refund.ID] = &copy
+	cloned := *refund
+	f.refunds[refund.ID] = &cloned
 	return nil
 }
 

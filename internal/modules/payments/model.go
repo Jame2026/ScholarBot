@@ -68,18 +68,18 @@ func (o *Order) Expired(now time.Time) bool { return !now.Before(o.ExpiresAt) }
 // Payment is one gateway attempt for an order. provider_ref is unique per
 // provider so a replayed gateway event can never create a duplicate payment.
 type Payment struct {
-	ID           int64      `gorm:"column:id;primaryKey;autoIncrement"`
-	OrderID      int64      `gorm:"column:order_id;not null"`
-	Provider     string     `gorm:"column:provider;not null"`
-	ProviderRef  string     `gorm:"column:provider_ref;not null"`
-	Method       *string    `gorm:"column:method"`
-	Currency     string     `gorm:"column:currency;not null"`
-	AmountMinor  int64      `gorm:"column:amount_minor;not null"`
-	Status       string     `gorm:"column:status;not null;default:pending"`
-	PaidAt       *time.Time `gorm:"column:paid_at"`
-	RawResponse  string     `gorm:"column:raw_response;not null;default:'{}'"`
-	CreatedAt    time.Time  `gorm:"column:created_at;not null;default:now()"`
-	UpdatedAt    time.Time  `gorm:"column:updated_at;not null;default:now()"`
+	ID          int64      `gorm:"column:id;primaryKey;autoIncrement"`
+	OrderID     int64      `gorm:"column:order_id;not null"`
+	Provider    string     `gorm:"column:provider;not null"`
+	ProviderRef string     `gorm:"column:provider_ref;not null"`
+	Method      *string    `gorm:"column:method"`
+	Currency    string     `gorm:"column:currency;not null"`
+	AmountMinor int64      `gorm:"column:amount_minor;not null"`
+	Status      string     `gorm:"column:status;not null;default:pending"`
+	PaidAt      *time.Time `gorm:"column:paid_at"`
+	RawResponse string     `gorm:"column:raw_response;not null;default:'{}'"`
+	CreatedAt   time.Time  `gorm:"column:created_at;not null;default:now()"`
+	UpdatedAt   time.Time  `gorm:"column:updated_at;not null;default:now()"`
 }
 
 // TableName pins the table name.

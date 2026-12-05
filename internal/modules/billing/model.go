@@ -36,14 +36,14 @@ const (
 
 // Subscription event types recorded in the append-only subscription_events log.
 const (
-	EventCreated          = "created"
-	EventActivated        = "activated"
-	EventRenewed          = "renewed"
-	EventWentPastDue      = "went_past_due"
-	EventRecovered        = "recovered"
-	EventCancelScheduled  = "cancel_scheduled"
-	EventCanceled         = "canceled"
-	EventExpired          = "expired"
+	EventCreated           = "created"
+	EventActivated         = "activated"
+	EventRenewed           = "renewed"
+	EventWentPastDue       = "went_past_due"
+	EventRecovered         = "recovered"
+	EventCancelScheduled   = "cancel_scheduled"
+	EventCanceled          = "canceled"
+	EventExpired           = "expired"
 	EventManuallyActivated = "manually_activated"
 )
 

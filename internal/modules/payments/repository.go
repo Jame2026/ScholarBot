@@ -130,7 +130,7 @@ func (r *repository) UpdateOrder(ctx context.Context, order *Order) error {
 		Updates(map[string]any{
 			"subscription_id": order.SubscriptionID,
 			"status":          order.Status,
-			"updated_at":      time.Now().UTC(),
+			"updated_at":      gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("payments: update order %d: %w", order.ID, err)
@@ -225,7 +225,7 @@ func (r *repository) UpdatePayment(ctx context.Context, payment *Payment) error 
 			"paid_at":      payment.PaidAt,
 			"method":       payment.Method,
 			"raw_response": payment.RawResponse,
-			"updated_at":   time.Now().UTC(),
+			"updated_at":   gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("payments: update payment %d: %w", payment.ID, err)
@@ -283,7 +283,7 @@ func (r *repository) UpdateWebhookEvent(ctx context.Context, event *WebhookEvent
 			"process_status": event.ProcessStatus,
 			"processed_at":   event.ProcessedAt,
 			"error":          event.Error,
-			"updated_at":     time.Now().UTC(),
+			"updated_at":     gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("payments: update webhook event %d: %w", event.ID, err)
@@ -313,7 +313,7 @@ func (r *repository) UpdateRefund(ctx context.Context, refund *Refund) error {
 		Updates(map[string]any{
 			"status":       refund.Status,
 			"provider_ref": refund.ProviderRef,
-			"updated_at":   time.Now().UTC(),
+			"updated_at":   gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("payments: update refund %d: %w", refund.ID, err)
@@ -328,4 +328,11 @@ func (r *repository) ListRefundsByPayment(ctx context.Context, paymentID int64) 
 		return nil, fmt.Errorf("payments: list refunds: %w", err)
 	}
 	return refunds, nil
+}
+
+// GormTransactor adapts a *gorm.DB to the Transactor contract, so transaction
+// ownership stays in the service layer.
+type GormTransactor struct {
+	DB   *gorm.DB
+	Repo Repository
 }

@@ -44,29 +44,29 @@ const (
 
 // InboundMessage is the normalized form of a Telegram message.
 type InboundMessage struct {
-	UpdateID         int64
-	Kind             UpdateKind
-	TelegramUserID   int64
-	ChatID           int64
-	Username         string
-	FirstName        string
-	LastName         string
-	LanguageCode     string
-	Text             string
+	UpdateID       int64
+	Kind           UpdateKind
+	TelegramUserID int64
+	ChatID         int64
+	Username       string
+	FirstName      string
+	LastName       string
+	LanguageCode   string
+	Text           string
 	// Command is the parsed bot command without the leading slash, e.g. "start".
 	Command          string
 	CommandArguments string
 	// CallbackData is set for inline keyboard taps.
-	CallbackData     string
-	CallbackQueryID  string
+	CallbackData    string
+	CallbackQueryID string
 }
 
 // rawUpdate mirrors the subset of the Telegram update payload the bot needs.
 // It is intentionally minimal: the adapter never exposes provider types past
 // its boundary.
 type rawUpdate struct {
-	UpdateID      int64 `json:"update_id"`
-	Message       *struct {
+	UpdateID int64 `json:"update_id"`
+	Message  *struct {
 		MessageID int64 `json:"message_id"`
 		From      *struct {
 			ID           int64  `json:"id"`

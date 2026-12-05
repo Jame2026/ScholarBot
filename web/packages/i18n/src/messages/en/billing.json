@@ -1,0 +1,43 @@
+{
+  "title": "Your subscription",
+  "subtitle": "Manage your plan and see the renewal date",
+  "currentPlan": "Current plan",
+  "noSubscription": "You do not have an active subscription",
+  "noSubscriptionHint": "Choose a plan to read full lessons and ask the AI tutor.",
+  "upgrade": "Upgrade plan",
+  "manage": "Manage subscription",
+  "viewPlans": "View plans",
+  "renewsOn": "Renews on {date}",
+  "expiresOn": "Expires on {date}",
+  "startedOn": "Started on {date}",
+  "status": {
+    "active": "Active",
+    "grace": "Grace period",
+    "expired": "Expired",
+    "cancelled": "Cancelled"
+  },
+  "cancel": {
+    "button": "Cancel subscription",
+    "title": "Cancel your subscription?",
+    "description": "You can keep using ScholarBot until the end of the current period. After that you will lose access to full lessons.",
+    "confirm": "Yes, cancel",
+    "keep": "Keep subscription",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "Why are you cancelling? (optional)",
+    "success": "Your subscription will end at the end of the period",
+    "error": "We could not cancel the subscription. Please try again."
+  },
+  "entitlements": {
+    "title": "What you have access to",
+    "tutorQuestions": "AI tutor questions per day",
+    "lessonAccess": "Full lessons",
+    "lessonAccessValue": "All lessons",
+    "offline": "Offline reading",
+    "sources": "Lesson sources in answers",
+    "enabled": "Included",
+    "disabled": "Not included",
+    "unlimited": "Unlimited"
+  },
+  "billingHistory": "Billing history",
+  "noBillingHistory": "No payments yet"
+}

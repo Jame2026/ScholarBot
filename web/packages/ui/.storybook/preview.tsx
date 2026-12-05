@@ -1,11 +1,11 @@
 import type { Decorator, Preview } from '@storybook/react-vite'
 
-import '../src/styles.css'
+import '../src/styles/index.css'
 
 /**
  * Storybook preview.
  *
- * The design tokens come from `src/styles.css`, so stories render with the same
+ * The design tokens come from `src/styles/index.css`, so stories render with the same
  * Khmer line-height, safe-area variables, and dark theme as the apps.
  *
  * The global `theme` toolbar switches between the light and dark token sets by

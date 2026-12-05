@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
-	"github.com/Jame2026/ScholarBot/internal/http/httpx"
 	"github.com/Jame2026/ScholarBot/internal/http/requests"
+	"github.com/Jame2026/ScholarBot/internal/http/resources"
 	"github.com/Jame2026/ScholarBot/internal/modules/identity"
 )
 
@@ -54,35 +54,31 @@ func (h *AuthController) TelegramWebApp(c *gin.Context) {
 		return
 	}
 	if h.telegramVerifier == nil {
-		httpx.Fail(c, h.deps.Log, apperrors.Unavailable("telegram login is not configured"))
+		resources.Fail(c, h.deps.Log, apperrors.Unavailable("telegram login is not configured"))
 		return
 	}
 
 	verifiedIdentity, err := h.telegramVerifier.VerifyInitData(body.InitData)
 	if err != nil {
-		httpx.Fail(c, h.deps.Log, apperrors.Unauthorized("telegram authentication failed").WithCause(err))
+		resources.Fail(c, h.deps.Log, apperrors.Unauthorized("telegram authentication failed").WithCause(err))
 		return
 	}
 
 	user, _, err := h.deps.Identity.EnsureTelegramUser(c.Request.Context(), *verifiedIdentity)
 	if err != nil {
-		httpx.Fail(c, h.deps.Log, err)
+		resources.Fail(c, h.deps.Log, err)
 		return
 	}
 
 	session, err := h.sessions.IssueSession(c.Request.Context(), user.ID, 0)
 	if err != nil {
-		httpx.Fail(c, h.deps.Log, err)
+		resources.Fail(c, h.deps.Log, err)
 		return
 	}
 	if h.cookie != nil {
 		h.cookie.SetSessionCookie(c, session.RawToken, session.ExpiresAt)
 	}
-	httpx.OK(c, identity.SessionResponse{
-		Token:     session.RawToken,
-		ExpiresAt: session.ExpiresAt.Format("2006-01-02T15:04:05Z07:00"),
-		User:      identity.ToProfileResponse(user),
-	})
+	resources.OK(c, resources.ToSessionResponse(session, user))
 }
 
 // Logout revokes the current session and clears the cookie.
@@ -101,7 +97,7 @@ func (h *AuthController) Logout(c *gin.Context) {
 	if h.cookie != nil {
 		h.cookie.ClearSessionCookie(c)
 	}
-	httpx.NoContent(c)
+	resources.NoContent(c)
 }
 
 // bearerToken reads the Authorization bearer token.

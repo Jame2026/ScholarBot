@@ -3,7 +3,6 @@ package billing
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -732,23 +731,11 @@ func MoneyFromPrice(price *PlanPrice) (money.Amount, error) {
 	return money.New(price.AmountMinor, currency), nil
 }
 
-// ErrNoSubscription wraps the common "user has nothing live" case so callers can
-// branch with errors.Is.
-var ErrNoSubscription = errors.New("billing: no live subscription")
-
 // Transactor runs a unit of work against a repository bound to one database
 // transaction. Keeping it an interface lets service tests run without a
 // database while production still commits state and events atomically.
 type Transactor interface {
 	Transact(ctx context.Context, fn func(ctx context.Context, repo Repository) error) error
-}
-
-// GormTransactor adapts a *gorm.DB into the Transactor contract, so transaction
-// ownership stays in the service layer rather than leaking into handlers.
-type GormTransactor struct {
-	DB *gorm.DB
-	// Repo is the root repository the transaction handle is applied to.
-	Repo Repository
 }
 
 // Transact runs fn in a transaction, passing a transaction-bound repository.

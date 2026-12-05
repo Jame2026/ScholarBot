@@ -83,6 +83,34 @@ ingest: ## Ingest lesson documents (GRADE=grade_12 SUBJECT=chemistry YEAR=2026 [
 .PHONY: check
 check: fmt vet lint test ## Run the full local gate
 
+.PHONY: scan
+scan: ## Run scholarscan (L1 + L2) and the quality gate
+	$(GO) run ./tools/scholarscan/cmd/scholarscan scan $(SCAN_ARGS)
+
+.PHONY: scan-l2
+scan-l2: ## Run only the project-specific rules (fast, no external tools)
+	$(GO) run ./tools/scholarscan/cmd/scholarscan scan --layer l2 $(SCAN_ARGS)
+
+.PHONY: scan-diff
+scan-diff: ## Scan only code changed since origin/main
+	$(GO) run ./tools/scholarscan/cmd/scholarscan scan --diff origin/main $(SCAN_ARGS)
+
+.PHONY: scan-full
+scan-full: ## Run every enabled layer over the whole repository
+	$(GO) run ./tools/scholarscan/cmd/scholarscan scan --full $(SCAN_ARGS)
+
+.PHONY: scan-baseline
+scan-baseline: ## Snapshot current findings as accepted pre-existing debt
+	$(GO) run ./tools/scholarscan/cmd/scholarscan baseline create
+
+.PHONY: scan-rules
+scan-rules: ## List every scholarscan rule with its severity
+	$(GO) run ./tools/scholarscan/cmd/scholarscan rules list
+
+.PHONY: scan-sarif
+scan-sarif: ## Produce a SARIF report for code-scanning upload
+	$(GO) run ./tools/scholarscan/cmd/scholarscan scan --format sarif --out scholarscan.sarif $(SCAN_ARGS)
+
 .PHONY: web-install
 web-install: ## Install frontend dependencies
 	cd web && pnpm install --frozen-lockfile || cd web && pnpm install

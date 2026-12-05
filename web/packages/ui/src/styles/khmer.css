@@ -1,0 +1,69 @@
+/*
+ * Khmer typography rules (FRONTEND_ARCHITECTURE.md §7).
+ *
+ * Khmer stacks vowels below and around the base character, so:
+ * - body line-height stays at or above 1.6 or the subscripts clip;
+ * - `letter-spacing` and `text-transform: uppercase` are never applied;
+ * - truncation is done with CSS `line-clamp`, never by character count;
+ * - word wrapping must not assume spaces between Khmer words.
+ *
+ * Loaded by `styles/index.css` after `base.css`, so these declarations refine the
+ * base layer without fighting it.
+ */
+@layer base {
+  body {
+    line-height: 1.7;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  /* Khmer text: generous line-height so stacked diacritics never clip. */
+  :lang(km),
+  [lang='km'],
+  .font-khmer {
+    font-family: var(--font-khmer);
+    line-height: 1.7;
+    letter-spacing: normal;
+  }
+
+  /* Clipping guard for Khmer headings and labels. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    line-height: 1.55;
+    letter-spacing: normal;
+    text-transform: none;
+    text-wrap: balance;
+  }
+}
+
+@layer utilities {
+  /*
+   * Khmer truncation: clamp with CSS, never by character count. Kept here rather
+   * than in base.css because a clamp shorter than the line box is what clips
+   * stacked diacritics.
+   */
+  .line-clamp-1 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+  }
+
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+}

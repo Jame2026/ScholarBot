@@ -36,12 +36,12 @@ type Config struct {
 
 // App holds process-level settings.
 type App struct {
-	Env         string
-	Name        string
-	LogLevel    string
-	Timezone    string
+	Env          string
+	Name         string
+	LogLevel     string
+	Timezone     string
 	PublicWebURL string
-	HTTP        HTTP
+	HTTP         HTTP
 }
 
 // HTTP holds the server timeouts and CORS allowlist.
@@ -97,12 +97,12 @@ func (r Redis) Enabled() bool { return strings.TrimSpace(r.Addr) != "" }
 
 // Telegram holds bot and channel settings.
 type Telegram struct {
-	BotToken              string
-	WebhookSecret         string
-	WebhookURL            string
-	MiniAppURL            string
-	BroadcastChannelID    string
-	SubscribersChannelID  string
+	BotToken             string
+	WebhookSecret        string
+	WebhookURL           string
+	MiniAppURL           string
+	BroadcastChannelID   string
+	SubscribersChannelID string
 }
 
 // WebhookRateLimit returns the per-minute webhook budget for the bot process.
@@ -114,12 +114,12 @@ func (t Telegram) Enabled() bool { return t.BotToken != "" }
 
 // Payments holds the gateway configuration for every configured provider.
 type Payments struct {
-	DefaultProvider    string
-	DefaultCurrency    string
-	OrderTTL           time.Duration
-	WebhookTolerance   time.Duration
-	EnabledProviders   []string
-	Providers          map[string]ProviderConfig
+	DefaultProvider  string
+	DefaultCurrency  string
+	OrderTTL         time.Duration
+	WebhookTolerance time.Duration
+	EnabledProviders []string
+	Providers        map[string]ProviderConfig
 }
 
 // ProviderConfig is the generic credential set a gateway adapter needs.
@@ -167,9 +167,9 @@ type Storage struct {
 
 // Security holds session settings shared by the API and admin surfaces.
 type Security struct {
-	SessionTTL            time.Duration
-	SessionCookieName     string
-	AdminBootstrapToken   string
+	SessionTTL          time.Duration
+	SessionCookieName   string
+	AdminBootstrapToken string
 }
 
 // Load reads the process environment and validates it.
@@ -366,16 +366,16 @@ func (r *reader) int(key string, def int, errs *[]error) int {
 	return n
 }
 
-func (r *reader) inRange(key string, def, min, max int, errs *[]error) int {
+func (r *reader) inRange(key string, def, lowest, highest int, errs *[]error) int {
 	n := r.int(key, def, errs)
-	if n < min || n > max {
-		*errs = append(*errs, fmt.Errorf("%s must be between %d and %d, got %d", key, min, max, n))
+	if n < lowest || n > highest {
+		*errs = append(*errs, fmt.Errorf("%s must be between %d and %d, got %d", key, lowest, highest, n))
 		return def
 	}
 	return n
 }
 
-func (r *reader) float(key string, def, min, max float64, errs *[]error) float64 {
+func (r *reader) float(key string, def, lowest, highest float64, errs *[]error) float64 {
 	v := strings.TrimSpace(r.getenv(key))
 	if v == "" {
 		return def
@@ -385,8 +385,8 @@ func (r *reader) float(key string, def, min, max float64, errs *[]error) float64
 		*errs = append(*errs, fmt.Errorf("%s must be a number, got %q", key, v))
 		return def
 	}
-	if f < min || f > max {
-		*errs = append(*errs, fmt.Errorf("%s must be between %v and %v, got %v", key, min, max, f))
+	if f < lowest || f > highest {
+		*errs = append(*errs, fmt.Errorf("%s must be between %v and %v, got %v", key, lowest, highest, f))
 		return def
 	}
 	return f

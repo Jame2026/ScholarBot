@@ -133,7 +133,9 @@ describe('catalogs', () => {
     // Khmer text is not casing-aware; an uppercase Latin transform on a Khmer
     // label renders inconsistently across devices (FRONTEND_ARCHITECTURE §7).
     for (const [key, value] of Object.entries(kmFlat)) {
-      expect(value, `${key} should not carry styling tokens`).not.toMatch(/letter-spacing|uppercase/i)
+      expect(value, `${key} should not carry styling tokens`).not.toMatch(
+        /letter-spacing|uppercase/i,
+      )
     }
   })
 })

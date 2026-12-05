@@ -4,13 +4,12 @@
 package controllers
 
 import (
-	"context"
 	"log/slog"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
-	"github.com/Jame2026/ScholarBot/internal/http/httpx"
+	"github.com/Jame2026/ScholarBot/internal/http/resources"
 	"github.com/Jame2026/ScholarBot/internal/middleware"
 	"github.com/Jame2026/ScholarBot/internal/modules/billing"
 	"github.com/Jame2026/ScholarBot/internal/modules/catalog"
@@ -43,7 +42,7 @@ func NewBase(deps Dependencies) Base {
 func (b Base) actor(c *gin.Context) (Actor, bool) {
 	actor, ok := middleware.ActorFrom(c)
 	if !ok {
-		httpx.Fail(c, b.deps.Log, apperrors.Unauthorized("authentication required"))
+		resources.Fail(c, b.deps.Log, apperrors.Unauthorized("authentication required"))
 		return Actor{}, false
 	}
 	return Actor{
@@ -67,16 +66,13 @@ func bind[T any, PT interface {
 }](c *gin.Context) (PT, bool) {
 	var body T
 	if err := c.ShouldBindJSON(&body); err != nil {
-		httpx.Fail(c, slog.Default(), apperrors.Validation("malformed request body").WithCause(err))
+		resources.Fail(c, slog.Default(), apperrors.Validation("malformed request body").WithCause(err))
 		return nil, false
 	}
 	ptr := PT(&body)
 	if err := ptr.Validate(); err != nil {
-		httpx.Fail(c, slog.Default(), err)
+		resources.Fail(c, slog.Default(), err)
 		return nil, false
 	}
 	return ptr, true
 }
-
-// withContext derives a context that is cancelled when the client disconnects.
-func withContext(c *gin.Context) context.Context { return c.Request.Context() }

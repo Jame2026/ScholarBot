@@ -18,14 +18,14 @@ var testNow = time.Date(2026, 4, 1, 8, 0, 0, 0, time.UTC)
 // testGateway is a fake adapter defined in this file so the service tests can
 // control charge/webhook behaviour precisely.
 type testGateway struct {
-	provider string
-	ref      string
-	amount   int64
-	currency string
-	paid     bool
-	failed   bool
+	provider  string
+	reu       string
+	amount    int64
+	currency  string
+	paid      bool
+	failed    bool
 	verifyErr error
-	refunds  []RefundInput
+	refunds   []RefundInput
 }
 
 func (g *testGateway) Name() string { return g.provider }
@@ -33,23 +33,23 @@ func (g *testGateway) Name() string { return g.provider }
 func (g *testGateway) CreateCharge(_ context.Context, in ChargeInput) (ChargeResult, error) {
 	g.amount = in.AmountMinor
 	g.currency = in.Currency
-	if g.ref == "" {
-		g.ref = "ref-1"
+	if g.reu == "" {
+		g.reu = "reu-1"
 	}
 	return ChargeResult{
-		ProviderRef: g.ref,
+		ProviderRef: g.reu,
 		PaymentURL:  "https://sandbox.invalid/pay",
 		QRPayload:   "000201payload",
 		Method:      "qr",
 		ExpiresAt:   testNow.Add(30 * time.Minute),
-		Raw:         []byte(`{"provider_ref":"` + g.ref + `"}`),
+		Raw:         []byte(`{"provider_ref":"` + g.reu + `"}`),
 	}, nil
 }
 
-func (g *testGateway) GetCharge(_ context.Context, providerRef string) (ChargeStatus, error) {
+func (g *testGateway) GetCharge(_ context.Context, providerReu string) (ChargeStatus, error) {
 	paidAt := testNow
 	return ChargeStatus{
-		ProviderRef: providerRef,
+		ProviderRef: providerReu,
 		Paid:        g.paid,
 		Failed:      g.failed,
 		AmountMinor: g.amount,
@@ -63,8 +63,8 @@ func (g *testGateway) VerifyWebhook(_ http.Header, body []byte) (WebhookEvent, e
 		return WebhookEvent{}, g.verifyErr
 	}
 	return WebhookEvent{
-		EventID:     "evt-" + g.ref,
-		ProviderRef: g.ref,
+		EventID:     "evt-" + g.reu,
+		ProviderRef: g.reu,
 		Paid:        g.paid,
 		Failed:      g.failed,
 		AmountMinor: g.amount,
@@ -129,8 +129,8 @@ func TestCreateCheckout_UsesBackendPriceNotClientInput(t *testing.T) {
 	if len(payments) != 1 {
 		t.Fatalf("payments = %d, want 1", len(payments))
 	}
-	if payments[0].ProviderRef != "ref-1" {
-		t.Fatalf("provider ref = %q", payments[0].ProviderRef)
+	if payments[0].ProviderRef != "reu-1" {
+		t.Fatalf("provider reu = %q", payments[0].ProviderRef)
 	}
 }
 
@@ -187,7 +187,7 @@ func TestWebhook_IsIdempotent(t *testing.T) {
 	}
 	gateway.paid = true
 
-	header, body := signedWebhook("evt-1", gateway.ref, "paid", 500, "USD")
+	header, body := signedWebhook("evt-1", gateway.reu, "paid", 500, "USD")
 	record, err := svc.HandleWebhook(ctx, WebhookInput{
 		Provider:       "fake",
 		Headers:        map[string][]string(header),
@@ -247,7 +247,7 @@ func TestWebhook_RejectsAmountMismatch(t *testing.T) {
 	// The gateway claims a smaller amount than the order: never activate.
 	gateway.paid = true
 	gateway.amount = 100
-	header, body := signedWebhook("evt-short", gateway.ref, "paid", 100, "USD")
+	header, body := signedWebhook("evt-short", gateway.reu, "paid", 100, "USD")
 	record, err := svc.HandleWebhook(ctx, WebhookInput{
 		Provider: "fake", Headers: map[string][]string(header), Body: body,
 	})
@@ -274,7 +274,7 @@ func TestWebhook_InvalidSignatureIsStoredButIgnored(t *testing.T) {
 	gateway.paid = true
 	gateway.verifyErr = apperrors.Unauthorized("bad signature")
 
-	_, body := signedWebhook("evt-bad", gateway.ref, "paid", 500, "USD")
+	_, body := signedWebhook("evt-bad", gateway.reu, "paid", 500, "USD")
 	_, err := svc.HandleWebhook(ctx, WebhookInput{Provider: "fake", Body: body})
 	if !apperrors.Is(err, apperrors.CodeUnauthorized) {
 		t.Fatalf("expected unauthorized, got %v", err)
@@ -343,7 +343,7 @@ func TestAdminRefund_RequiresReasonAndValidAmount(t *testing.T) {
 		t.Fatalf("CreateCheckout() error = %v", err)
 	}
 	gateway.paid = true
-	header, body := signedWebhook("evt-refund", gateway.ref, "paid", 500, "USD")
+	header, body := signedWebhook("evt-refund", gateway.reu, "paid", 500, "USD")
 	record, err := svc.HandleWebhook(ctx, WebhookInput{Provider: "fake", Headers: map[string][]string(header), Body: body})
 	if err != nil {
 		t.Fatalf("HandleWebhook() error = %v", err)
@@ -431,7 +431,7 @@ func TestCancelOrder_RefusesPaidOrder(t *testing.T) {
 		t.Fatalf("CreateCheckout() error = %v", err)
 	}
 	gateway.paid = true
-	header, body := signedWebhook("evt-cancel", gateway.ref, "paid", 500, "USD")
+	header, body := signedWebhook("evt-cancel", gateway.reu, "paid", 500, "USD")
 	record, err := svc.HandleWebhook(ctx, WebhookInput{Provider: "fake", Headers: map[string][]string(header), Body: body})
 	if err != nil {
 		t.Fatalf("HandleWebhook() error = %v", err)

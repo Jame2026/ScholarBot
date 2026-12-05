@@ -48,11 +48,11 @@ type Repository interface {
 
 // SubscriptionFilter narrows an admin subscription list.
 type SubscriptionFilter struct {
-	Status   string
-	UserID   *int64
-	PlanID   *int64
-	Page     int
-	PerPage  int
+	Status  string
+	UserID  *int64
+	PlanID  *int64
+	Page    int
+	PerPage int
 }
 
 // NewRepository builds the GORM-backed billing repository.
@@ -188,15 +188,15 @@ func (r *repository) CreateSubscription(ctx context.Context, sub *Subscription) 
 func (r *repository) UpdateSubscription(ctx context.Context, sub *Subscription) error {
 	err := r.db.WithContext(ctx).Model(&Subscription{}).Where("id = ?", sub.ID).
 		Updates(map[string]any{
-			"plan_id":               sub.PlanID,
-			"plan_price_id":         sub.PlanPriceID,
-			"status":                sub.Status,
-			"current_period_start":  sub.CurrentPeriodStart,
-			"current_period_end":    sub.CurrentPeriodEnd,
-			"cancel_at_period_end":  sub.CancelAtPeriodEnd,
-			"canceled_at":           sub.CanceledAt,
-			"grace_until":           sub.GraceUntil,
-			"updated_at":            time.Now().UTC(),
+			"plan_id":              sub.PlanID,
+			"plan_price_id":        sub.PlanPriceID,
+			"status":               sub.Status,
+			"current_period_start": sub.CurrentPeriodStart,
+			"current_period_end":   sub.CurrentPeriodEnd,
+			"cancel_at_period_end": sub.CancelAtPeriodEnd,
+			"canceled_at":          sub.CanceledAt,
+			"grace_until":          sub.GraceUntil,
+			"updated_at":           gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("billing: update subscription %d: %w", sub.ID, err)
@@ -342,4 +342,12 @@ func (r *repository) CreateRedemption(ctx context.Context, redemption *CouponRed
 		return fmt.Errorf("billing: create coupon redemption: %w", err)
 	}
 	return nil
+}
+
+// GormTransactor adapts a *gorm.DB into the Transactor contract, so transaction
+// ownership stays in the service layer rather than leaking into handlers.
+type GormTransactor struct {
+	DB *gorm.DB
+	// Repo is the root repository the transaction handle is applied to.
+	Repo Repository
 }

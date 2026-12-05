@@ -14,21 +14,18 @@ import (
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/db"
-	"github.com/Jame2026/ScholarBot/internal/platform/storage"
 	"github.com/Jame2026/ScholarBot/internal/support/hashing"
 	"github.com/Jame2026/ScholarBot/internal/support/khmer"
 )
 
-// Parser turns source bytes into lessons.
+// Parser turns a source document into structured lessons. Parsers are pure
+// functions over bytes so they are testable with fixtures in testdata/, and
+// `Registry` maps a filename to the right one.
 type Parser interface {
+	// Extensions lists the file extensions this parser handles, lowercase and
+	// including the dot.
+	Extensions() []string
 	Parse(filename string, content []byte) (ParsedDocument, error)
-}
-
-// ParserResolver picks a parser for a filename.
-type ParserResolver interface {
-	For(filename string) (interface {
-		Parse(filename string, content []byte) (ParsedDocument, error)
-	}, error)
 }
 
 // EmbeddingSink receives lessons whose content changed, so the AI module can
@@ -74,17 +71,11 @@ type Config struct {
 	AutoPublish bool
 }
 
-// FileParser is the narrow parser contract ingestion needs. It is exported so the
-// wiring layer can resolve a parser without depending on parser internals.
-type FileParser interface {
-	Parse(filename string, content []byte) (ParsedDocument, error)
-}
-
 // NewService wires the ingestion service.
 func NewService(
 	repo Repository,
 	transactor Transactor,
-	resolver func(filename string) (FileParser, error),
+	resolver func(filename string) (Parser, error),
 	embedder EmbeddingSink,
 	cfg Config,
 	clk clock.Clock,
@@ -109,12 +100,6 @@ type Transactor interface {
 	Transact(ctx context.Context, fn func(ctx context.Context, repo Repository) error) error
 }
 
-// GormTransactor adapts *gorm.DB to the Transactor contract.
-type GormTransactor struct {
-	DB   *gorm.DB
-	Repo Repository
-}
-
 // Transact runs fn in a transaction when a database is configured.
 func (t GormTransactor) Transact(ctx context.Context, fn func(ctx context.Context, repo Repository) error) error {
 	if t.DB == nil {
@@ -128,7 +113,7 @@ func (t GormTransactor) Transact(ctx context.Context, fn func(ctx context.Contex
 type service struct {
 	repo     Repository
 	tx       Transactor
-	resolver func(filename string) (FileParser, error)
+	resolver func(filename string) (Parser, error)
 	embedder EmbeddingSink
 	cfg      Config
 	clk      clock.Clock
@@ -480,10 +465,3 @@ func (s *service) ListRuns(ctx context.Context, page, perPage int) ([]Run, int64
 func (s *service) RecentRuns(ctx context.Context, limit int) ([]Run, error) {
 	return s.repo.ListRecentRuns(ctx, limit)
 }
-
-// ErrUnsupportedDocument marks a file no parser handles.
-var ErrUnsupportedDocument = errors.New("ingestion: unsupported document type")
-
-// StorageReader is unused by the service but documents the storage dependency
-// available to callers that stream uploaded documents.
-var _ storage.Storage = nil

@@ -43,3 +43,9 @@ uploads/
 # Local tooling caches (the sandbox keeps GOCACHE inside the workspace)
 /.gocache/
 *.tsbuildinfo
+
+# scholarscan analyzer scratch (temp dirs, tool caches) and reports
+/.cache/
+scholarscan.sarif
+scan*.json
+scholarscan-debug.log

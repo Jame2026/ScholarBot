@@ -43,16 +43,16 @@ func TestTruncateNeverSplitsACluster(t *testing.T) {
 	t.Parallel()
 
 	input := "ក្សក្សក្ស"
-	for max := 0; max <= 4; max++ {
-		out := Truncate(input, max)
+	for limit := 0; limit <= 4; limit++ {
+		out := Truncate(input, limit)
 		if !utf8.ValidString(out) {
-			t.Fatalf("Truncate(%d) produced invalid UTF-8: %q", max, out)
+			t.Fatalf("Truncate(%d) produced invalid UTF-8: %q", limit, out)
 		}
 		if out != "" && !strings.HasPrefix(input, out) {
-			t.Fatalf("Truncate(%d) = %q, not a prefix of input", max, out)
+			t.Fatalf("Truncate(%d) = %q, not a prefix of input", limit, out)
 		}
-		if CountGraphemes(out) > max {
-			t.Fatalf("Truncate(%d) returned %d clusters", max, CountGraphemes(out))
+		if CountGraphemes(out) > limit {
+			t.Fatalf("Truncate(%d) returned %d clusters", limit, CountGraphemes(out))
 		}
 	}
 

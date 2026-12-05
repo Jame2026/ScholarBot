@@ -13,12 +13,12 @@ import (
 
 // UserFilter narrows an admin user list.
 type UserFilter struct {
-	Search   string
-	Role     string
-	Status   string
-	GradeID  *int64
-	Page     int
-	PerPage  int
+	Search  string
+	Role    string
+	Status  string
+	GradeID *int64
+	Page    int
+	PerPage int
 }
 
 // UserRepository is the persistence boundary for users and their Telegram
@@ -116,7 +116,7 @@ func (r *userRepository) Update(ctx context.Context, user *User) error {
 			"grade_id":     user.GradeID,
 			"locale":       user.Locale,
 			"status":       user.Status,
-			"updated_at":   time.Now().UTC(),
+			"updated_at":   gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("identity: update user %d: %w", user.ID, err)
@@ -233,7 +233,7 @@ func (r *telegramAccountRepository) Update(ctx context.Context, account *Telegra
 			"chat_id":       account.ChatID,
 			"language_code": account.LanguageCode,
 			"is_blocked":    account.IsBlocked,
-			"updated_at":    time.Now().UTC(),
+			"updated_at":    gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("identity: update telegram account %d: %w", account.ID, err)
@@ -243,7 +243,7 @@ func (r *telegramAccountRepository) Update(ctx context.Context, account *Telegra
 
 func (r *telegramAccountRepository) MarkBlocked(ctx context.Context, id int64, blocked bool) error {
 	err := r.db.WithContext(ctx).Model(&TelegramAccount{}).Where("id = ?", id).
-		Updates(map[string]any{"is_blocked": blocked, "updated_at": time.Now().UTC()}).Error
+		Updates(map[string]any{"is_blocked": blocked, "updated_at": gorm.Expr("now()")}).Error
 	if err != nil {
 		return fmt.Errorf("identity: mark telegram account blocked: %w", err)
 	}

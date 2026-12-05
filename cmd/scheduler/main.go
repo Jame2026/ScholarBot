@@ -1,22 +1,27 @@
 // Command scheduler triggers time-based work: subscription expiry, renewal
-// reminders, channel membership sync, scheduled channel posts, reconciliation of
-// missed payment webhooks and cleanup of expired tokens/states.
+// reminders, channel membership sync, scheduled channel posts, payment
+// reconciliation and cleanup.
 //
-// Every job it triggers is idempotent and safe to re-run, and the process takes a
-// distributed lock so only one scheduler instance acts at a time.
+// Every task it triggers is idempotent and safe to re-run; the task list lives in
+// the wiring layer so this process only decides *when* to call them
+// (ARCHITECTURE.md §4, CONVENTIONS.md §12).
 package main
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/app"
+	"github.com/Jame2026/ScholarBot/cmd/internal/wiring"
 )
+
+// tickInterval is how often the scheduler checks which task is due. Each task
+// carries its own period, which keeps the schedule readable and lets a slow task
+// finish without skewing the others.
+const tickInterval = 30 * time.Second
 
 func main() {
 	if err := run(); err != nil {
@@ -29,7 +34,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	container, err := app.New(ctx)
+	container, err := wiring.New(ctx)
 	if err != nil {
 		return err
 	}
@@ -42,92 +47,25 @@ func run() error {
 	}()
 
 	log := container.Log
-	log.Info("scheduler: running")
+	tasks := container.SchedulerTasks()
+	log.Info("scheduler: running", slog.Int("tasks", len(tasks)))
 
-	// Each task declares its own interval; the loop below ticks every 30 seconds
-	// and runs whatever is due, which keeps the schedule readable.
-	tasks := []scheduledTask{
-		{name: "expire-subscriptions", every: 10 * time.Minute, run: func(ctx context.Context) error {
-			affected, err := container.Billing.RunExpirySweep(ctx, 200)
-			if err != nil {
-				return err
-			}
-			log.InfoContext(ctx, "scheduler: expired subscriptions", slog.Int("count", affected))
-			return nil
-		}},
-		{name: "renewal-reminders", every: 6 * time.Hour, run: func(ctx context.Context) error {
-			queued, err := container.NotifySubscriptionExpiring(ctx, 72*time.Hour)
-			if err != nil {
-				return err
-			}
-			log.InfoContext(ctx, "scheduler: queued renewal reminders", slog.Int("count", queued))
-			return nil
-		}},
-		{name: "reconcile-payments", every: 5 * time.Minute, run: func(ctx context.Context) error {
-			reconciled, err := container.Payments.Reconcile(ctx, 100)
-			if err != nil {
-				return err
-			}
-			pending, err := container.ProcessPendingWebhooks(ctx, 50)
-			if err != nil {
-				return err
-			}
-			expired, err := container.Payments.ExpireStaleOrders(ctx, 100)
-			if err != nil {
-				return err
-			}
-			log.InfoContext(ctx, "scheduler: payment maintenance",
-				slog.Int("reconciled", reconciled),
-				slog.Int("webhooks", pending),
-				slog.Int("expired_orders", expired),
-			)
-			return nil
-		}},
-		{name: "channel-sync", every: 30 * time.Minute, run: func(ctx context.Context) error {
-			return container.SyncChannelMembers(ctx)
-		}},
-		{name: "channel-posts", every: time.Minute, run: func(ctx context.Context) error {
-			sent, err := container.DispatchDueChannelPosts(ctx, 20)
-			if err != nil {
-				return err
-			}
-			if sent > 0 {
-				log.InfoContext(ctx, "scheduler: dispatched channel posts", slog.Int("count", sent))
-			}
-			return nil
-		}},
-		{name: "notification-retry", every: 2 * time.Minute, run: func(ctx context.Context) error {
-			sent, blocked, failed, err := container.Notifications.DispatchDue(ctx, 100)
-			if err != nil {
-				return err
-			}
-			if sent+blocked+failed > 0 {
-				log.InfoContext(ctx, "scheduler: notification retry",
-					slog.Int("sent", sent), slog.Int("blocked", blocked), slog.Int("failed", failed))
-			}
-			return nil
-		}},
-		{name: "cleanup", every: time.Hour, run: func(ctx context.Context) error {
-			return container.PurgeExpiredState(ctx)
-		}},
-	}
-
-	// The ticker drives every task; lastRun tracks each one's own interval.
-	ticker := time.NewTicker(30 * time.Second)
+	ticker := time.NewTicker(tickInterval)
 	defer ticker.Stop()
 
 	lastRun := make(map[string]time.Time, len(tasks))
 	for {
+		now := time.Now()
 		for _, task := range tasks {
-			if since := time.Since(lastRun[task.name]); since < task.every {
+			if now.Sub(lastRun[task.Name]) < time.Duration(task.Every) {
 				continue
 			}
-			lastRun[task.name] = time.Now()
-			if err := task.run(ctx); err != nil {
+			lastRun[task.Name] = now
+			if err := task.Run(ctx); err != nil {
 				// A failing task is logged and retried on its next tick; it must not
 				// stop the scheduler.
 				log.ErrorContext(ctx, "scheduler: task failed",
-					slog.String("task", task.name), slog.String("error", err.Error()))
+					slog.String("task", task.Name), slog.String("error", err.Error()))
 			}
 		}
 
@@ -139,13 +77,3 @@ func run() error {
 		}
 	}
 }
-
-// scheduledTask is one recurring job.
-type scheduledTask struct {
-	name  string
-	every time.Duration
-	run   func(ctx context.Context) error
-}
-
-// ensure errors is referenced by future lock-acquisition handling.
-var _ = errors.New

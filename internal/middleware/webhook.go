@@ -13,7 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
-	"github.com/Jame2026/ScholarBot/internal/http/httpx"
+	"github.com/Jame2026/ScholarBot/internal/http/resources"
 	"github.com/Jame2026/ScholarBot/internal/support/hashing"
 )
 
@@ -27,13 +27,13 @@ import (
 func WebhookSignature(secret, headerName string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if secret == "" {
-			httpx.Fail(c, slog.Default(), apperrors.Unavailable("webhook secret is not configured"))
+			resources.Fail(c, slog.Default(), apperrors.Unavailable("webhook secret is not configured"))
 			return
 		}
 
 		body, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
 		if err != nil {
-			httpx.Fail(c, slog.Default(), apperrors.Validation("unreadable webhook body").WithCause(err))
+			resources.Fail(c, slog.Default(), apperrors.Validation("unreadable webhook body").WithCause(err))
 			return
 		}
 		// Restore the body for the handler that needs the raw payload.
@@ -44,7 +44,7 @@ func WebhookSignature(secret, headerName string) gin.HandlerFunc {
 
 		provided, err := hex.DecodeString(signature)
 		if err != nil || len(provided) == 0 {
-			httpx.Fail(c, slog.Default(), apperrors.Unauthorized("invalid webhook signature"))
+			resources.Fail(c, slog.Default(), apperrors.Unauthorized("invalid webhook signature"))
 			return
 		}
 
@@ -54,10 +54,10 @@ func WebhookSignature(secret, headerName string) gin.HandlerFunc {
 
 		if !hmac.Equal(provided, expected) {
 			slog.Default().WarnContext(c.Request.Context(), "webhook signature mismatch",
-				slog.String("request_id", httpx.RequestID(c)),
+				slog.String("request_id", resources.RequestID(c)),
 				slog.String("header", headerName),
 			)
-			httpx.Fail(c, slog.Default(), apperrors.Unauthorized("invalid webhook signature"))
+			resources.Fail(c, slog.Default(), apperrors.Unauthorized("invalid webhook signature"))
 			return
 		}
 		c.Next()
@@ -69,12 +69,12 @@ func WebhookSignature(secret, headerName string) gin.HandlerFunc {
 func TelegramSecretToken(secret string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if secret == "" {
-			httpx.Fail(c, slog.Default(), apperrors.Unavailable("telegram webhook secret is not configured"))
+			resources.Fail(c, slog.Default(), apperrors.Unavailable("telegram webhook secret is not configured"))
 			return
 		}
 		provided := c.GetHeader("X-Telegram-Bot-Api-Secret-Token")
 		if !hashing.ConstantTimeEqual(provided, secret) {
-			httpx.Fail(c, slog.Default(), apperrors.Unauthorized("invalid telegram secret token"))
+			resources.Fail(c, slog.Default(), apperrors.Unauthorized("invalid telegram secret token"))
 			return
 		}
 		c.Next()
@@ -86,7 +86,7 @@ func TelegramSecretToken(secret string) gin.HandlerFunc {
 func RequireIdempotencyKey() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if strings.TrimSpace(c.GetHeader("Idempotency-Key")) == "" {
-			httpx.Fail(c, slog.Default(), apperrors.Validation("Idempotency-Key header is required"))
+			resources.Fail(c, slog.Default(), apperrors.Validation("Idempotency-Key header is required"))
 			return
 		}
 		c.Next()

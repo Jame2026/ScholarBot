@@ -1,0 +1,59 @@
+{
+  "title": "Lessons",
+  "subtitle": "Study by grade, subject, and chapter",
+  "grades": "Grades",
+  "subjects": "Subjects",
+  "chapters": "Chapters",
+  "selectGrade": "Select a grade",
+  "selectSubject": "Select a subject",
+  "selectChapter": "Select a chapter",
+  "allGrades": "All grades",
+  "allSubjects": "All subjects",
+  "lessonCount": "{count} lessons",
+  "chapterCount": "{count} chapters",
+  "sectionKind": {
+    "text": "Text",
+    "example": "Example",
+    "exercise": "Exercise",
+    "summary": "Summary"
+  },
+  "status": {
+    "draft": "Draft",
+    "review": "In review",
+    "published": "Published"
+  },
+  "reader": {
+    "title": "Read lesson",
+    "lessonNumber": "Lesson {number}",
+    "estimatedMinutes": "{minutes} min read",
+    "progress": "Reading progress",
+    "markComplete": "Mark as complete",
+    "completed": "Completed",
+    "startReading": "Start reading",
+    "continueReading": "Continue reading",
+    "previousLesson": "Previous lesson",
+    "nextLesson": "Next lesson",
+    "backToLessons": "Back to lessons",
+    "finished": "You finished this lesson. Well done!",
+    "largeText": "Large text",
+    "largeTextOn": "Turn on large text",
+    "largeTextOff": "Turn off large text",
+    "saveProgress": "Progress is saved automatically",
+    "noSections": "This lesson has no content yet.",
+    "offlineAvailable": "Available offline",
+    "offlineSaved": "Saved for offline reading"
+  },
+  "empty": {
+    "title": "No lessons yet",
+    "description": "Choose another grade or subject to see its lessons.",
+    "action": "Browse all subjects"
+  },
+  "locked": {
+    "title": "This lesson is for members",
+    "description": "Upgrade to read the full lesson and ask the AI tutor.",
+    "action": "View plans"
+  },
+  "continueLearning": "Continue learning",
+  "recentlyRead": "Recently read",
+  "recommended": "Recommended for you"
+}

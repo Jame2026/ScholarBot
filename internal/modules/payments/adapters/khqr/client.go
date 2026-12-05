@@ -68,11 +68,11 @@ type createChargeResponse struct {
 	// ProviderRef identifies the charge for status lookups.
 	ProviderRef string `json:"provider_ref"`
 	// QRString is the EMVCo payload the client renders as a QR image.
-	QRString  string `json:"qr_string"`
+	QRString   string `json:"qr_string"`
 	PaymentURL string `json:"checkout_url"`
-	ExpiresAt string `json:"expires_at"`
-	Code      int    `json:"code"`
-	Message   string `json:"message"`
+	ExpiresAt  string `json:"expires_at"`
+	Code       int    `json:"code"`
+	Message    string `json:"message"`
 }
 
 // CreateCharge asks the gateway for a QR payload.
@@ -104,7 +104,7 @@ func (c *Client) CreateCharge(ctx context.Context, in payments.ChargeInput) (pay
 	if err != nil {
 		return payments.ChargeResult{}, apperrors.Upstream("khqr: charge request failed").WithCause(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	payload, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
@@ -163,7 +163,7 @@ func (c *Client) GetCharge(ctx context.Context, providerRef string) (payments.Ch
 	if err != nil {
 		return payments.ChargeStatus{}, apperrors.Upstream("khqr: status request failed").WithCause(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	payload, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return payments.ChargeStatus{}, apperrors.Upstream("khqr: read status response").WithCause(err)
@@ -305,7 +305,7 @@ func (c *Client) Refund(ctx context.Context, in payments.RefundInput) (payments.
 	if err != nil {
 		return payments.RefundResult{}, apperrors.Upstream("khqr: refund request failed").WithCause(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	payload, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return payments.RefundResult{}, apperrors.Upstream("khqr: read refund response").WithCause(err)
@@ -372,9 +372,9 @@ func decimalToMinor(decimal, currency string) (int64, error) {
 	return wholeValue*100 + fracValue, nil
 }
 
-func truncate(payload []byte, max int) string {
-	if len(payload) <= max {
+func truncate(payload []byte, limit int) string {
+	if len(payload) <= limit {
 		return string(payload)
 	}
-	return string(payload[:max]) + "…"
+	return string(payload[:limit]) + "…"
 }

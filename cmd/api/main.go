@@ -1,8 +1,9 @@
 // Command api serves the public REST API, the admin API and provider webhooks.
 //
 // It is one of five processes built from this repository (api, bot, worker,
-// scheduler, migrate). Everything it needs is wired in internal/app; this file
-// only owns process lifecycle: start, serve, shut down gracefully.
+// scheduler, migrate). Dependencies are wired in cmd/internal/wiring and the
+// routes are assembled in internal/routes; this file only owns process lifecycle:
+// start, serve, shut down gracefully.
 package main
 
 import (
@@ -15,7 +16,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Jame2026/ScholarBot/internal/app"
+	"github.com/Jame2026/ScholarBot/cmd/internal/wiring"
+	"github.com/Jame2026/ScholarBot/internal/routes"
 )
 
 func main() {
@@ -30,7 +32,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	container, err := app.New(ctx)
+	container, err := wiring.New(ctx)
 	if err != nil {
 		return err
 	}
@@ -42,10 +44,10 @@ func run() error {
 		}
 	}()
 
-	cfg := container.Config.Raw
+	cfg := container.Config
 	server := &http.Server{
 		Addr:              cfg.App.HTTP.Addr,
-		Handler:           container.Router(),
+		Handler:           routes.NewAPIEngine(container.RouteDeps()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       cfg.App.HTTP.ReadTimeout,
 		WriteTimeout:      cfg.App.HTTP.WriteTimeout,
@@ -72,8 +74,5 @@ func run() error {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		return err
-	}
-	return nil
+	return server.Shutdown(shutdownCtx)
 }

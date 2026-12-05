@@ -9,7 +9,8 @@
     "./eslint": "./src/eslint.ts",
     "./tsconfig/library.json": "./tsconfig/library.json",
     "./tsconfig/next.json": "./tsconfig/next.json",
-    "./postcss": "./src/postcss.ts"
+    "./postcss": "./src/postcss.ts",
+    "./boundaries": "./src/boundaries.mjs"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

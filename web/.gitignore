@@ -1,3 +1,4 @@
+# Workspace build output and tooling caches
 node_modules/
 .next/
 .turbo/
@@ -5,7 +6,19 @@ dist/
 coverage/
 storybook-static/
 *.tsbuildinfo
+
+# Local configuration and secrets
 .env
 .env.local
 .env.*.local
 next-env.d.ts
+
+# Test output: Playwright traces, videos and reports are build artifacts, never
+# source. Keeping them out of git avoids committing multi-megabyte videos on every
+# UI pull request.
+test-results/
+playwright-report/
+blob-report/
+.playwright-artifacts-*/
+*.log
+.build*.log

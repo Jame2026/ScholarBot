@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -11,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
-	"github.com/Jame2026/ScholarBot/internal/http/httpx"
+	"github.com/Jame2026/ScholarBot/internal/http/resources"
 )
 
 // Actor is the authenticated caller attached to the request context.
@@ -67,20 +66,33 @@ type SessionResolver interface {
 	ResolveSession(rawToken string) (Actor, error)
 }
 
-// Authenticate accepts either a bearer token or a session cookie. Mini App
-// calls carry a short-lived bearer token held in memory; browsers and the admin
+// Gate authenticates requests. It is a struct rather than a bare function so the
+// resolver pair is validated once at construction instead of on every request.
+type Gate struct {
+	tokens   TokenParser
+	sessions SessionResolver
+	log      *slog.Logger
+}
+
+// NewGate builds the authentication gate.
+func NewGate(tokens TokenParser, sessions SessionResolver) *Gate {
+	return &Gate{tokens: tokens, sessions: sessions, log: slog.Default()}
+}
+
+// Authenticate accepts either a bearer token or a session cookie. Mini App calls
+// carry a short-lived bearer token held in memory; browsers and the admin
 // dashboard carry an httpOnly cookie.
-func Authenticate(tokens TokenParser, sessions SessionResolver) gin.HandlerFunc {
+func (g *Gate) Authenticate() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if authorization := strings.TrimSpace(c.GetHeader("Authorization")); strings.HasPrefix(authorization, "Bearer ") {
 			token := strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer "))
 			if token == "" {
-				httpx.Fail(c, slog.Default(), apperrors.Unauthorized("missing bearer token"))
+				resources.Fail(c, g.log, apperrors.Unauthorized("missing bearer token"))
 				return
 			}
-			actor, err := tokens.ParseToken(token)
+			actor, err := g.tokens.ParseToken(token)
 			if err != nil {
-				httpx.Fail(c, slog.Default(), err)
+				resources.Fail(c, g.log, err)
 				return
 			}
 			actor.Via = "telegram"
@@ -89,14 +101,14 @@ func Authenticate(tokens TokenParser, sessions SessionResolver) gin.HandlerFunc 
 			return
 		}
 
-		rawCookie, err := c.Cookie(sessionCookieName(c))
+		rawCookie, err := c.Cookie(SessionCookieName())
 		if err != nil || rawCookie == "" {
-			httpx.Fail(c, slog.Default(), apperrors.Unauthorized("authentication required"))
+			resources.Fail(c, g.log, apperrors.Unauthorized("authentication required"))
 			return
 		}
-		actor, err := sessions.ResolveSession(rawCookie)
+		actor, err := g.sessions.ResolveSession(rawCookie)
 		if err != nil {
-			httpx.Fail(c, slog.Default(), err)
+			resources.Fail(c, g.log, err)
 			return
 		}
 		actor.Via = "session"
@@ -110,11 +122,11 @@ func RequireAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		actor, ok := ActorFrom(c)
 		if !ok {
-			httpx.Fail(c, slog.Default(), apperrors.Unauthorized("authentication required"))
+			resources.Fail(c, slog.Default(), apperrors.Unauthorized("authentication required"))
 			return
 		}
 		if !actor.CanAdminister() {
-			httpx.Fail(c, slog.Default(), apperrors.Forbidden("staff role required").WithDetail("role", actor.Role))
+			resources.Fail(c, slog.Default(), apperrors.Forbidden("staff role required").WithDetail("role", actor.Role))
 			return
 		}
 		c.Next()
@@ -126,11 +138,11 @@ func RequirePaymentAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		actor, ok := ActorFrom(c)
 		if !ok {
-			httpx.Fail(c, slog.Default(), apperrors.Unauthorized("authentication required"))
+			resources.Fail(c, slog.Default(), apperrors.Unauthorized("authentication required"))
 			return
 		}
 		if !actor.CanManagePayments() {
-			httpx.Fail(c, slog.Default(), apperrors.Forbidden("admin role required for payment changes").WithDetail("role", actor.Role))
+			resources.Fail(c, slog.Default(), apperrors.Forbidden("admin role required for payment changes").WithDetail("role", actor.Role))
 			return
 		}
 		c.Next()
@@ -154,7 +166,7 @@ func CSRF(cookieName string) gin.HandlerFunc {
 		cookieToken, err := c.Cookie(cookieName)
 		headerToken := c.GetHeader("X-CSRF-Token")
 		if err != nil || cookieToken == "" || headerToken == "" || cookieToken != headerToken {
-			httpx.Fail(c, slog.Default(), apperrors.Forbidden("invalid csrf token").WithDetail("reason", "double_submit_mismatch"))
+			resources.Fail(c, slog.Default(), apperrors.Forbidden("invalid csrf token").WithDetail("reason", "double_submit_mismatch"))
 			return
 		}
 		c.Next()
@@ -162,8 +174,7 @@ func CSRF(cookieName string) gin.HandlerFunc {
 }
 
 // RateLimit is the limiter contract the middleware depends on. The cache-backed
-// implementation lives in the module that needs per-user quotas; this generic
-// limiter protects public and webhook endpoints.
+// implementation lives in platform/cache.
 type RateLimit interface {
 	Allow(key string, limit int, window time.Duration) (bool, error)
 }
@@ -180,7 +191,7 @@ func RateLimitByIP(limiter RateLimit, limit int, window time.Duration) gin.Handl
 		}
 		if !allowed {
 			c.Header("Retry-After", strconvItoa(int(window.Seconds())))
-			httpx.Fail(c, slog.Default(), apperrors.RateLimited("too many requests, please retry later"))
+			resources.Fail(c, slog.Default(), apperrors.RateLimited("too many requests, please retry later"))
 			return
 		}
 		c.Next()
@@ -195,8 +206,7 @@ func RateLimitByUser(limiter RateLimit, limit int, window time.Duration) gin.Han
 			c.Next()
 			return
 		}
-		key := "user:" + actor.PublicID
-		allowed, err := limiter.Allow(key, limit, window)
+		allowed, err := limiter.Allow("user:"+actor.PublicID, limit, window)
 		if err != nil {
 			slog.Default().WarnContext(c.Request.Context(), "rate limiter unavailable", slog.String("error", err.Error()))
 			c.Next()
@@ -204,17 +214,12 @@ func RateLimitByUser(limiter RateLimit, limit int, window time.Duration) gin.Han
 		}
 		if !allowed {
 			c.Header("Retry-After", strconvItoa(int(window.Seconds())))
-			httpx.Fail(c, slog.Default(), apperrors.RateLimited("too many requests, please retry later"))
+			resources.Fail(c, slog.Default(), apperrors.RateLimited("too many requests, please retry later"))
 			return
 		}
 		c.Next()
 	}
 }
-
-// ErrMissingSessionConfig is returned when the cookie name is unknown.
-var ErrMissingSessionConfig = errors.New("middleware: session cookie name is not configured")
-
-func sessionCookieName(_ *gin.Context) string { return defaultSessionCookie }
 
 // defaultSessionCookie is overridden at startup by SetSessionCookieName.
 var defaultSessionCookie = "scholarbot_session"
@@ -229,9 +234,5 @@ func SetSessionCookieName(name string) {
 // SessionCookieName returns the configured session cookie name.
 func SessionCookieName() string { return defaultSessionCookie }
 
-func strconvItoa(v int) string {
-	if v < 0 {
-		v = 0
-	}
-	return strconv.Itoa(v)
-}
+// ensure strconv stays referenced by the retry-after helper signature.
+var _ = strconv.Itoa

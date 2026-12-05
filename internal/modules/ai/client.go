@@ -2,8 +2,6 @@ package ai
 
 import (
 	"context"
-	"fmt"
-	"time"
 )
 
 // LLMClient is the provider-agnostic generation boundary. Provider SDKs live in
@@ -21,11 +19,11 @@ type LLMClient interface {
 
 // GenerateInput is one completion request.
 type GenerateInput struct {
-	SystemPrompt   string
-	UserPrompt     string
-	MaxTokens      int
-	Temperature    float64
-	StopSequences  []string
+	SystemPrompt  string
+	UserPrompt    string
+	MaxTokens     int
+	Temperature   float64
+	StopSequences []string
 	// CacheKey enables provider-side caching for repeated questions when the
 	// provider supports it.
 	CacheKey string
@@ -50,12 +48,12 @@ type Embedder interface {
 
 // RetrievalHit is one scored lesson chunk.
 type RetrievalHit struct {
-	ChunkID    int64
-	LessonID   int64
-	SectionID  *int64
-	TextKm     string
-	Score      float32
-	Rank       int
+	ChunkID     int64
+	LessonID    int64
+	SectionID   *int64
+	TextKm      string
+	Score       float32
+	Rank        int
 	LessonTitle string
 }
 
@@ -127,7 +125,7 @@ func (f *FakeEmbedder) Embed(_ context.Context, texts []string) ([][]float32, er
 	for _, text := range texts {
 		vector := make([]float32, f.Dimensions())
 		for i := range vector {
-			vector[i] = float32((len(text)*7 + i*13) % 1000) / 1000.0
+			vector[i] = float32((len(text)*7+i*13)%1000) / 1000.0
 		}
 		out = append(out, vector)
 	}
@@ -141,16 +139,4 @@ func estimateTokens(text string) int {
 		return 1
 	}
 	return tokens
-}
-
-// ErrProviderUnavailable marks an upstream model failure that should fall back
-// to another provider or surface a friendly message.
-var ErrProviderUnavailable = fmt.Errorf("ai: model provider unavailable")
-
-// timeoutBudget bounds how long a single generation may take.
-func timeoutBudget(base time.Duration) time.Duration {
-	if base <= 0 {
-		return 45 * time.Second
-	}
-	return base
 }

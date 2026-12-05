@@ -15,10 +15,10 @@ var testNow = time.Date(2026, 5, 10, 10, 0, 0, 0, time.UTC)
 
 // testDeps bundles everything a test needs to inspect.
 type testDeps struct {
-	service  Service
-	repo     *fakeRepository
-	llm      *classifierLLM
-	clk      *clock.Fake
+	service Service
+	repo    *fakeRepository
+	llm     *classifierLLM
+	clk     *clock.Fake
 }
 
 func newTestService(t *testing.T, opts testOptions) testDeps {
@@ -33,6 +33,7 @@ func newTestService(t *testing.T, opts testOptions) testDeps {
 		llm,
 		&FakeEmbedder{Dimension: 8},
 		fakeRetriever{hits: opts.hits, err: opts.retrievalErr},
+		fakeLessonSource{content: opts.lesson},
 		entitlements,
 		Config{MaxOutputTokens: 512, Temperature: 0.2, MaxContextChunks: 4, Timeout: 5 * time.Second},
 		idgen.New(),
@@ -42,6 +43,19 @@ func newTestService(t *testing.T, opts testOptions) testDeps {
 	return testDeps{service: service, repo: repo, llm: llm, clk: clk}
 }
 
+// fakeLessonSource supplies content for EmbedLesson tests.
+type fakeLessonSource struct {
+	content *LessonContent
+	err     error
+}
+
+func (f fakeLessonSource) LoadLessonForEmbedding(context.Context, int64) (*LessonContent, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.content, nil
+}
+
 type testOptions struct {
 	limit        int64
 	verdict      string
@@ -49,6 +63,7 @@ type testOptions struct {
 	hits         []RetrievalHit
 	retrievalErr error
 	generateErr  error
+	lesson       *LessonContent
 }
 
 func defaultOptions() testOptions {

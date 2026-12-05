@@ -3,11 +3,8 @@ package notifications
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"time"
-
-	"gorm.io/gorm"
 
 	"github.com/Jame2026/ScholarBot/internal/apperrors"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
@@ -48,21 +45,11 @@ type Sender interface {
 
 // Delivery is the rendered message handed to a channel adapter.
 type Delivery struct {
-	UserID       int64
-	TemplateKey  TemplateKey
-	Payload      map[string]any
-	OutboxID     int64
-	Attempt      int
-}
-
-// Repository is the persistence boundary for the outbox.
-type Repository interface {
-	Create(ctx context.Context, message *OutboxMessage) error
-	FindByID(ctx context.Context, id int64) (*OutboxMessage, error)
-	FindByDedupe(ctx context.Context, userID int64, templateKey, dedupeKey string) (*OutboxMessage, error)
-	Update(ctx context.Context, message *OutboxMessage) error
-	Due(ctx context.Context, now time.Time, limit int) ([]OutboxMessage, error)
-	CountPending(ctx context.Context) (int64, error)
+	UserID      int64
+	TemplateKey TemplateKey
+	Payload     map[string]any
+	OutboxID    int64
+	Attempt     int
 }
 
 // Service is the notifications use-case boundary.
@@ -71,6 +58,9 @@ type Service interface {
 	DispatchDue(ctx context.Context, limit int) (sent, blocked, failed int, err error)
 	DispatchOne(ctx context.Context, outboxID int64) error
 	PendingCount(ctx context.Context) (int64, error)
+	// NotifySubscriptionExpiring queues renewal reminders for subscriptions ending
+	// inside the window, deduped per subscription and day.
+	NotifySubscriptionExpiring(ctx context.Context, within time.Duration, limit int) (int, error)
 }
 
 // NewService wires the notifications service.
@@ -80,19 +70,21 @@ func NewService(
 	jobs queue.Queue,
 	clk clock.Clock,
 	log *slog.Logger,
+	subscriptions SubscriptionLister,
 ) Service {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &service{repo: repo, sender: sender, jobs: jobs, clock: clk, log: log}
+	return &service{repo: repo, sender: sender, jobs: jobs, clock: clk, log: log, subscriptions: subscriptions}
 }
 
 type service struct {
-	repo   Repository
-	sender Sender
-	jobs   queue.Queue
-	clock  clock.Clock
-	log    *slog.Logger
+	repo          Repository
+	sender        Sender
+	jobs          queue.Queue
+	clock         clock.Clock
+	log           *slog.Logger
+	subscriptions SubscriptionLister
 }
 
 // Enqueue stores a message and asks the worker to deliver it. It never sends in
@@ -235,82 +227,4 @@ func (s *service) DispatchDue(ctx context.Context, limit int) (sent, blocked, fa
 // PendingCount reports the backlog for metrics and alerts.
 func (s *service) PendingCount(ctx context.Context) (int64, error) {
 	return s.repo.CountPending(ctx)
-}
-
-// NewRepository builds the GORM-backed outbox repository.
-func NewRepository(db *gorm.DB) Repository { return &repository{db: db} }
-
-type repository struct {
-	db *gorm.DB
-}
-
-func (r *repository) Create(ctx context.Context, message *OutboxMessage) error {
-	if err := r.db.WithContext(ctx).Create(message).Error; err != nil {
-		return fmt.Errorf("notifications: create outbox message: %w", err)
-	}
-	return nil
-}
-
-func (r *repository) FindByID(ctx context.Context, id int64) (*OutboxMessage, error) {
-	var message OutboxMessage
-	err := r.db.WithContext(ctx).Where("id = ?", id).Take(&message).Error
-	if err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, apperrors.NotFound("notification not found")
-		}
-		return nil, fmt.Errorf("notifications: find outbox message: %w", err)
-	}
-	return &message, nil
-}
-
-func (r *repository) FindByDedupe(ctx context.Context, userID int64, templateKey, dedupeKey string) (*OutboxMessage, error) {
-	var message OutboxMessage
-	err := r.db.WithContext(ctx).
-		Where("user_id = ? AND template_key = ? AND payload->>'dedupe_key' = ?", userID, templateKey, dedupeKey).
-		Take(&message).Error
-	if err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, apperrors.NotFound("notification not found")
-		}
-		return nil, fmt.Errorf("notifications: find outbox message by dedupe key: %w", err)
-	}
-	return &message, nil
-}
-
-func (r *repository) Update(ctx context.Context, message *OutboxMessage) error {
-	err := r.db.WithContext(ctx).Model(&OutboxMessage{}).Where("id = ?", message.ID).
-		Updates(map[string]any{
-			"status":          message.Status,
-			"attempts":        message.Attempts,
-			"next_attempt_at": message.NextAttemptAt,
-			"updated_at":      time.Now().UTC(),
-		}).Error
-	if err != nil {
-		return fmt.Errorf("notifications: update outbox message %d: %w", message.ID, err)
-	}
-	return nil
-}
-
-func (r *repository) Due(ctx context.Context, now time.Time, limit int) ([]OutboxMessage, error) {
-	if limit <= 0 {
-		limit = 50
-	}
-	var messages []OutboxMessage
-	err := r.db.WithContext(ctx).
-		Where("status IN ? AND next_attempt_at <= ?", []string{StatusPending, StatusFailed}, now).
-		Order("next_attempt_at ASC").Limit(limit).Find(&messages).Error
-	if err != nil {
-		return nil, fmt.Errorf("notifications: list due messages: %w", err)
-	}
-	return messages, nil
-}
-
-func (r *repository) CountPending(ctx context.Context) (int64, error) {
-	var total int64
-	err := r.db.WithContext(ctx).Model(&OutboxMessage{}).
-		Where("status IN ?", []string{StatusPending, StatusFailed}).Count(&total).Error
-	if err != nil {
-		return 0, fmt.Errorf("notifications: count pending messages: %w", err)
-	}
-	return total, nil
 }

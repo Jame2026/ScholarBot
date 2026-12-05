@@ -61,8 +61,8 @@ type FeedbackFilter struct {
 // FeedbackRow joins feedback with the message it rates.
 type FeedbackRow struct {
 	Feedback  MessageFeedback `gorm:"embedded"`
-	MessageID int64          `gorm:"column:message_id"`
-	Content   string         `gorm:"column:content"`
+	MessageID int64           `gorm:"column:message_id"`
+	Content   string          `gorm:"column:content"`
 }
 
 // AIStats feeds the admin overview.
@@ -180,13 +180,13 @@ func (r *repository) CreateLLMRequest(ctx context.Context, request *LLMRequest) 
 func (r *repository) FinishLLMRequest(ctx context.Context, request *LLMRequest) error {
 	err := r.db.WithContext(ctx).Model(&LLMRequest{}).Where("id = ?", request.ID).
 		Updates(map[string]any{
-			"status":        request.Status,
-			"input_tokens":  request.InputTokens,
-			"output_tokens": request.OutputTokens,
+			"status":         request.Status,
+			"input_tokens":   request.InputTokens,
+			"output_tokens":  request.OutputTokens,
 			"cost_micro_usd": request.CostMicroUSD,
-			"latency_ms":    request.LatencyMS,
-			"error":         request.Error,
-			"updated_at":    time.Now().UTC(),
+			"latency_ms":     request.LatencyMS,
+			"error":          request.Error,
+			"updated_at":     gorm.Expr("now()"),
 		}).Error
 	if err != nil {
 		return fmt.Errorf("ai: finish llm request %d: %w", request.ID, err)
@@ -388,14 +388,17 @@ func (r *repository) ListFeedback(ctx context.Context, filter FeedbackFilter) ([
 }
 
 func (r *repository) Stats(ctx context.Context) (AIStats, error) {
-	since := time.Now().UTC().Truncate(24 * time.Hour)
+	// "Today" is evaluated in the database so every process agrees on the boundary and
+	// the count matches the rows it describes. The dashboard reads a UTC day; the
+	// presentation layer renders it in Asia/Phnom_Penh.
+	const since = "date_trunc('day', now() at time zone 'utc')"
 	var stats AIStats
-	if err := r.db.WithContext(ctx).Model(&LLMRequest{}).Where("created_at >= ?", since).
+	if err := r.db.WithContext(ctx).Model(&LLMRequest{}).Where("created_at >= " + since).
 		Count(&stats.RequestsToday).Error; err != nil {
 		return AIStats{}, fmt.Errorf("ai: count requests today: %w", err)
 	}
 	if err := r.db.WithContext(ctx).Model(&LLMRequest{}).
-		Where("created_at >= ? AND status <> ?", since, RequestSucceeded).
+		Where("created_at >= "+since+" AND status <> ?", RequestSucceeded).
 		Count(&stats.FailedToday).Error; err != nil {
 		return AIStats{}, fmt.Errorf("ai: count failed requests today: %w", err)
 	}

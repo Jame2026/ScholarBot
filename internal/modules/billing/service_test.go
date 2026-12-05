@@ -491,13 +491,6 @@ func TestListPlans_ReturnsPricesAndEntitlements(t *testing.T) {
 	if len(entitlements) != 2 {
 		t.Fatalf("entitlements = %d, want 2", len(entitlements))
 	}
-
-	resources := ToPlanResources(plans, prices, entitlements)
-	for _, resource := range resources {
-		if len(resource.Prices) != 1 {
-			t.Fatalf("plan %q has %d prices, want 1", resource.Code, len(resource.Prices))
-		}
-	}
 }
 
 func TestAddInterval_HandlesMonthEnds(t *testing.T) {

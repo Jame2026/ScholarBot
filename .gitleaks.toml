@@ -1,0 +1,48 @@
+# gitleaks configuration for ScholarBot.
+#
+# Default rules plus a narrow allowlist for the placeholders this repository uses on
+# purpose. An allowlist that is too broad is how a real credential slips through, so every
+# entry here is a string that cannot be a working credential: it either names itself as a
+# test value or exceeds no real provider's key format.
+#
+# Anything genuinely secret is never allowed: if gitleaks flags a live token, the correct
+# response is to rotate it, not to add it here.
+
+title = "ScholarBot"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test placeholders and documentation examples"
+
+# Paths whose contents are fixtures, not deployed code.
+paths = [
+  '''web/apps/admin/lib/session-cookie\.test\.ts''',
+  '''web/apps/student/tests/''',
+  '''web/apps/admin/tests/''',
+  '''\.env\.example''',
+  '''docs/''',
+  '''tests/evals/cases\.json''',
+  '''scholarscan\.yaml''',
+]
+
+# Literal placeholders that name themselves as fake. These appear in tests and local
+# config and are deliberately long enough to satisfy length-based validators.
+regexes = [
+  '''test-secret-that-is-at-least-32-chars-long''',
+  '''dev-only-[a-z0-9-]+''',
+  '''fake-webhook-secret''',
+  '''not-for-production-use''',
+  '''placeholder-secret''',
+  '''example-(api-)?key''',
+]
+
+# Commit messages and author metadata are not code; the scanner's job is the tree.
+stopwords = [
+  '''example''',
+  '''placeholder''',
+  '''dummy''',
+  '''fake''',
+  '''redacted''',
+]

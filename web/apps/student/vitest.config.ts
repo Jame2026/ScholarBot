@@ -6,14 +6,15 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('.', import.meta.url)),
+      // Mirrors the `@/*` → `./src/*` path alias in `tsconfig.json`.
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
-    include: ['**/*.test.{ts,tsx}'],
-    exclude: ['node_modules', '.next', 'tests/e2e/**'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    exclude: ['node_modules', '.next', 'e2e/**'],
   },
 })

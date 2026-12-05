@@ -47,17 +47,17 @@ type Locale interface {
 
 // HandlerDeps are the collaborators every bot handler needs.
 type HandlerDeps struct {
-	Repo        Repository
-	Identity    identity.Service
-	Client      Client
-	Notifier    notifications.Service
-	Catalog     CatalogReader
-	Tutor       TutorRunner
-	Locale      Locale
-	Jobs        queue.Queue
-	Clock       clock.Clock
-	Log         *slog.Logger
-	MiniAppURL  string
+	Repo       Repository
+	Identity   identity.Service
+	Client     Client
+	Notifier   notifications.Service
+	Catalog    CatalogReader
+	Tutor      TutorRunner
+	Locale     Locale
+	Jobs       queue.Queue
+	Clock      clock.Clock
+	Log        *slog.Logger
+	MiniAppURL string
 }
 
 // Handler routes inbound Telegram messages and inline callbacks to services.
@@ -134,7 +134,8 @@ func (h *Handler) process(ctx context.Context, message InboundMessage) error {
 	if err != nil {
 		return err
 	}
-	h.deps.Identity.TouchLastSeen(ctx, user.ID)
+	// Recording activity is best-effort: it must never reject the student's command.
+	_ = h.deps.Identity.TouchLastSeen(ctx, user.ID)
 
 	if message.Kind == UpdateKindCallback {
 		return h.handleCallback(ctx, user, account, message)
@@ -385,4 +386,3 @@ func parseID(value string) (int64, error) {
 	}
 	return id, nil
 }
-
