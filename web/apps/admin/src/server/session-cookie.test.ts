@@ -7,6 +7,7 @@ import {
   isSessionExpired,
   isStaffRole,
   signSession,
+  staffRoleFromPermissions,
   verifySession,
   type SessionPayload,
 } from '@/server/session-cookie';
@@ -147,9 +148,9 @@ describe('isAllowedOrigin', () => {
   });
 
   it('rejects a protocol downgrade on the same host', () => {
-    expect(
-      isAllowedOrigin({ origin: `http://${host}`, host, forwardedProto: 'https' }),
-    ).toBe(false);
+    expect(isAllowedOrigin({ origin: `http://${host}`, host, forwardedProto: 'https' })).toBe(
+      false,
+    );
   });
 
   it('rejects a missing origin (server-to-server posts are not browser mutations)', () => {
@@ -173,5 +174,19 @@ describe('isAllowedOrigin', () => {
         allowedOrigin: 'https://admin.scholarbot.app',
       }),
     ).toBe(false);
+  });
+});
+
+describe('staffRoleFromPermissions', () => {
+  it('denies accounts without dashboard:read', () => {
+    expect(staffRoleFromPermissions(['profile:read:own', 'tutor:ask'])).toBeNull();
+  });
+
+  it('gives role managers the admin UI', () => {
+    expect(staffRoleFromPermissions(['dashboard:read', 'role:assign'])).toBe('admin');
+  });
+
+  it('gives other dashboard users the support UI', () => {
+    expect(staffRoleFromPermissions(['dashboard:read', 'lesson:publish'])).toBe('support');
   });
 });

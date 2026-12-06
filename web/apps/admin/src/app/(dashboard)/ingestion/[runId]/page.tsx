@@ -2,84 +2,66 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
-import { Card } from '@scholarbot/ui';
-
-import { DateTimeText } from '@/shared/components/date-time-text';
-import { DetailGrid } from '@/shared/components/detail-grid';
-import { PageHeader } from '@/widgets/page-header';
+import { getIngestionRun, IngestionRunItems } from '@/features/ingestion';
+import { getAdminLocale, getTranslator } from '@/i18n/request';
+import { Panel } from '@/shared/components/panel';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { IngestionRunItems, RefreshIngestionButton, getIngestionRun, isRunInProgress } from '@/features/ingestion';
-import { getTranslator } from '@/i18n/request';
-import { can } from '@/shared/lib/permissions';
-import { requireStaff } from '@/server/session';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { formatDurationMs } from '@/shared/lib/audit';
+import { formatCalendarDateTime } from '@/shared/lib/format';
+import { PageHeader } from '@/widgets/page-header';
+import { StatCard } from '@/widgets/stat-grid';
 
 export const metadata: Metadata = { title: 'Ingestion run' };
 
-/**
- * Ingestion run detail: counters plus the per-document items with status and
- * message. This is where an operator finds out *which* document was skipped and
- * why — the run itself only carries counters.
- */
-export default async function IngestionRunDetailPage({
-  params,
-}: {
-  params: Promise<{ runId: string }>;
-}) {
+/** One run: its counters and which document was skipped or failed, and why. */
+export default async function IngestionRunPage({ params }: { params: Promise<{ runId: string }> }) {
   const { runId } = await params;
-  const session = await requireStaff();
+  const locale = await getAdminLocale();
   const t = await getTranslator();
-  const run = await getIngestionRun(decodeURIComponent(runId));
-
-  if (!run) {
+  const detail = await getIngestionRun(decodeURIComponent(runId));
+  if (!detail) {
     notFound();
   }
+  const { run, items } = detail;
+  const finished = run.finished_at ? formatCalendarDateTime(run.finished_at, locale) : '—';
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={run.public_id}
+        title={`${t('ui.ingestion.run')} #${run.id}`}
+        description={`${formatCalendarDateTime(run.started_at, locale)} → ${finished}`}
         breadcrumb={
-          <Link href="/ingestion" className="hover:underline">
+          <Link href={ADMIN_ROUTES.ingestion} className="hover:underline">
             {t('ingestion.title')}
           </Link>
         }
-        actions={
-          can(session.role, 'view_operations') && isRunInProgress(run) ? (
-            <RefreshIngestionButton runId={run.public_id} />
-          ) : null
-        }
+        actions={<StatusBadge area="ui" status={run.status} />}
       />
 
-      <Card title={t('ingestion.detail.counters')}>
-        <DetailGrid
-          fields={[
-            {
-              label: t('ingestion.columns.status'),
-              value: <StatusBadge area="ingestion" status={run.status} />,
-            },
-            { label: t('ingestion.detail.source'), value: run.source },
-            {
-              label: t('ingestion.detail.itemsTotal'),
-              value: String(run.items_total),
-            },
-            {
-              label: t('ingestion.detail.itemsSucceeded'),
-              value: String(run.items_succeeded),
-            },
-            { label: t('ingestion.detail.itemsFailed'), value: String(run.items_failed) },
-            {
-              label: t('ingestion.detail.startedAt'),
-              value: <DateTimeText value={run.started_at} />,
-            },
-            {
-              label: t('ingestion.detail.finishedAt'),
-              value: <DateTimeText value={run.finished_at} fallback={t('common.none')} />,
-            },
-          ]}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <StatCard locale={locale} label={t('ui.ingestion.documents')} value={run.documents_seen} />
+        <StatCard locale={locale} label={t('ui.ingestion.created')} value={run.created} tone="success" />
+        <StatCard locale={locale} label={t('ui.ingestion.updated')} value={run.updated} />
+        <StatCard
+          locale={locale}
+          label={t('ui.ingestion.skipped')}
+          value={run.skipped}
+          tone={run.skipped > 0 ? 'warning' : 'default'}
         />
-      </Card>
+        <StatCard locale={locale} label={t('ui.ingestion.duration')} value={formatDurationMs(run.duration_ms)} mono />
+      </div>
 
-      <IngestionRunItems run={run} items={run.items} />
+      {run.error_summary ? (
+        <p role="note" className="rounded-xl bg-warning-container px-4 py-3 text-sm text-warning-600">
+          <span className="font-semibold">{t('ui.ingestion.errorSummary')}: </span>
+          {run.error_summary}
+        </p>
+      ) : null}
+
+      <Panel flush title={t('ui.ingestion.items')}>
+        <IngestionRunItems items={items} t={t} />
+      </Panel>
     </div>
   );
 }

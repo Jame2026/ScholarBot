@@ -1,80 +1,50 @@
 import type { AdminPayment } from '@scholarbot/api-client';
 
-import { Card, EmptyState } from '@scholarbot/ui';
-
-import { AmountText } from '@/shared/components/amount-text';
-import { DateTimeText } from '@/shared/components/date-time-text';
+import type { AdminLocale, Translate } from '@/i18n/messages';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { getTranslator } from '@/i18n/request';
+import { formatAmountMinor, formatCalendarDateTime } from '@/shared/lib/format';
 
 export interface PaymentsTableProps {
-  payments: readonly AdminPayment[];
-  emptyMessage: string;
+  payments: AdminPayment[];
+  t: Translate;
+  locale: AdminLocale;
 }
 
-/**
- * Payments for an order: provider, provider reference, amount and status.
- * Provider payloads (`raw_response`) are never exposed by the API — only the
- * reference needed for a support ticket.
- */
-export async function PaymentsTable({ payments, emptyMessage }: PaymentsTableProps) {
-  const t = await getTranslator();
-
+/** Gateway attempts for one order, with the provider reference staff reconcile on. */
+export function PaymentsTable({ payments, t, locale }: PaymentsTableProps) {
   if (payments.length === 0) {
-    return (
-      <Card title={t('orders.detail.payments')}>
-        <EmptyState title={emptyMessage} />
-      </Card>
-    );
+    return <p className="px-5 py-6 text-sm text-foreground-muted">{t('ui.orders.noPayments')}</p>;
   }
-
   return (
-    <Card title={t('orders.detail.payments')}>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] border-collapse text-sm">
-          <caption className="sr-only">{t('orders.detail.payments')}</caption>
-          <thead className="text-left text-xs font-medium text-slate-600">
-            <tr>
-              <th scope="col" className="py-2 pr-3">
-                {t('orders.detail.provider')}
-              </th>
-              <th scope="col" className="py-2 pr-3">
-                {t('orders.detail.providerRef')}
-              </th>
-              <th scope="col" className="py-2 pr-3">
-                {t('orders.columns.amount')}
-              </th>
-              <th scope="col" className="py-2 pr-3">
-                {t('orders.detail.paymentStatus')}
-              </th>
-              <th scope="col" className="py-2">
-                {t('common.createdAt')}
-              </th>
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="bg-surface-muted text-xs text-foreground-muted">
+          <tr>
+            <th scope="col" className="px-5 py-3 text-start font-medium">{t('ui.orders.gateway')}</th>
+            <th scope="col" className="px-5 py-3 text-start font-medium">{t('ui.orders.providerRef')}</th>
+            <th scope="col" className="px-5 py-3 text-start font-medium">{t('ui.orders.amount')}</th>
+            <th scope="col" className="px-5 py-3 text-start font-medium">{t('ui.orders.paidAt')}</th>
+            <th scope="col" className="px-5 py-3 text-start font-medium">{t('common.status')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {payments.map((payment) => (
+            <tr key={payment.id}>
+              <td className="px-5 py-3 font-semibold uppercase">{payment.provider}</td>
+              <td className="admin-break-anywhere px-5 py-3 font-mono text-xs">{payment.provider_ref}</td>
+              <td className="px-5 py-3 font-mono">
+                {formatAmountMinor(payment.amount_minor, payment.currency, locale)}
+              </td>
+              <td className="px-5 py-3">
+                {payment.paid_at ? formatCalendarDateTime(payment.paid_at, locale) : '—'}
+              </td>
+              <td className="px-5 py-3">
+                <StatusBadge area="ui" status={payment.status} />
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {payments.map((payment) => (
-              <tr key={payment.public_id}>
-                <td className="py-2 pr-3">{payment.provider}</td>
-                <td className="py-2 pr-3">
-                  <code className="admin-break-anywhere text-xs text-slate-700">
-                    {payment.provider_ref}
-                  </code>
-                </td>
-                <td className="py-2 pr-3">
-                  <AmountText amountMinor={payment.amount_minor} currency={payment.currency} />
-                </td>
-                <td className="py-2 pr-3">
-                  <StatusBadge area="orders" status={payment.status} />
-                </td>
-                <td className="py-2">
-                  <DateTimeText value={payment.created_at} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

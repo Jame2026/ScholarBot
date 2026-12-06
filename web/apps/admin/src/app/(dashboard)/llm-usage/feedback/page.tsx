@@ -1,81 +1,63 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 
-import { EmptyState } from '@scholarbot/ui';
-
+import { FEEDBACK_RATING_OPTIONS, FeedbackTable, listFeedback } from '@/features/feedback';
+import { getAdminLocale, getTranslator } from '@/i18n/request';
 import { FilterBar } from '@/shared/components/filter-bar';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { feedbackListQuerySchema, parseListQuery, type RawSearchParams } from '@/shared/lib/filters';
 import { PageHeader } from '@/widgets/page-header';
-import { FeedbackTable } from '@/features/feedback';
-import { FEEDBACK_RATING_OPTIONS } from '@/features/feedback';
-import { listFeedback } from '@/features/feedback';
-import { feedbackListQuerySchema, parseListQuery, toSortingState } from '@/shared/lib/filters';
-import { getTranslator } from '@/i18n/request';
+import { StatCard } from '@/widgets/stat-grid';
 
 export const metadata: Metadata = { title: 'Feedback' };
 
-/** Feedback list: rating plus comment, filterable by rating. */
-export default async function FeedbackPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  const query = parseListQuery(feedbackListQuerySchema, params);
+/** Student ratings of tutor answers, with the rated answer inline. */
+export default async function FeedbackPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  const query = parseListQuery(feedbackListQuerySchema, await searchParams);
+  const locale = await getAdminLocale();
   const t = await getTranslator();
   const { feedback, total, totalPages } = await listFeedback(query);
+  const helpful = feedback.filter((row) => row.rating === 'up').length;
 
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       <PageHeader title={t('llm.feedback.title')} description={t('llm.feedback.description')} />
 
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <StatCard locale={locale} label={t('ui.llm.feedbackTotal')} value={total} />
+        <StatCard
+          locale={locale}
+          label={t('ui.llm.helpful')}
+          value={feedback.length === 0 ? null : `${helpful} / ${feedback.length}`}
+          tone="success"
+          mono
+        />
+      </div>
+
       <FilterBar
-        action="/llm-usage/feedback"
-        q={query.q}
+        action={ADMIN_ROUTES.llmUsageFeedback}
+        searchable={false}
         searchLabel={t('common.search')}
-        searchPlaceholder={t('common.searchPlaceholder')}
+        searchPlaceholder=""
         resetLabel={t('common.reset')}
         selects={[
           {
             name: 'rating',
-            label: t('llm.feedback.filterRating'),
+            label: t('ui.llm.rating'),
             value: query.rating,
             allLabel: t('common.all'),
-            options: FEEDBACK_RATING_OPTIONS.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey),
-            })),
+            options: FEEDBACK_RATING_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
           },
         ]}
         hidden={{ per_page: String(query.per_page) }}
       />
 
-      <p className="mb-2 text-xs text-slate-500">
-        {t('common.showingRange', {
-          from: total === 0 ? 0 : (query.page - 1) * query.per_page + 1,
-          to: Math.min(query.page * query.per_page, total),
-          total,
-        })}
-      </p>
-
-      {feedback.length === 0 ? (
-        <EmptyState
-          title={t('llm.feedback.empty')}
-          action={
-            <Link href="/llm-usage/feedback" className="text-sm font-medium text-blue-700 hover:underline">
-              {t('common.reset')}
-            </Link>
-          }
-        />
-      ) : (
-        <FeedbackTable
-          feedback={feedback}
-          pageIndex={Math.max(0, query.page - 1)}
-          pageSize={query.per_page}
-          pageCount={totalPages}
-          sorting={toSortingState(query)}
-          emptyMessage={t('llm.feedback.empty')}
-        />
-      )}
+      <FeedbackTable
+        feedback={feedback}
+        pageIndex={Math.max(0, query.page - 1)}
+        pageSize={query.per_page}
+        pageCount={totalPages}
+        emptyMessage={t('llm.feedback.empty')}
+      />
     </div>
   );
 }

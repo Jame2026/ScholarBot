@@ -31,24 +31,20 @@ type Validator interface {
 	Validate() error
 }
 
-// LoginRequest starts a staff session.
+// LoginRequest is email-or-phone + password login.
 type LoginRequest struct {
-	Email    string `json:"email"`
+	// Login is an email address or a phone number.
+	Login    string `json:"login"`
 	Password string `json:"password"`
-	// OneTimeCode is used by the bot-issued browser login flow.
-	OneTimeCode string `json:"one_time_code"`
 }
 
 // Validate checks the login payload.
 func (r *LoginRequest) Validate() error {
 	problems := ValidationError{}
-	if strings.TrimSpace(r.Email) == "" && strings.TrimSpace(r.OneTimeCode) == "" {
-		problems["email"] = "email or one_time_code is required"
+	if strings.TrimSpace(r.Login) == "" {
+		problems["login"] = "email or phone is required"
 	}
-	if strings.TrimSpace(r.Email) != "" && !strings.Contains(r.Email, "@") {
-		problems["email"] = "must be a valid email"
-	}
-	if strings.TrimSpace(r.OneTimeCode) == "" && strings.TrimSpace(r.Password) == "" {
+	if r.Password == "" {
 		problems["password"] = "password is required"
 	}
 	return problems.Validate()

@@ -1,79 +1,83 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 
-import { EmptyState } from '@scholarbot/ui';
-
+import { getOrder, listOrders, ORDER_STATUS_OPTIONS, OrdersTable, RefundPanel } from '@/features/orders-payments';
+import { getAdminLocale, getTranslator } from '@/i18n/request';
+import { requireStaff } from '@/server/session';
 import { FilterBar } from '@/shared/components/filter-bar';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import {
+  flattenSearchParams,
+  orderListQuerySchema,
+  parseListQuery,
+  type RawSearchParams,
+} from '@/shared/lib/filters';
+import { can } from '@/shared/lib/permissions';
 import { PageHeader } from '@/widgets/page-header';
-import { OrdersTable, ORDER_STATUS_OPTIONS, listOrders } from '@/features/orders-payments';
-import { orderListQuerySchema, parseListQuery, toSortingState } from '@/shared/lib/filters';
-import { getTranslator } from '@/i18n/request';
 
 export const metadata: Metadata = { title: 'Orders' };
 
-/** Orders list, server-rendered with URL-driven filters and pagination. */
-export default async function OrdersPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  const query = parseListQuery(orderListQuerySchema, params);
+/** Orders table with a refund side panel for the order picked via `?order=`. */
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  const raw = await searchParams;
+  const query = parseListQuery(orderListQuerySchema, raw);
+  const selectedId = flattenSearchParams(raw).order ?? null;
+  const session = await requireStaff();
+  const locale = await getAdminLocale();
   const t = await getTranslator();
-  const { orders, total, totalPages } = await listOrders(query);
+  const [{ orders, total, totalPages }, selected] = await Promise.all([
+    listOrders(query),
+    selectedId ? getOrder(selectedId) : Promise.resolve(null),
+  ]);
 
   return (
-    <div>
-      <PageHeader title={t('orders.title')} description={t('orders.description')} />
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t('orders.title')}
+        description={t('common.showingRange', {
+          from: total === 0 ? 0 : (query.page - 1) * query.per_page + 1,
+          to: Math.min(query.page * query.per_page, total),
+          total,
+        })}
+      />
 
       <FilterBar
-        action="/orders"
-        q={query.q}
+        action={ADMIN_ROUTES.orders}
+        searchable={false}
         searchLabel={t('common.search')}
         searchPlaceholder={t('orders.searchPlaceholder')}
         resetLabel={t('common.reset')}
         selects={[
           {
             name: 'status',
-            label: t('orders.filterStatus'),
+            label: t('common.status'),
             value: query.status,
             allLabel: t('common.all'),
-            options: ORDER_STATUS_OPTIONS.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey),
-            })),
+            options: ORDER_STATUS_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
           },
         ]}
         hidden={{ per_page: String(query.per_page) }}
       />
 
-      <p className="mb-2 text-xs text-slate-500">
-        {t('common.showingRange', {
-          from: total === 0 ? 0 : (query.page - 1) * query.per_page + 1,
-          to: Math.min(query.page * query.per_page, total),
-          total,
-        })}
-      </p>
-
-      {orders.length === 0 ? (
-        <EmptyState
-          title={t('orders.empty')}
-          action={
-            <Link href="/orders" className="text-sm font-medium text-blue-700 hover:underline">
-              {t('common.reset')}
-            </Link>
-          }
-        />
-      ) : (
-        <OrdersTable
-          orders={orders}
-          pageIndex={Math.max(0, query.page - 1)}
-          pageSize={query.per_page}
-          pageCount={totalPages}
-          sorting={toSortingState(query)}
-          emptyMessage={t('orders.empty')}
-        />
-      )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-8">
+          <OrdersTable
+            orders={orders}
+            pageIndex={Math.max(0, query.page - 1)}
+            pageSize={query.per_page}
+            pageCount={totalPages}
+            emptyMessage={t('orders.empty')}
+            selectedId={selected?.order_public_id ?? null}
+          />
+        </div>
+        <div className="lg:col-span-4">
+          <RefundPanel
+            order={selected}
+            canRefund={can(session.role, 'manage_billing')}
+            t={t}
+            locale={locale}
+          />
+        </div>
+      </div>
     </div>
   );
 }

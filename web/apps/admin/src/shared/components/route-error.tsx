@@ -41,14 +41,14 @@ export function RouteError({ error, reset, fallbackTitle }: RouteErrorProps) {
     <section
       role="alert"
       aria-live="assertive"
-      className="mx-auto flex max-w-xl flex-col items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-6"
+      className="mx-auto flex max-w-xl flex-col items-start gap-3 rounded-lg border border-danger-500/30 bg-danger-container p-6"
     >
-      <h2 className="text-lg font-semibold text-red-900">
+      <h2 className="text-lg font-semibold text-danger-600">
         {fallbackTitle ?? t('common.errorTitle')}
       </h2>
-      <p className="text-sm leading-relaxed text-red-800">{message}</p>
+      <p className="text-sm leading-relaxed text-danger-600">{message}</p>
       {digest ? (
-        <p className="text-xs text-red-700">
+        <p className="text-xs text-danger-600">
           {t('common.errorDigest')}: <code className="admin-break-anywhere">{digest}</code>
         </p>
       ) : null}

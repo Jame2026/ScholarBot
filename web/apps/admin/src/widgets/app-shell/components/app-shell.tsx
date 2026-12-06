@@ -30,11 +30,11 @@ export async function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="admin-layout bg-slate-100">
-      <SidebarNav />
+    <div className="admin-layout bg-surface">
+      <SidebarNav staff={{ displayName: session.displayName, role: session.role }} />
       <TopBar session={session} />
-      <main className="admin-main px-4 py-6 sm:px-6">
-        <div className="mx-auto max-w-7xl">{children}</div>
+      <main className="admin-main px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[90rem]">{children}</div>
       </main>
     </div>
   );

@@ -32,6 +32,9 @@ describe('actionLabelKey', () => {
     expect(values).toContain('subscription.manually_activated');
     expect(values).toContain('lesson.published');
     expect(values).toContain('channel_post.dispatched');
+    expect(values).toContain('user.role_granted');
+    expect(values).toContain('user.role_revoked');
+    expect(values).not.toContain('user.role_changed');
   });
 });
 

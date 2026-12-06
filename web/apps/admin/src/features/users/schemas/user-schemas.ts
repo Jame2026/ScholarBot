@@ -1,24 +1,22 @@
 import { z } from 'zod';
 
 /**
- * Zod schemas for user administration.
- *
- * The same schema backs the client form and the Server Action, so the browser
- * and the server agree on what is valid. A role/status change is a sensitive
- * action, so a **reason** is mandatory (min length) and is forwarded as the
- * account `note` — the backend records it in `audit_logs`.
+ * Role changes are access-control changes: each needs a reason, which the
+ * backend writes to `audit_logs`. The backend also enforces who may grant what
+ * (`role:assign`); the dashboard only offers staff roles. `student` is every
+ * account's base role and `owner` is never granted from the console.
  */
 
 export const USER_REASON_MIN_LENGTH = 5;
 export const USER_REASON_MAX_LENGTH = 500;
 
-export const USER_ROLE_VALUES = ['student', 'staff', 'admin'] as const;
-export const USER_STATUS_VALUES = ['active', 'blocked', 'deleted'] as const;
+export const ASSIGNABLE_ROLES = ['support', 'content_editor', 'admin'] as const;
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
-export const updateUserSchema = z.object({
+export const changeRoleSchema = z.object({
   userId: z.string().min(1, 'validation.required'),
-  role: z.enum(USER_ROLE_VALUES, 'validation.required'),
-  status: z.enum(USER_STATUS_VALUES, 'validation.required'),
+  role: z.enum(ASSIGNABLE_ROLES, 'validation.required'),
+  grant: z.boolean(),
   reason: z
     .string()
     .trim()
@@ -27,7 +25,4 @@ export const updateUserSchema = z.object({
   csrfToken: z.string().min(1, 'validation.required'),
 });
 
-export type UpdateUserInput = z.infer<typeof updateUserSchema>;
-
-export const userRoleFilterSchema = z.enum(USER_ROLE_VALUES);
-export const userStatusFilterSchema = z.enum(USER_STATUS_VALUES);
+export type ChangeRoleInput = z.infer<typeof changeRoleSchema>;

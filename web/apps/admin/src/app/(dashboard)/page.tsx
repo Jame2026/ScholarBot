@@ -2,57 +2,75 @@ import type { Metadata } from 'next';
 
 import { getAdminLocale, getTranslator } from '@/i18n/request';
 import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { getDashboard, LatestRunCard, RecentAuditCard, ReviewQueue } from '@/widgets/dashboard';
 import { PageHeader } from '@/widgets/page-header';
-import { RecentActivity } from '@/widgets/recent-activity';
-import { getRecentActivity } from '@/widgets/recent-activity';
-import { StatGrid } from '@/widgets/stat-grid';
-import { getOverviewCounts } from '@/widgets/stat-grid';
+import { StatCard } from '@/widgets/stat-grid';
 
 export const metadata: Metadata = { title: 'Overview' };
 
-/**
- * Overview dashboard.
- *
- * Counts and recent activity are fetched in parallel on the server; the two
- * blocks stream independently through their own Suspense boundaries so a slow
- * ingestion list cannot delay the KPI row.
- */
+/** Overview: backend counters, the draft review queue, latest run and audit trail. */
 export default async function OverviewPage() {
   const locale = await getAdminLocale();
   const t = await getTranslator();
-  const [counts, activity] = await Promise.all([getOverviewCounts(), getRecentActivity()]);
+  const { overview, drafts, latestRun } = await getDashboard();
+  const subs = overview.subscriptions;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('overview.title')} description={t('overview.description')} />
-
-      <StatGrid
-        counts={counts}
-        locale={locale}
-        labels={{
-          totalUsers: t('overview.totalUsers'),
-          activeSubscriptions: t('overview.activeSubscriptions'),
-          pendingOrders: t('overview.pendingOrders'),
-          paidOrders: t('overview.paidOrders'),
-          ingestionRuns: t('overview.ingestionRuns'),
-          channelPosts: t('overview.channelPosts'),
-          llmRequests: t('overview.llmRequests'),
-          feedbackTotal: t('overview.feedbackTotal'),
-          kpiHint: t('overview.kpiHint'),
-        }}
-        hrefs={{
-          users: ADMIN_ROUTES.users,
-          subscriptions: `${ADMIN_ROUTES.subscriptions}?status=active`,
-          pendingOrders: `${ADMIN_ROUTES.orders}?status=pending`,
-          paidOrders: `${ADMIN_ROUTES.orders}?status=paid`,
-          ingestion: ADMIN_ROUTES.ingestion,
-          channelPosts: ADMIN_ROUTES.channelsPosts,
-          llmRequests: ADMIN_ROUTES.llmUsageRequests,
-          feedback: ADMIN_ROUTES.llmUsageFeedback,
-        }}
+      <PageHeader
+        title={t('overview.title')}
+        description={t('ui.dashboard.users', {
+          total: overview.users.total,
+          staff: overview.users.admins,
+        })}
       />
 
-      <RecentActivity orders={activity.orders} runs={activity.runs} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          locale={locale}
+          label={t('ui.dashboard.activeSubs')}
+          value={subs.active ?? 0}
+          hint={t('ui.dashboard.activeSubsHint', { count: subs.pending ?? 0 })}
+          href={`${ADMIN_ROUTES.subscriptions}?status=active`}
+        />
+        <StatCard
+          locale={locale}
+          label={t('ui.dashboard.drafts')}
+          value={overview.catalog.draft_lessons}
+          tone={overview.catalog.draft_lessons > 0 ? 'brand' : 'default'}
+          hint={t('ui.dashboard.draftsHint', { count: overview.catalog.published_lessons })}
+          href={`${ADMIN_ROUTES.lessonsReview}?status=draft`}
+        />
+        <StatCard
+          locale={locale}
+          label={t('ui.dashboard.aiRequests')}
+          value={overview.ai.requests_today}
+          hint={t('ui.dashboard.aiRequestsHint', { count: overview.ai.failed_today })}
+          hintTone={overview.ai.failed_today > 0 ? 'danger' : undefined}
+          href={ADMIN_ROUTES.llmUsageRequests}
+        />
+        <StatCard
+          locale={locale}
+          label={t('ui.dashboard.paidOrders')}
+          value={overview.payments.paid_orders}
+          tone="success"
+          hint={t('ui.dashboard.paidOrdersHint', {
+            count: overview.payments.awaiting_payment_orders,
+          })}
+          hintTone={overview.payments.awaiting_payment_orders > 0 ? 'warning' : undefined}
+          href={`${ADMIN_ROUTES.orders}?status=paid`}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <ReviewQueue lessons={drafts} t={t} />
+        </div>
+        <div className="flex flex-col gap-6 lg:col-span-4">
+          <LatestRunCard run={latestRun} t={t} locale={locale} />
+          <RecentAuditCard entries={overview.recent_audit_logs} t={t} locale={locale} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button, useToast } from '@scholarbot/ui';
 
 import { useTranslate } from '@/i18n/locale-provider';
+import { Icon } from '@/shared/components/icon';
 import { readCsrfToken } from '@/shared/lib/csrf-client';
 
 /**
@@ -15,7 +16,7 @@ import { readCsrfToken } from '@/shared/lib/csrf-client';
  * so client JS cannot and must not touch it). The button posts with the
  * double-submit CSRF token and only navigates once the cookie is gone.
  */
-export function SignOutButton() {
+export function SignOutButton({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const t = useTranslate();
   const { toast } = useToast();
@@ -45,6 +46,22 @@ export function SignOutButton() {
     } finally {
       setPending(false);
     }
+  }
+
+  if (compact) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        loading={pending}
+        onClick={handleSignOut}
+        aria-label={t('common.signOut')}
+        title={t('common.signOut')}
+        className="px-2"
+      >
+        <Icon name="logout" className="size-5" />
+      </Button>
+    );
   }
 
   return (

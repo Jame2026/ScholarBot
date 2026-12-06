@@ -5,110 +5,74 @@ import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 
 import type { AdminUser } from '@scholarbot/api-client';
+import { Button } from '@scholarbot/ui';
 
-import { StatusBadge } from '@/shared/components/status-badge';
-import { UrlDataTable } from '@/shared/components/url-data-table';
 import { useTranslate } from '@/i18n/locale-provider';
 import { DateTimeText } from '@/shared/components/date-time-text';
-import { labelKeyForRole } from '@/shared/lib/status';
+import { StatusBadge } from '@/shared/components/status-badge';
+import { UrlDataTable } from '@/shared/components/url-data-table';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { displayUserName } from '../types';
+import { RoleChips } from './role-chips';
 
 export interface UsersTableProps {
   users: AdminUser[];
   pageIndex: number;
   pageSize: number;
   pageCount: number;
-  sorting: { id: string; desc: boolean }[];
   emptyMessage: string;
 }
 
-function displayName(user: AdminUser): string {
-  return [user.first_name, user.last_name].filter(Boolean).join(' ');
-}
-
-/**
- * Users table.
- *
- * Columns are defined client-side (they contain render functions, which cannot
- * cross the Server/Client boundary), while the data itself is server-rendered and
- * passed in as plain JSON. Column `id`s deliberately match the API's sortable
- * fields so a header click produces a valid `?sort=` value.
- */
-export function UsersTable({
-  users,
-  pageIndex,
-  pageSize,
-  pageCount,
-  sorting,
-  emptyMessage,
-}: UsersTableProps) {
+export function UsersTable({ users, pageIndex, pageSize, pageCount, emptyMessage }: UsersTableProps) {
   const t = useTranslate();
 
   const columns = useMemo<ColumnDef<AdminUser, unknown>[]>(
     () => [
       {
-        id: 'display_name',
-        accessorFn: (row) => displayName(row),
-        header: t('users.columns.name'),
-        enableSorting: true,
+        id: 'user',
+        header: t('ui.users.student'),
+        enableSorting: false,
         cell: ({ row }) => (
-          <Link
-            href={`/users/${encodeURIComponent(row.original.public_id)}`}
-            className="font-medium text-blue-700 hover:underline"
-          >
-            {displayName(row.original) || row.original.public_id}
-          </Link>
+          <div className="flex min-w-0 flex-col">
+            <span className="font-semibold text-foreground">{displayUserName(row.original)}</span>
+            <span className="font-mono text-xs text-foreground-muted">{row.original.public_id}</span>
+          </div>
         ),
       },
       {
-        id: 'public_id',
-        accessorFn: (row) => row.public_id,
-        header: t('users.columns.publicId'),
+        id: 'roles',
+        header: t('ui.users.roles'),
         enableSorting: false,
-        cell: ({ getValue }) => (
-          <code className="admin-break-anywhere text-xs text-slate-600">{String(getValue())}</code>
-        ),
-      },
-      {
-        id: 'role',
-        accessorFn: (row) => row.role,
-        header: t('users.columns.role'),
-        enableSorting: false,
-        cell: ({ row }) => <span>{t(labelKeyForRole(row.original.role))}</span>,
+        cell: ({ row }) => <RoleChips roles={row.original.roles ?? [row.original.role]} t={t} />,
       },
       {
         id: 'status',
-        accessorFn: (row) => row.status,
-        header: t('users.columns.status'),
+        header: t('common.status'),
         enableSorting: false,
-        cell: ({ row }) => <StatusBadge area="users" status={row.original.status} />,
-      },
-      {
-        id: 'telegram_username',
-        accessorFn: (row) => row.telegram_username ?? '',
-        header: t('users.columns.telegramUsername'),
-        enableSorting: false,
-        cell: ({ row }) =>
-          row.original.telegram_username ? (
-            <span>@{row.original.telegram_username}</span>
-          ) : (
-            <span className="text-slate-400">{t('common.none')}</span>
-          ),
+        cell: ({ row }) => <StatusBadge area="ui" status={row.original.status} />,
       },
       {
         id: 'last_seen_at',
-        accessorFn: (row) => row.last_seen_at ?? '',
-        header: t('users.columns.lastSeen'),
-        enableSorting: true,
+        header: t('ui.users.lastSeen'),
+        enableSorting: false,
         cell: ({ row }) => (
-          <DateTimeText value={row.original.last_seen_at} fallback={t('common.none')} />
+          <DateTimeText value={row.original.last_seen_at} fallback={t('common.none')} className="text-sm" />
         ),
       },
       {
-        id: 'created_at',
-        accessorFn: (row) => row.created_at,
-        header: t('users.columns.createdAt'),
-        enableSorting: true,
-        cell: ({ row }) => <DateTimeText value={row.original.created_at} dateOnly />,
+        id: 'actions',
+        header: () => <span className="sr-only">{t('common.actions')}</span>,
+        enableSorting: false,
+        cell: ({ row }) => (
+          <Button
+            size="sm"
+            variant="secondary"
+            nativeButton={false}
+            render={<Link href={ADMIN_ROUTES.user(row.original.public_id)} />}
+          >
+            {t('common.details')}
+          </Button>
+        ),
       },
     ],
     [t],
@@ -121,7 +85,7 @@ export function UsersTable({
       pageIndex={pageIndex}
       pageSize={pageSize}
       pageCount={pageCount}
-      sorting={sorting}
+      sorting={[]}
       emptyMessage={emptyMessage}
       getRowId={(row) => row.public_id}
     />

@@ -25,48 +25,50 @@ const SESSION_SECRET =
   process.env.ADMIN_SESSION_SECRET ?? 'dev-only-admin-session-secret-not-for-production-use';
 const SESSION_COOKIE = 'sb_admin_session';
 
-const ORDER_ID = 'ord_e2e_paid_01';
+const ORDER_ID = '01E2EORDERPAID000000000001';
 const ORDER_AMOUNT_MINOR = 12_500; // $125.00
 
-const orderPayload = {
-  public_id: ORDER_ID,
-  user_id: 'usr_e2e_01',
-  user_name: 'Sok Dara',
-  plan_id: 'plan_monthly',
-  plan_code: 'monthly_pro',
-  currency: 'USD',
-  amount_minor: String(ORDER_AMOUNT_MINOR),
+const orderSummary = {
+  order_public_id: ORDER_ID,
   status: 'paid',
+  currency: 'USD',
+  amount_minor: ORDER_AMOUNT_MINOR,
+  expires_at: '2025-01-10T03:15:00Z',
   created_at: '2025-01-10T03:00:00Z',
-  paid_at: '2025-01-10T03:04:05Z',
+};
+
+const orderPayload = {
+  ...orderSummary,
+  user_public_id: '01E2EUSER00000000000000001',
   payments: [
     {
-      public_id: 'pay_e2e_01',
-      order_id: ORDER_ID,
-      provider: 'khqr',
+      id: '1',
+      provider: 'bakong',
       provider_ref: 'ABA-2025-000123',
+      method: 'khqr',
       currency: 'USD',
-      amount_minor: String(ORDER_AMOUNT_MINOR),
-      status: 'succeeded',
-      created_at: '2025-01-10T03:04:00Z',
+      amount_minor: ORDER_AMOUNT_MINOR,
+      status: 'paid',
+      paid_at: '2025-01-10T03:04:05Z',
     },
   ],
   refunds: [],
 };
 
 const refundPayload = {
-  public_id: 'ref_e2e_01',
-  order_id: ORDER_ID,
-  amount_minor: '2500',
-  currency: 'USD',
+  id: '1',
+  amount_minor: 2500,
   reason: 'Duplicate charge reported by the student',
-  status: 'succeeded',
+  status: 'pending',
   created_at: '2025-01-11T02:00:00Z',
 };
 
 interface StubRequests {
   refundCalls: Array<{ orderId: string; body: unknown }>;
 }
+
+// One stub server and call log shared by the file, so its tests must not be split across workers.
+test.describe.configure({ mode: 'serial' });
 
 let server: Server;
 let requests: StubRequests;
@@ -106,7 +108,7 @@ function startStubApi(): Promise<Server> {
 
       if (request.method === 'GET' && path === '/admin/v1/orders') {
         json(response, 200, {
-          data: [orderPayload],
+          data: [orderSummary],
           meta: { page: 1, per_page: 20, total: 1, total_pages: 1 },
         });
         return;
@@ -208,8 +210,9 @@ test.describe('refund confirmation', () => {
   test('shows the order with provider reference and refundable balance', async ({ page }) => {
     await page.goto(`/orders/${ORDER_ID}`);
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(ORDER_ID);
-    await expect(page.getByText('ABA-2025-000123')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('125.00');
+    await expect(page.getByText(ORDER_ID).first()).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'ABA-2025-000123' })).toBeVisible();
     await expect(page.getByRole('button', { name: /ដាក់ប្រាក់វិញ|Refund/ })).toBeVisible();
   });
 
@@ -217,12 +220,12 @@ test.describe('refund confirmation', () => {
     await page.goto(`/orders/${ORDER_ID}`);
     await page.getByRole('button', { name: /ដាក់ប្រាក់វិញ|Refund/ }).click();
 
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: /ដាក់ប្រាក់វិញសម្រាប់ការបញ្ជាទិញ|Refund this order/ });
     await expect(dialog).toBeVisible();
 
     // Confirming with an empty reason must not call the API.
     await dialog.getByRole('button', { name: /ដាក់ប្រាក់វិញឥឡូវ|Refund now/ }).click();
-    await expect(dialog.getByText(/យ៉ាងហោចណាស់|at least/)).toBeVisible();
+    await expect(dialog.getByRole('alert').filter({ hasText: /យ៉ាងហោចណាស់|at least/ })).toBeVisible();
     expect(requests.refundCalls).toHaveLength(0);
   });
 
@@ -230,7 +233,7 @@ test.describe('refund confirmation', () => {
     await page.goto(`/orders/${ORDER_ID}`);
     await page.getByRole('button', { name: /ដាក់ប្រាក់វិញ|Refund/ }).click();
 
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: /ដាក់ប្រាក់វិញសម្រាប់ការបញ្ជាទិញ|Refund this order/ });
     await dialog
       .getByRole('textbox')
       .nth(0)
@@ -241,7 +244,7 @@ test.describe('refund confirmation', () => {
       .fill('Customer was charged twice for the same month');
     await dialog.getByRole('button', { name: /ដាក់ប្រាក់វិញឥឡូវ|Refund now/ }).click();
 
-    await expect(dialog.getByText(/មិនអាចលើសពី|at most/)).toBeVisible();
+    await expect(dialog.getByRole('alert').filter({ hasText: /មិនអាចលើសពី|at most/ })).toBeVisible();
     expect(requests.refundCalls).toHaveLength(0);
   });
 
@@ -249,7 +252,7 @@ test.describe('refund confirmation', () => {
     await page.goto(`/orders/${ORDER_ID}`);
     await page.getByRole('button', { name: /ដាក់ប្រាក់វិញ|Refund/ }).click();
 
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: /ដាក់ប្រាក់វិញសម្រាប់ការបញ្ជាទិញ|Refund this order/ });
     await dialog.getByRole('textbox').nth(0).fill('25.00');
     await dialog
       .getByRole('textbox')

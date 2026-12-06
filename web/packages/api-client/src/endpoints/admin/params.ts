@@ -17,6 +17,8 @@ export interface AdminListParams {
   status?: string
   /** Filter by role for user lists (`student`/`staff`/`admin`). */
   role?: string
+  /** Feedback filter: `up` | `down`. */
+  rating?: string
   sort?: string
   direction?: 'asc' | 'desc'
 }
@@ -34,6 +36,7 @@ export function adminQuery(params: AdminListParams = {}): Record<string, QueryVa
     q: params.q,
     status: params.status,
     role: params.role,
+    rating: params.rating,
     sort: params.sort,
     direction: params.direction,
   }

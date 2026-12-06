@@ -39,6 +39,7 @@ func (c *Container) RouteDeps() routes.Deps {
 			c.Identity,
 			routes.NewInitDataVerifier(c.Config.Telegram.BotToken),
 			c.Cookie,
+			c.PasswordAuth,
 		),
 		Catalog: controllers.NewCatalogController(base),
 		Billing: controllers.NewBillingController(base),

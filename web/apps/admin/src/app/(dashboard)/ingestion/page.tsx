@@ -1,79 +1,51 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 
-import { EmptyState } from '@scholarbot/ui';
-
-import { FilterBar } from '@/shared/components/filter-bar';
+import { IngestionRunsTable, listIngestionRuns } from '@/features/ingestion';
+import { getAdminLocale, getTranslator } from '@/i18n/request';
+import { formatDurationMs } from '@/shared/lib/audit';
+import { baseListQuerySchema, parseListQuery, type RawSearchParams } from '@/shared/lib/filters';
 import { PageHeader } from '@/widgets/page-header';
-import { IngestionRunsTable, INGESTION_STATUS_OPTIONS, listIngestionRuns } from '@/features/ingestion';
-import { ingestionListQuerySchema, parseListQuery, toSortingState } from '@/shared/lib/filters';
-import { getTranslator } from '@/i18n/request';
+import { StatCard } from '@/widgets/stat-grid';
 
 export const metadata: Metadata = { title: 'Ingestion' };
 
-/** Ingestion runs list. */
-export default async function IngestionPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  const query = parseListQuery(ingestionListQuerySchema, params);
+/** Ingestion runs: KPI row from the latest run, then every run with its counters. */
+export default async function IngestionPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  const query = parseListQuery(baseListQuerySchema, await searchParams);
+  const locale = await getAdminLocale();
   const t = await getTranslator();
-  const { runs, total, totalPages } = await listIngestionRuns(query);
+  const { runs, total, totalPages, publishedLessons } = await listIngestionRuns(query);
+  const latest = query.page === 1 ? (runs[0] ?? null) : null;
 
   return (
-    <div>
-      <PageHeader title={t('ingestion.title')} description={t('ingestion.description')} />
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t('ingestion.title')} description={t('ui.ingestion.workerHint')} />
 
-      <FilterBar
-        action="/ingestion"
-        q={query.q}
-        searchLabel={t('common.search')}
-        searchPlaceholder={t('ingestion.searchPlaceholder')}
-        resetLabel={t('common.reset')}
-        selects={[
-          {
-            name: 'status',
-            label: t('ingestion.filterStatus'),
-            value: query.status,
-            allLabel: t('common.all'),
-            options: INGESTION_STATUS_OPTIONS.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey),
-            })),
-          },
-        ]}
-        hidden={{ per_page: String(query.per_page) }}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard locale={locale} label={t('ui.ingestion.publishedLessons')} value={publishedLessons} tone="success" />
+        <StatCard locale={locale} label={t('ui.ingestion.runsTotal')} value={total} />
+        <StatCard
+          locale={locale}
+          label={t('ui.ingestion.skippedLatest')}
+          value={latest ? latest.skipped : null}
+          tone={latest && latest.skipped > 0 ? 'warning' : 'default'}
+          hint={latest?.error_summary ?? undefined}
+        />
+        <StatCard
+          locale={locale}
+          label={t('ui.ingestion.lastDuration')}
+          value={latest ? formatDurationMs(latest.duration_ms) : null}
+          mono
+        />
+      </div>
+
+      <IngestionRunsTable
+        runs={runs}
+        pageIndex={Math.max(0, query.page - 1)}
+        pageSize={query.per_page}
+        pageCount={totalPages}
+        emptyMessage={t('ui.dashboard.noRuns')}
       />
-
-      <p className="mb-2 text-xs text-slate-500">
-        {t('common.showingRange', {
-          from: total === 0 ? 0 : (query.page - 1) * query.per_page + 1,
-          to: Math.min(query.page * query.per_page, total),
-          total,
-        })}
-      </p>
-
-      {runs.length === 0 ? (
-        <EmptyState
-          title={t('ingestion.empty')}
-          action={
-            <Link href="/ingestion" className="text-sm font-medium text-blue-700 hover:underline">
-              {t('common.reset')}
-            </Link>
-          }
-        />
-      ) : (
-        <IngestionRunsTable
-          runs={runs}
-          pageIndex={Math.max(0, query.page - 1)}
-          pageSize={query.per_page}
-          pageCount={totalPages}
-          sorting={toSortingState(query)}
-          emptyMessage={t('ingestion.empty')}
-        />
-      )}
     </div>
   );
 }

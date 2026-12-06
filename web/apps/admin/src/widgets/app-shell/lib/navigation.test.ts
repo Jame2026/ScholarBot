@@ -47,8 +47,8 @@ describe('ADMIN_NAV_SECTIONS', () => {
 });
 
 describe('isNavItemActive', () => {
-  const users = { href: '/users', labelKey: 'nav.users' };
-  const home = { href: '/', labelKey: 'nav.overview', exact: true };
+  const users = { href: '/users', labelKey: 'nav.users', icon: 'group' } as const;
+  const home = { href: '/', labelKey: 'nav.overview', icon: 'dashboard', exact: true } as const;
 
   it('matches the segment itself and its detail pages', () => {
     expect(isNavItemActive('/users', users)).toBe(true);

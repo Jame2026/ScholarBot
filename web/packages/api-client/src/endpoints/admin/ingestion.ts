@@ -1,55 +1,48 @@
 /**
- * Admin: document ingestion runs.
- *
- * An ingestion run processes textbook documents into lesson drafts; partial runs
- * surface per-item errors so an operator can retry just the failed documents.
+ * Admin: ingestion runs (read-only; runs are started by the ingestion worker).
  */
 
 import type { ApiTransport } from '../../core/fetcher'
 import type { Id, IsoDateTime, Paginated } from '../../core/wire'
 import { adminQuery, type AdminListParams } from './params'
 
-/** Ingestion run lifecycle. */
-export type IngestionRunStatus = 'pending' | 'running' | 'succeeded' | 'failed' | 'partial'
+export type IngestionRunStatus = 'running' | 'completed' | 'partial' | 'failed'
 
-/** Document ingestion run. */
 export interface IngestionRun {
-  public_id: Id
-  source: string
+  id: Id
   status: IngestionRunStatus
-  items_total: number
-  items_succeeded: number
-  items_failed: number
+  documents_seen: number
+  created: number
+  updated: number
+  unchanged: number
+  skipped: number
+  error_summary: string | null
   started_at: IsoDateTime
   finished_at: IsoDateTime | null
+  duration_ms: number | null
 }
 
-/** One document processed inside an ingestion run. */
 export interface IngestionRunItem {
-  public_id: Id
-  run_id: Id
-  external_ref: string
-  content_hash: string
-  status: 'pending' | 'succeeded' | 'failed' | 'skipped'
-  error: string | null
+  id: Id
+  source_document_id: Id | null
+  status: 'created' | 'updated' | 'unchanged' | 'skipped' | 'failed'
+  message: string | null
+  created_at: IsoDateTime
 }
 
-/** `GET /admin/v1/ingestion-runs/{id}` — a run with its items. */
-export interface IngestionRunDetail extends IngestionRun {
+export interface IngestionRunDetail {
+  run: IngestionRun
   items: IngestionRunItem[]
 }
 
-/** Admin ingestion namespace. */
 export interface AdminIngestionEndpoints {
   list: (params?: AdminListParams) => Promise<Paginated<IngestionRun>>
   get: (id: Id) => Promise<IngestionRunDetail>
 }
 
-/** Build the admin ingestion endpoints on top of the shared transport. */
 export function createAdminIngestionEndpoints(http: ApiTransport): AdminIngestionEndpoints {
   return {
-    list: (params) =>
-      http.getList<IngestionRun>('/admin/ingestion-runs', { query: adminQuery(params) }),
-    get: (id) => http.get<IngestionRunDetail>(`/admin/ingestion-runs/${encodeURIComponent(id)}`),
+    list: (params) => http.getList<IngestionRun>('/ingestion-runs', { query: adminQuery(params) }),
+    get: (id) => http.get<IngestionRunDetail>(`/ingestion-runs/${encodeURIComponent(id)}`),
   }
 }

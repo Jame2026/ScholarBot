@@ -185,11 +185,7 @@ func (h *AdminController) Orders(c *gin.Context) {
 		resources.Fail(c, h.deps.Log, err)
 		return
 	}
-	out := make([]resources.OrderStatusResource, 0, len(orders))
-	for i := range orders {
-		out = append(out, resources.ToOrderStatusResource(&orders[i], nil))
-	}
-	resources.OKMeta(c, out, params.BuildMeta(total))
+	resources.OKMeta(c, resources.ToAdminOrderSummaryResources(orders), params.BuildMeta(total))
 }
 
 // Order returns one order with payments and refunds.
@@ -341,7 +337,7 @@ func (h *AdminController) IngestionRuns(c *gin.Context) {
 		resources.Fail(c, h.deps.Log, err)
 		return
 	}
-	resources.OKMeta(c, runs, params.BuildMeta(total))
+	resources.OKMeta(c, resources.ToIngestionRunResources(runs), params.BuildMeta(total))
 }
 
 // IngestionRun returns one run with its items.
@@ -356,7 +352,10 @@ func (h *AdminController) IngestionRun(c *gin.Context) {
 		resources.Fail(c, h.deps.Log, err)
 		return
 	}
-	resources.OK(c, gin.H{"run": run, "items": items})
+	resources.OK(c, resources.IngestionRunDetailResource{
+		Run:   resources.ToIngestionRunResource(*run),
+		Items: resources.ToIngestionRunItemResources(items),
+	})
 }
 
 // LLMRequests lists tutor model calls for cost and quality review.
@@ -391,7 +390,7 @@ func (h *AdminController) ChannelPosts(c *gin.Context) {
 		resources.Fail(c, h.deps.Log, err)
 		return
 	}
-	resources.OKMeta(c, posts, params.BuildMeta(total))
+	resources.OKMeta(c, resources.ToChannelPostResources(posts), params.BuildMeta(total))
 }
 
 // AuditLogs lists the append-only audit trail.

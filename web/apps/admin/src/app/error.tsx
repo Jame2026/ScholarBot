@@ -11,7 +11,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-slate-100 px-4 py-12">
+    <main className="grid min-h-dvh place-items-center bg-surface px-4 py-12">
       <RouteError error={error} reset={reset} />
     </main>
   );

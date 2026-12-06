@@ -1,82 +1,88 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 
-import { EmptyState } from '@scholarbot/ui';
+import { Badge } from '@scholarbot/ui';
 
+import {
+  formatMicroUsd,
+  LLM_REQUEST_STATUS_OPTIONS,
+  listLlmRequests,
+  LlmRequestsTable,
+  summarizeRequests,
+} from '@/features/llm-usage';
+import { getAdminLocale, getTranslator } from '@/i18n/request';
 import { FilterBar } from '@/shared/components/filter-bar';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { llmRequestListQuerySchema, parseListQuery, type RawSearchParams } from '@/shared/lib/filters';
 import { PageHeader } from '@/widgets/page-header';
-import { LlmRequestsTable } from '@/features/llm-usage';
-import { LLM_REQUEST_STATUS_OPTIONS } from '@/features/llm-usage';
-import { listLlmRequests } from '@/features/llm-usage';
-import { llmRequestListQuerySchema, parseListQuery, toSortingState } from '@/shared/lib/filters';
-import { getTranslator } from '@/i18n/request';
+import { StatCard } from '@/widgets/stat-grid';
 
 export const metadata: Metadata = { title: 'LLM requests' };
 
-/** LLM request log: provider model, tokens, cost (USD), latency and status. */
-export default async function LlmRequestsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  const query = parseListQuery(llmRequestListQuerySchema, params);
+/** AI usage: totals and page metrics, then each model call. */
+export default async function LlmRequestsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  const query = parseListQuery(llmRequestListQuerySchema, await searchParams);
+  const locale = await getAdminLocale();
   const t = await getTranslator();
   const { requests, total, totalPages } = await listLlmRequests(query);
+  const summary = summarizeRequests(requests);
+  const latestPrompt = requests[0]?.prompt_version;
 
   return (
-    <div>
-      <PageHeader title={t('llm.requests.title')} description={t('llm.requests.description')} />
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t('llm.requests.title')}
+        description={t('llm.requests.description')}
+        actions={
+          latestPrompt ? (
+            <Badge variant="info" className="px-3 py-1 font-mono text-xs">
+              {latestPrompt}
+            </Badge>
+          ) : null
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard locale={locale} label={t('ui.llm.requests')} value={total} />
+        <StatCard locale={locale} label={t('ui.llm.cost')} value={formatMicroUsd(summary.costMicroUsd)} mono />
+        <StatCard
+          locale={locale}
+          label={t('ui.llm.p95')}
+          value={summary.p95LatencyMs === null ? null : `${summary.p95LatencyMs} ms`}
+          mono
+        />
+        <StatCard
+          locale={locale}
+          label={t('ui.llm.failed')}
+          value={summary.failed}
+          tone={summary.failed > 0 ? 'danger' : 'default'}
+        />
+      </div>
 
       <FilterBar
-        action="/llm-usage/requests"
-        q={query.q}
+        action={ADMIN_ROUTES.llmUsageRequests}
+        searchable={false}
         searchLabel={t('common.search')}
-        searchPlaceholder={t('common.searchPlaceholder')}
+        searchPlaceholder=""
         resetLabel={t('common.reset')}
         selects={[
           {
             name: 'status',
-            label: t('llm.requests.filterStatus'),
+            label: t('common.status'),
             value: query.status,
             allLabel: t('common.all'),
-            options: LLM_REQUEST_STATUS_OPTIONS.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey),
-            })),
+            options: LLM_REQUEST_STATUS_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
           },
         ]}
         hidden={{ per_page: String(query.per_page) }}
       />
 
-      <p className="mb-2 text-xs text-slate-500">
-        {t('llm.requests.costHint')} ·{' '}
-        {t('common.showingRange', {
-          from: total === 0 ? 0 : (query.page - 1) * query.per_page + 1,
-          to: Math.min(query.page * query.per_page, total),
-          total,
-        })}
-      </p>
-
-      {requests.length === 0 ? (
-        <EmptyState
-          title={t('llm.requests.empty')}
-          action={
-            <Link href="/llm-usage/requests" className="text-sm font-medium text-blue-700 hover:underline">
-              {t('common.reset')}
-            </Link>
-          }
-        />
-      ) : (
-        <LlmRequestsTable
-          requests={requests}
-          pageIndex={Math.max(0, query.page - 1)}
-          pageSize={query.per_page}
-          pageCount={totalPages}
-          sorting={toSortingState(query)}
-          emptyMessage={t('llm.requests.empty')}
-        />
-      )}
+      <LlmRequestsTable
+        requests={requests}
+        pageIndex={Math.max(0, query.page - 1)}
+        pageSize={query.per_page}
+        pageCount={totalPages}
+        emptyMessage={t('llm.requests.empty')}
+      />
     </div>
   );
 }

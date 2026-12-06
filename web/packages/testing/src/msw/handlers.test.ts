@@ -24,6 +24,7 @@ afterAll(() => {
 // Node's fetch requires an absolute URL; MSW matches handlers by pathname.
 const BASE = 'http://localhost/api/v1'
 const api = createApiClient({ baseUrl: BASE })
+const admin = createApiClient({ baseUrl: 'http://localhost/admin/v1' })
 
 describe('MSW handlers', () => {
   it('serves the current user from fixtures', async () => {
@@ -67,72 +68,78 @@ describe('MSW handlers', () => {
   })
 
   it('serves admin lists', async () => {
-    const users = await api.admin.users.list()
-    const orders = await api.admin.orders.list()
-    const payments = await api.admin.payments.list()
-    const runs = await api.admin.ingestionRuns.list()
-    const llm = await api.admin.llmRequests.list()
-    const feedback = await api.admin.feedback.list()
+    const users = await admin.admin.users.list()
+    const orders = await admin.admin.orders.list()
+    const runs = await admin.admin.ingestionRuns.list()
+    const llm = await admin.admin.llmRequests.list()
+    const feedback = await admin.admin.feedback.list()
 
     expect(users.data[0]?.public_id).toBe(fixtures.adminUser.public_id)
     expect(orders.data[0]?.status).toBe('paid')
-    expect(payments.data[0]?.provider).toBe('aba')
-    expect(runs.data[0]?.items_total).toBe(10)
-    expect(llm.data[0]?.tokens_in).toBe(1200)
-    expect(feedback.data[0]?.rating).toBe(1)
+    expect(runs.data[0]?.documents_seen).toBe(10)
+    expect(llm.data[0]?.input_tokens).toBe(1200)
+    expect(feedback.data[0]?.rating).toBe('up')
+  })
+
+  it('serves the dashboard overview', async () => {
+    const overview = await admin.admin.overview.get()
+
+    expect(overview.catalog.draft_lessons).toBe(6)
+    expect(overview.recent_audit_logs).toHaveLength(1)
   })
 
   it('serves the audit log', async () => {
-    const logs = await api.admin.auditLogs.list({ action: 'order.refund' })
+    const logs = await admin.admin.auditLogs.list({ action: 'order.refunded' })
 
-    expect(logs.data[0]?.action).toBe('order.refund')
+    expect(logs.data[0]?.action).toBe('order.refunded')
     expect(logs.data[0]?.subject_type).toBe('order')
   })
 
   it('serves an order detail with payments and refunds', async () => {
-    const detail = await api.admin.orders.get(fixtures.adminOrder.public_id)
+    const detail = await admin.admin.orders.get(fixtures.adminOrder.order_public_id)
 
     expect(detail.payments).toHaveLength(1)
-    expect(detail.payments[0]?.provider_ref).toBe('ABA-2025-000123')
+    expect(detail.payments[0]?.provider_ref).toBe('khqr_99481203')
     expect(detail.refunds[0]?.reason).toContain('Duplicate charge')
   })
 
   it('serves an ingestion run detail with items', async () => {
-    const detail = await api.admin.ingestionRuns.get(fixtures.ingestionRun.public_id)
+    const detail = await admin.admin.ingestionRuns.get(fixtures.ingestionRun.id)
 
+    expect(detail.run.status).toBe('partial')
     expect(detail.items).toHaveLength(2)
-    expect(detail.items[1]?.status).toBe('failed')
+    expect(detail.items[1]?.status).toBe('skipped')
   })
 
   it('serves an admin lesson detail with sections', async () => {
-    const detail = await api.admin.lessons.get(fixtures.lessonDetail.public_id)
+    const detail = await admin.admin.lessons.get(fixtures.adminLessonDetail.id)
 
-    expect(detail.sections).toHaveLength(fixtures.lessonSections.length)
-    expect(detail.sections[0]?.kind).toBe('text')
+    expect(detail.sections).toHaveLength(2)
+    expect(detail.sections[0]?.type).toBe('text')
   })
 
   it('404s an unknown admin lesson', async () => {
-    const error = await api.admin.lessons.get('lsn_missing').catch((caught: unknown) => caught)
+    const error = await admin.admin.lessons.get('999').catch((caught: unknown) => caught)
 
     expect(error).toMatchObject({ status: 404, code: 'not_found' })
   })
 
   it('performs admin mutations', async () => {
     await expect(
-      api.admin.subscriptions.activate('sub_1', { plan_id: 'pln_1', reason: 'manual' }),
+      admin.admin.subscriptions.activate('sub_1', { reason: 'manual payment' }),
     ).resolves.toMatchObject({ public_id: fixtures.adminSubscription.public_id })
 
-    await expect(api.admin.orders.refund('ord_1', { reason: 'duplicate' })).resolves.toMatchObject({
-      status: 'succeeded',
-    })
+    await expect(
+      admin.admin.orders.refund('ord_1', { amount_minor: 300, reason: 'duplicate' }),
+    ).resolves.toMatchObject({ status: 'succeeded' })
 
-    await expect(api.admin.lessons.publish('lsn_1', { reason: 'ok' })).resolves.toMatchObject({
-      status: 'published',
-    })
+    await expect(
+      admin.admin.lessons.review('1', { publish: true, reason: 'checked formulas' }),
+    ).resolves.toBeUndefined()
 
-    await expect(api.admin.channelPosts.dispatch('chp_1')).resolves.toMatchObject({
-      status: 'dispatched',
-    })
+    await expect(
+      admin.admin.users.grantRole(fixtures.adminUser.public_id, 'support', { reason: 'new hire' }),
+    ).resolves.toBeUndefined()
   })
 
   it('streams tutor answers over SSE', async () => {

@@ -1,82 +1,83 @@
-import type { EntitlementMap, Plan, PlanPrice } from '@scholarbot/api-client';
-
 /**
- * Plan catalogue types and derivation helpers.
- *
- * The dashboard only *reads* plans: pricing, entitlement resolution and quota
- * arithmetic live in the backend (FRONTEND_ARCHITECTURE §4), so nothing here
- * re-implements plan logic. What this module does own is presentation shaping —
- * which price to show first, how to label an entitlement — because those are
- * display decisions the server cannot make for us.
+ * Plan catalogue as `GET /api/v1/plans` returns it, plus display shaping.
+ * Pricing and entitlement resolution stay in the backend; this module only
+ * decides display order and labels.
  */
 
-export type { Plan, PlanPrice };
-
-/** Prices are always `amount_minor` + `currency`; the currency order is fixed. */
-export const PLAN_CURRENCY_ORDER = ['USD', 'KHR'] as const;
-
-/**
- * Active prices sorted for display: USD first (the product's primary currency),
- * then KHR, and inactive prices dropped. A plan with no active price is still
- * rendered — a staff member needs to see that gap.
- */
-export function activePrices(plan: Plan): PlanPrice[] {
-  return plan.prices
-    .filter((price) => price.is_active)
-    .slice()
-    .sort((a, b) => {
-      const aRank = PLAN_CURRENCY_ORDER.indexOf(a.currency);
-      const bRank = PLAN_CURRENCY_ORDER.indexOf(b.currency);
-      return (aRank === -1 ? PLAN_CURRENCY_ORDER.length : aRank) -
-        (bRank === -1 ? PLAN_CURRENCY_ORDER.length : bRank);
-    });
+export interface CatalogPlanPrice {
+  id: string;
+  currency: 'USD' | 'KHR';
+  amount_minor: number;
+  interval: string;
+  interval_count: number;
 }
 
-/** True when the plan can be bought (active and carrying at least one price). */
-export function isPurchasable(plan: Plan): boolean {
-  return plan.is_active && activePrices(plan).length > 0;
+export interface CatalogEntitlements {
+  limits?: Record<string, number>;
+  flags?: Record<string, boolean>;
+  scopes?: Record<string, string>;
+}
+
+export interface CatalogPlan {
+  id: string;
+  code: string;
+  name_km: string;
+  name_en: string;
+  tier: string;
+  prices: CatalogPlanPrice[];
+  entitlements: CatalogEntitlements;
+}
+
+const CURRENCY_ORDER = ['USD', 'KHR'];
+const INTERVAL_ORDER = ['day', 'week', 'month', 'quarter', 'year'];
+
+function rank(order: readonly string[], value: string): number {
+  const index = order.indexOf(value);
+  return index === -1 ? order.length : index;
+}
+
+/** USD first, then KHR; within a currency the shorter billing interval first. */
+export function sortedPrices(plan: CatalogPlan): CatalogPlanPrice[] {
+  return plan.prices
+    .slice()
+    .sort(
+      (a, b) =>
+        rank(CURRENCY_ORDER, a.currency) - rank(CURRENCY_ORDER, b.currency) ||
+        rank(INTERVAL_ORDER, a.interval) - rank(INTERVAL_ORDER, b.interval),
+    );
+}
+
+export function isPurchasable(plan: CatalogPlan): boolean {
+  return plan.prices.length > 0;
 }
 
 export interface EntitlementRow {
-  /** Raw feature key from the backend's `EntitlementMap`. */
   key: string;
-  /** Catalog key when the dashboard knows the feature, otherwise `undefined`. */
+  /** Catalog key when the dashboard knows the feature; unknown keys stay visible. */
   labelKey: string | undefined;
-  /** Booleans render as on/off; numbers are quotas. */
-  value: boolean | number;
-  kind: 'flag' | 'quota';
+  value: boolean | number | string;
+  kind: 'flag' | 'quota' | 'scope';
 }
 
 const ENTITLEMENT_LABELS: Readonly<Record<string, string>> = {
-  tutor_questions_per_day: 'plans.entitlements.tutorQuestionsPerDay',
-  lessons_per_day: 'plans.entitlements.lessonsPerDay',
-  offline_reading: 'plans.entitlements.offlineReading',
-  large_text: 'plans.entitlements.largeText',
-  priority_support: 'plans.entitlements.prioritySupport',
+  ai_questions_per_day: 'plans.entitlements.aiQuestionsPerDay',
+  channel_access: 'plans.entitlements.channelAccess',
+  tutor_priority: 'plans.entitlements.tutorPriority',
+  lesson_access: 'plans.entitlements.lessonAccess',
 };
 
-/**
- * Flattens an entitlement map into display rows, sorted by key so the same plan
- * always renders its entitlements in the same order.
- *
- * Unknown keys are kept (with `labelKey: undefined`) rather than hidden: a new
- * backend feature must be visible in the dashboard even before its translation
- * lands, otherwise a pricing change ships looking unchanged.
- */
-export function entitlementRows(entitlements: EntitlementMap): EntitlementRow[] {
-  return Object.entries(entitlements)
-    .map(([key, value]) => ({
-      key,
-      labelKey: ENTITLEMENT_LABELS[key],
-      value,
-      kind: typeof value === 'number' ? ('quota' as const) : ('flag' as const),
-    }))
-    .sort((a, b) => a.key.localeCompare(b.key));
+export function entitlementRows(entitlements: CatalogEntitlements): EntitlementRow[] {
+  const rows: EntitlementRow[] = [
+    ...Object.entries(entitlements.limits ?? {}).map(([key, value]) => ({ key, value, kind: 'quota' as const })),
+    ...Object.entries(entitlements.flags ?? {}).map(([key, value]) => ({ key, value, kind: 'flag' as const })),
+    ...Object.entries(entitlements.scopes ?? {}).map(([key, value]) => ({ key, value, kind: 'scope' as const })),
+  ].map((row) => ({ ...row, labelKey: ENTITLEMENT_LABELS[row.key] }));
+  return rows.sort((a, b) => a.key.localeCompare(b.key));
 }
 
-/** Renders an entitlement value: quotas verbatim, flags as yes/no catalog keys. */
+/** Flags render as yes/no catalog keys; quotas and scopes render their value. */
 export function entitlementValueKey(row: EntitlementRow): string | null {
-  if (row.kind === 'quota') {
+  if (row.kind !== 'flag') {
     return null;
   }
   return row.value === true ? 'common.yes' : 'common.no';

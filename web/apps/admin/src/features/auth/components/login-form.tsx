@@ -43,7 +43,7 @@ export function LoginForm({ next }: LoginFormProps) {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { login: '', password: '' },
   });
 
   async function onSubmit(values: LoginFormValues) {
@@ -70,33 +70,38 @@ export function LoginForm({ next }: LoginFormProps) {
     }
   }
 
-  const emailError = errors.email?.message ? t(errors.email.message) : undefined;
+  const loginError = errors.login?.message ? t(errors.login.message) : undefined;
   const passwordError = errors.password?.message ? t(errors.password.message) : undefined;
 
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="flex w-full max-w-sm flex-col gap-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="flex w-full max-w-sm flex-col gap-5 rounded-xl border border-border bg-surface-raised p-6 shadow-sm"
     >
       <div>
-        <h1 className="text-xl font-semibold text-slate-900">{t('auth.title')}</h1>
-        <p className="mt-1 text-sm text-slate-500">{t('auth.subtitle')}</p>
+        <h1 className="text-xl font-semibold text-foreground">{t('auth.title')}</h1>
+        <p className="mt-1 text-sm text-foreground-muted">{t('auth.subtitle')}</p>
       </div>
 
       {formError ? (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <p
+          role="alert"
+          className="rounded-md border border-danger-500/30 bg-danger-container p-3 text-sm text-danger-600"
+        >
           {formError}
         </p>
       ) : null}
 
-      <Field label={t('auth.email')} error={emailError} required>
+      <Field label={t('auth.login')} error={loginError} required>
         <Input
-          type="email"
+          type="text"
           autoComplete="username"
-          placeholder={t('auth.emailPlaceholder')}
-          aria-invalid={emailError ? true : undefined}
-          {...register('email')}
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder={t('auth.loginPlaceholder')}
+          aria-invalid={loginError ? true : undefined}
+          {...register('login')}
         />
       </Field>
 

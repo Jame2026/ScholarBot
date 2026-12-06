@@ -1,92 +1,82 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 
-import { EmptyState } from '@scholarbot/ui';
-
+import { listPlans, PlanCard } from '@/features/plans';
+import { listUsers, USER_ROLE_OPTIONS, USER_STATUS_OPTIONS, UsersTable } from '@/features/users';
+import { getAdminLocale, getTranslator } from '@/i18n/request';
 import { FilterBar } from '@/shared/components/filter-bar';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { parseListQuery, userListQuerySchema, type RawSearchParams } from '@/shared/lib/filters';
+import { labelKeyForRole } from '@/shared/lib/status';
 import { PageHeader } from '@/widgets/page-header';
-import { UsersTable, listUsers, USER_ROLE_OPTIONS, USER_STATUS_OPTIONS } from '@/features/users';
-import { parseListQuery, toSortingState, userListQuerySchema } from '@/shared/lib/filters';
-import { getTranslator } from '@/i18n/request';
 
 export const metadata: Metadata = { title: 'Users' };
 
-/**
- * Users list (Server Component).
- *
- * The only client code on this page is the table's pagination/sorting handler and
- * the locale-aware cell renderers; the rows themselves are server-rendered from
- * the parsed `searchParams`.
- */
-export default async function UsersPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  const query = parseListQuery(userListQuerySchema, params);
+/** Users and plans: the plan row on top, then the filterable user table. */
+export default async function UsersPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  const query = parseListQuery(userListQuerySchema, await searchParams);
+  const locale = await getAdminLocale();
   const t = await getTranslator();
-  const { users, total, totalPages } = await listUsers(query);
+  const [{ users, total, totalPages }, plans] = await Promise.all([
+    listUsers(query),
+    listPlans().catch(() => []),
+  ]);
 
   return (
-    <div>
-      <PageHeader title={t('users.title')} description={t('users.description')} />
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t('users.title')} description={t('common.showingRange', {
+        from: total === 0 ? 0 : (query.page - 1) * query.per_page + 1,
+        to: Math.min(query.page * query.per_page, total),
+        total,
+      })} />
+
+      {plans.length > 0 ? (
+        <section aria-labelledby="plans-heading" className="flex flex-col gap-3">
+          <h2 id="plans-heading" className="font-display text-lg font-semibold text-foreground">
+            {t('ui.users.plans')}
+          </h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {plans.map((plan) => (
+              <PlanCard key={plan.id} plan={plan} t={t} locale={locale} featured={plan.tier === 'pro'} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <FilterBar
-        action="/users"
+        action={ADMIN_ROUTES.users}
         q={query.q}
         searchLabel={t('common.search')}
-        searchPlaceholder={t('users.searchPlaceholder')}
+        searchPlaceholder={t('ui.users.searchPlaceholder')}
         resetLabel={t('common.reset')}
         selects={[
           {
             name: 'role',
-            label: t('users.filterRole'),
+            label: t('ui.users.roles'),
             value: query.role,
             allLabel: t('common.all'),
-            options: USER_ROLE_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
+            options: USER_ROLE_OPTIONS.map((option) => ({
+              value: option.value,
+              label: t(labelKeyForRole(option.role)),
+            })),
           },
           {
             name: 'status',
-            label: t('users.filterStatus'),
+            label: t('common.status'),
             value: query.status,
             allLabel: t('common.all'),
-            options: USER_STATUS_OPTIONS.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey),
-            })),
+            options: USER_STATUS_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
           },
         ]}
         hidden={{ per_page: String(query.per_page) }}
       />
 
-      <p className="mb-2 text-xs text-slate-500">
-        {t('common.showingRange', {
-          from: total === 0 ? 0 : (query.page - 1) * query.per_page + 1,
-          to: Math.min(query.page * query.per_page, total),
-          total,
-        })}
-      </p>
-
-      {users.length === 0 ? (
-        <EmptyState
-          title={t('users.empty')}
-          action={
-            <Link href="/users" className="text-sm font-medium text-blue-700 hover:underline">
-              {t('common.reset')}
-            </Link>
-          }
-        />
-      ) : (
-        <UsersTable
-          users={users}
-          pageIndex={Math.max(0, query.page - 1)}
-          pageSize={query.per_page}
-          pageCount={totalPages}
-          sorting={toSortingState(query)}
-          emptyMessage={t('users.empty')}
-        />
-      )}
+      <UsersTable
+        users={users}
+        pageIndex={Math.max(0, query.page - 1)}
+        pageSize={query.per_page}
+        pageCount={totalPages}
+        emptyMessage={t('users.empty')}
+      />
     </div>
   );
 }

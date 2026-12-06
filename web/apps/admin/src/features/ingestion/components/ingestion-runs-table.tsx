@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 
-import { UrlDataTable } from '@/shared/components/url-data-table';
+import { useTranslate } from '@/i18n/locale-provider';
 import { DateTimeText } from '@/shared/components/date-time-text';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { useTranslate } from '@/i18n/locale-provider';
+import { UrlDataTable } from '@/shared/components/url-data-table';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { formatDurationMs } from '@/shared/lib/audit';
 import type { IngestionRun } from '../types';
 
 export interface IngestionRunsTableProps {
@@ -15,83 +17,75 @@ export interface IngestionRunsTableProps {
   pageIndex: number;
   pageSize: number;
   pageCount: number;
-  sorting: { id: string; desc: boolean }[];
   emptyMessage: string;
 }
 
-/** Ingestion runs list with per-run success/failure counters. */
-export function IngestionRunsTable({
-  runs,
-  pageIndex,
-  pageSize,
-  pageCount,
-  sorting,
-  emptyMessage,
-}: IngestionRunsTableProps) {
+function Count({ value, tone }: { value: number; tone?: string }) {
+  return <span className={`font-mono tabular-nums ${value > 0 && tone ? tone : ''}`}>{value}</span>;
+}
+
+/** Ingestion runs with their per-run document counters. */
+export function IngestionRunsTable({ runs, pageIndex, pageSize, pageCount, emptyMessage }: IngestionRunsTableProps) {
   const t = useTranslate();
 
   const columns = useMemo<ColumnDef<IngestionRun, unknown>[]>(
     () => [
       {
-        id: 'public_id',
-        accessorFn: (row) => row.public_id,
-        header: t('ingestion.columns.runId'),
+        id: 'id',
+        header: t('ui.ingestion.run'),
         enableSorting: false,
         cell: ({ row }) => (
           <Link
-            href={`/ingestion/${encodeURIComponent(row.original.public_id)}`}
-            className="font-medium text-blue-700 hover:underline"
+            href={ADMIN_ROUTES.ingestionRun(row.original.id)}
+            className="font-mono font-bold text-brand-600 hover:underline"
           >
-            <code className="admin-break-anywhere text-xs">{row.original.public_id}</code>
+            #{row.original.id}
           </Link>
         ),
       },
       {
-        id: 'source',
-        accessorFn: (row) => row.source,
-        header: t('ingestion.columns.source'),
+        id: 'started_at',
+        header: t('ui.ingestion.startedAt'),
         enableSorting: false,
-        cell: ({ row }) => (
-          <span className="admin-break-anywhere text-sm">{row.original.source}</span>
-        ),
+        cell: ({ row }) => <DateTimeText value={row.original.started_at} className="text-sm" />,
       },
       {
-        id: 'status',
-        accessorFn: (row) => row.status,
-        header: t('ingestion.columns.status'),
-        enableSorting: true,
-        cell: ({ row }) => <StatusBadge area="ingestion" status={row.original.status} />,
+        id: 'documents',
+        header: t('ui.ingestion.documents'),
+        enableSorting: false,
+        cell: ({ row }) => <Count value={row.original.documents_seen} />,
       },
       {
-        id: 'items',
-        accessorFn: (row) => row.items_total,
-        header: t('ingestion.columns.items'),
+        id: 'created_updated',
+        header: `${t('ui.ingestion.created')} / ${t('ui.ingestion.updated')}`,
         enableSorting: false,
         cell: ({ row }) => (
-          <span className="text-sm">
-            <span className="text-emerald-700">{row.original.items_succeeded}</span>
+          <span className="font-mono tabular-nums">
+            <span className="text-success-500">+{row.original.created}</span>
             {' / '}
-            <span className="text-red-700">{row.original.items_failed}</span>
-            {' / '}
-            <span>{row.original.items_total}</span>
+            <span className="text-info-500">~{row.original.updated}</span>
           </span>
         ),
       },
       {
-        id: 'started_at',
-        accessorFn: (row) => row.started_at,
-        header: t('ingestion.columns.startedAt'),
-        enableSorting: true,
-        cell: ({ row }) => <DateTimeText value={row.original.started_at} />,
+        id: 'skipped',
+        header: t('ui.ingestion.skipped'),
+        enableSorting: false,
+        cell: ({ row }) => <Count value={row.original.skipped} tone="text-warning-500" />,
       },
       {
-        id: 'finished_at',
-        accessorFn: (row) => row.finished_at ?? '',
-        header: t('ingestion.columns.finishedAt'),
-        enableSorting: true,
+        id: 'duration',
+        header: t('ui.ingestion.duration'),
+        enableSorting: false,
         cell: ({ row }) => (
-          <DateTimeText value={row.original.finished_at} fallback={t('common.none')} />
+          <span className="font-mono text-sm">{formatDurationMs(row.original.duration_ms)}</span>
         ),
+      },
+      {
+        id: 'status',
+        header: t('common.status'),
+        enableSorting: false,
+        cell: ({ row }) => <StatusBadge area="ui" status={row.original.status} />,
       },
     ],
     [t],
@@ -104,9 +98,9 @@ export function IngestionRunsTable({
       pageIndex={pageIndex}
       pageSize={pageSize}
       pageCount={pageCount}
-      sorting={sorting}
+      sorting={[]}
       emptyMessage={emptyMessage}
-      getRowId={(row) => row.public_id}
+      getRowId={(row) => row.id}
     />
   );
 }

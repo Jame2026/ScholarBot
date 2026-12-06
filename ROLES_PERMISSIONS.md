@@ -263,6 +263,12 @@ staff_security      user_id, mfa_enabled, mfa_secret_ref, last_login_at
 - Every authenticated route declares a permission (`middleware.RequirePermission`); the admin
   service checks again for refund, manual grant, staff cancel, publish/unpublish,
   suspend/unsuspend and role changes, and writes an audit row for each.
+- Password login for every user: `POST /api/v1/auth/login` with an email or phone number
+  (migration `000011_user_credentials`, bcrypt). Login only authenticates; the session carries the
+  permissions of the user's roles and each route checks its own. The admin web app opens only for
+  sessions holding `dashboard:read`. Logins are created by an operator with `go run ./cmd/account`
+  (password from `ACCOUNT_PASSWORD` or stdin), never by a seeder file. No password reset, lockout
+  or self sign-up yet; the route is rate-limited by IP.
 - Role grant/revoke endpoints: `PUT|DELETE /admin/v1/users/{userId}/roles/{role}` with a reason.
   `admin` and `owner` need `role:assign:admin`; `student` cannot be revoked; the last owner
   cannot be removed. The last-owner check locks the holders, so two owners cannot

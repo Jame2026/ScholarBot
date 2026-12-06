@@ -49,7 +49,9 @@ export function buildCspHeader(options: CspOptions): string {
     // Next's dev overlay needs them; a style attribute cannot execute script, so
     // this keeps the meaningful protection (no injected <style> without nonce)
     // without breaking overlays.
-    'style-src': `'self' 'nonce-${nonce}'`,
+    // In dev, Next's overlay and badge inject unnonced <style> tags. Browsers
+    // ignore 'unsafe-inline' while a nonce is listed, so dev drops the nonce.
+    'style-src': isDev ? "'self' 'unsafe-inline'" : `'self' 'nonce-${nonce}'`,
     'style-src-attr': "'unsafe-inline'",
     'img-src': "'self' blob: data:",
     'font-src': "'self' data:",

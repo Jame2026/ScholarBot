@@ -1,4 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+// Next renders an empty role="alert" route announcer; the form's alert is the other one.
+const formAlert = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)');
 
 /**
  * Login end-to-end coverage with **no live backend**.
@@ -11,7 +14,7 @@ import { expect, test } from '@playwright/test';
  *    happens. That is deliberate: an e2e test must never call a real auth service.
  *
  * The form's client-side Zod validation is also asserted, because a malformed
- * email must never leave the browser.
+ * email or phone must never leave the browser.
  */
 
 const LOGIN_ROUTE = '**/api/auth/login';
@@ -26,10 +29,10 @@ test.describe('admin login', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     // Back-office vocabulary is Khmer by default; the exact string comes from the
     // admin catalog, so the assertion targets the form controls instead.
-    await expect(page.getByLabel(/អ៊ីមែល|Email/)).toBeVisible();
+    await expect(page.getByLabel(/អ៊ីមែល ឬលេខទូរស័ព្ទ|Email or phone/)).toBeVisible();
   });
 
-  test('rejects an invalid email without posting it', async ({ page }) => {
+  test('rejects an invalid email or phone without posting it', async ({ page }) => {
     let posted = false;
     await page.route(LOGIN_ROUTE, async (route) => {
       posted = true;
@@ -37,12 +40,14 @@ test.describe('admin login', () => {
     });
 
     await page.goto('/login');
-    await page.getByLabel(/អ៊ីមែល|Email/).fill('not-an-email');
+    await page.getByLabel(/អ៊ីមែល ឬលេខទូរស័ព្ទ|Email or phone/).fill('not-a-login');
     await page.getByLabel(/ពាក្យសម្ងាត់|Password/).fill('secret-password');
     await page.getByRole('button', { name: /ចូលប្រើ|Sign in/ }).click();
 
     // The Zod resolver stops submission; the alert is a field-level message.
-    await expect(page.getByText(/អ៊ីមែលមិនត្រឹមត្រូវ|valid email/)).toBeVisible();
+    await expect(
+      page.getByText(/អ៊ីមែល ឬលេខទូរស័ព្ទកម្ពុជាដែលត្រឹមត្រូវ|valid email address or Cambodian phone/),
+    ).toBeVisible();
     expect(posted).toBe(false);
   });
 
@@ -60,15 +65,17 @@ test.describe('admin login', () => {
     });
 
     await page.goto('/login');
-    await page.getByLabel(/អ៊ីមែល|Email/).fill('staff@scholarbot.app');
+    await page.getByLabel(/អ៊ីមែល ឬលេខទូរស័ព្ទ|Email or phone/).fill('012 345 678');
     await page.getByLabel(/ពាក្យសម្ងាត់|Password/).fill('wrong-password');
     await page.getByRole('button', { name: /ចូលប្រើ|Sign in/ }).click();
 
-    const alert = page.getByRole('alert');
+    const alert = formAlert(page);
     await expect(alert).toBeVisible();
     // Never the raw backend text (`invalid_credentials`), always the catalog text.
     await expect(alert).not.toHaveText('invalid_credentials');
-    await expect(alert).toHaveText(/អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ|email or password is incorrect/);
+    await expect(alert).toHaveText(
+      /អ៊ីមែល លេខទូរស័ព្ទ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ|email, phone number or password is incorrect/,
+    );
   });
 
   test('surfaces a network failure as a friendly message', async ({ page }) => {
@@ -77,11 +84,11 @@ test.describe('admin login', () => {
     });
 
     await page.goto('/login');
-    await page.getByLabel(/អ៊ីមែល|Email/).fill('staff@scholarbot.app');
+    await page.getByLabel(/អ៊ីមែល ឬលេខទូរស័ព្ទ|Email or phone/).fill('012 345 678');
     await page.getByLabel(/ពាក្យសម្ងាត់|Password/).fill('secret-password');
     await page.getByRole('button', { name: /ចូលប្រើ|Sign in/ }).click();
 
-    await expect(page.getByRole('alert')).toHaveText(
+    await expect(formAlert(page)).toHaveText(
       /មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ|Could not reach the server/,
     );
   });

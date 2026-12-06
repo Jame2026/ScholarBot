@@ -44,10 +44,10 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   // 36px — secondary actions in dense toolbars only, never the primary CTA.
-  sm: 'min-h-9 gap-1.5 rounded-sm px-3 text-sm',
+  sm: 'min-h-9 gap-1.5 rounded-control-sm px-3 text-sm',
   // 44px — the minimum comfortable touch target (FRONTEND_ARCHITECTURE.md §5.6).
-  md: 'min-h-11 gap-2 rounded-md px-4 text-base',
-  lg: 'min-h-13 gap-2.5 rounded-lg px-6 text-lg',
+  md: 'min-h-11 gap-2 rounded-control px-4 text-base',
+  lg: 'min-h-13 gap-2.5 rounded-control-lg px-6 text-lg',
 }
 
 /**

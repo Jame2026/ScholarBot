@@ -1,126 +1,111 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  activePrices,
   entitlementRows,
   entitlementValueKey,
   isPurchasable,
-  PLAN_CURRENCY_ORDER,
+  sortedPrices,
+  type CatalogPlan,
+  type CatalogPlanPrice,
 } from '@/features/plans/types';
-import type { Plan, PlanPrice } from '@/features/plans/types';
 
 /**
- * The plan catalogue is read-only in the dashboard, which makes these helpers the
- * only plan logic in the app. They must never invent pricing: a price is whatever
- * the backend sent as `amount_minor` + `currency`, and an entitlement is whatever
- * the backend resolved. The tests pin the presentation rules that are easy to get
- * wrong — currency order, dropping inactive prices, and keeping unknown features
- * visible.
+ * The plan catalogue is read-only in the dashboard. These helpers only shape what
+ * the backend sent: a price is `amount_minor` + `currency`, an entitlement is
+ * whatever the backend resolved.
  */
 
-function price(overrides: Partial<PlanPrice> & Pick<PlanPrice, 'currency'>): PlanPrice {
+function price(overrides: Partial<CatalogPlanPrice> = {}): CatalogPlanPrice {
   return {
-    public_id: `price_${overrides.currency}`,
-    plan_id: 'plan_01',
-    amount_minor: '1250',
-    is_active: true,
+    id: '1',
+    currency: 'USD',
+    amount_minor: 300,
+    interval: 'month',
+    interval_count: 1,
     ...overrides,
   };
 }
 
-function plan(overrides: Partial<Plan> = {}): Plan {
+function plan(overrides: Partial<CatalogPlan> = {}): CatalogPlan {
   return {
-    public_id: 'plan_01',
-    code: 'monthly_pro',
-    name_km: 'ប្រចាំខែ',
-    name_en: 'Monthly',
-    description_km: null,
-    description_en: null,
-    days: 30,
-    is_active: true,
-    prices: [price({ currency: 'USD' })],
-    entitlements: {},
+    id: '2',
+    code: 'pro',
+    name_km: 'ប្រូ',
+    name_en: 'Pro',
+    tier: 'pro',
+    prices: [price()],
+    entitlements: { limits: {}, flags: {}, scopes: {} },
     ...overrides,
   };
 }
 
-describe('activePrices', () => {
-  it('drops inactive prices', () => {
-    const result = activePrices(
-      plan({
-        prices: [
-          price({ currency: 'USD', is_active: true }),
-          price({ currency: 'KHR', is_active: false }),
-        ],
-      }),
-    );
-    expect(result).toHaveLength(1);
-    expect(result[0]?.currency).toBe('USD');
+describe('sortedPrices', () => {
+  it('orders USD before KHR regardless of the API order', () => {
+    const result = sortedPrices(plan({ prices: [price({ currency: 'KHR' }), price({ currency: 'USD' })] }));
+    expect(result.map((entry) => entry.currency)).toEqual(['USD', 'KHR']);
   });
 
-  it('orders USD before KHR regardless of the API order', () => {
-    const result = activePrices(
-      plan({ prices: [price({ currency: 'KHR' }), price({ currency: 'USD' })] }),
+  it('orders shorter billing intervals first', () => {
+    const result = sortedPrices(
+      plan({ prices: [price({ id: 'q', interval: 'quarter' }), price({ id: 'm', interval: 'month' })] }),
     );
-    expect(result.map((entry) => entry.currency)).toEqual([...PLAN_CURRENCY_ORDER]);
+    expect(result.map((entry) => entry.id)).toEqual(['m', 'q']);
   });
 
   it('does not mutate the plan it was given', () => {
     const source = plan({ prices: [price({ currency: 'KHR' }), price({ currency: 'USD' })] });
-    const before = source.prices.map((entry) => entry.currency);
-    activePrices(source);
-    expect(source.prices.map((entry) => entry.currency)).toEqual(before);
+    sortedPrices(source);
+    expect(source.prices.map((entry) => entry.currency)).toEqual(['KHR', 'USD']);
   });
 });
 
 describe('isPurchasable', () => {
-  it('is true only for an active plan with at least one active price', () => {
+  it('is true only when the plan carries a price', () => {
     expect(isPurchasable(plan())).toBe(true);
-    expect(isPurchasable(plan({ is_active: false }))).toBe(false);
-    expect(isPurchasable(plan({ prices: [price({ currency: 'USD', is_active: false })] }))).toBe(
-      false,
-    );
     expect(isPurchasable(plan({ prices: [] }))).toBe(false);
   });
 });
 
 describe('entitlementRows', () => {
-  it('renders quotas as quota rows and booleans as flags', () => {
-    const rows = entitlementRows({ tutor_questions_per_day: 20, offline_reading: true });
-    const quota = rows.find((row) => row.key === 'tutor_questions_per_day');
-    const flag = rows.find((row) => row.key === 'offline_reading');
-    expect(quota?.kind).toBe('quota');
-    expect(quota?.value).toBe(20);
-    expect(flag?.kind).toBe('flag');
+  it('flattens limits, flags and scopes into typed rows', () => {
+    const rows = entitlementRows({
+      limits: { ai_questions_per_day: 20 },
+      flags: { channel_access: true },
+      scopes: { lesson_access: 'full' },
+    });
+    expect(rows.find((row) => row.key === 'ai_questions_per_day')).toMatchObject({ kind: 'quota', value: 20 });
+    expect(rows.find((row) => row.key === 'channel_access')).toMatchObject({ kind: 'flag', value: true });
+    expect(rows.find((row) => row.key === 'lesson_access')).toMatchObject({ kind: 'scope', value: 'full' });
   });
 
   it('sorts rows by key so the same plan always renders identically', () => {
-    const rows = entitlementRows({ offline_reading: true, lessons_per_day: 5 });
-    expect(rows.map((row) => row.key)).toEqual(['lessons_per_day', 'offline_reading']);
+    const rows = entitlementRows({ limits: { ai_questions_per_day: 3 }, flags: { channel_access: false } });
+    expect(rows.map((row) => row.key)).toEqual(['ai_questions_per_day', 'channel_access']);
   });
 
   it('translates known keys and keeps unknown ones visible', () => {
-    const rows = entitlementRows({ offline_reading: true, brand_new_feature: false });
-    const known = rows.find((row) => row.key === 'offline_reading');
-    const unknown = rows.find((row) => row.key === 'brand_new_feature');
-    expect(known?.labelKey).toBe('plans.entitlements.offlineReading');
+    const rows = entitlementRows({ flags: { channel_access: true, brand_new_feature: false } });
+    expect(rows.find((row) => row.key === 'channel_access')?.labelKey).toBe('plans.entitlements.channelAccess');
     // A new backend feature must not be hidden just because its label is missing.
-    expect(unknown?.labelKey).toBeUndefined();
-    expect(unknown?.key).toBe('brand_new_feature');
+    expect(rows.find((row) => row.key === 'brand_new_feature')?.labelKey).toBeUndefined();
   });
 
-  it('treats a false boolean as a rendered flag, not as an absent entitlement', () => {
-    const rows = entitlementRows({ offline_reading: false });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.value).toBe(false);
+  it('treats a false flag as a rendered row, and tolerates missing groups', () => {
+    expect(entitlementRows({ flags: { channel_access: false } })).toHaveLength(1);
+    expect(entitlementRows({})).toEqual([]);
   });
 });
 
 describe('entitlementValueKey', () => {
-  it('maps flags to yes/no catalog keys and leaves quotas to the caller', () => {
-    const [flag] = entitlementRows({ offline_reading: true });
-    const quotaRow = entitlementRows({ lessons_per_day: 3 })[0];
-    expect(flag ? entitlementValueKey(flag) : null).toBe('common.yes');
-    expect(quotaRow ? entitlementValueKey(quotaRow) : null).toBeNull();
+  it('maps flags to yes/no catalog keys and leaves quotas and scopes to the caller', () => {
+    const rows = entitlementRows({
+      limits: { ai_questions_per_day: 3 },
+      flags: { channel_access: true },
+      scopes: { lesson_access: 'basic' },
+    });
+    const byKey = (key: string) => rows.find((row) => row.key === key)!;
+    expect(entitlementValueKey(byKey('channel_access'))).toBe('common.yes');
+    expect(entitlementValueKey(byKey('ai_questions_per_day'))).toBeNull();
+    expect(entitlementValueKey(byKey('lesson_access'))).toBeNull();
   });
 });

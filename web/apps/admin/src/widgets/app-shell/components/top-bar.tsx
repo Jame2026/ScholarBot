@@ -16,10 +16,10 @@ export interface TopBarProps {
 export async function TopBar({ session }: TopBarProps) {
   const t = await getTranslator();
   return (
-    <div className="admin-topbar flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+    <div className="admin-topbar items-center justify-between gap-4 border-b border-border bg-surface-muted px-4 sm:px-6">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-slate-900">{session.displayName}</p>
-        <p className="truncate text-xs text-slate-500">
+        <p className="truncate text-sm font-medium text-foreground">{session.displayName}</p>
+        <p className="truncate text-xs text-foreground-muted">
           {t('common.signedInAs')} · {session.userPublicId}
         </p>
       </div>

@@ -32,6 +32,14 @@ const STATUS_TONES: Record<string, StatusTone> = {
   // in progress
   running: 'info',
   scheduled: 'info',
+  awaiting_payment: 'warning',
+  past_due: 'warning',
+  completed: 'success',
+  updated: 'info',
+  unchanged: 'neutral',
+  sent: 'success',
+  timeout: 'danger',
+  refused: 'warning',
   grace: 'warning',
   partial: 'warning',
   // money returned
@@ -77,10 +85,10 @@ export function labelKeyForRole(role: string | null | undefined): string {
   if (normalized === 'staff' || normalized === 'support') {
     return 'roles.support';
   }
-  if (normalized === 'admin' || normalized === 'administrator') {
+  if (normalized === 'administrator') {
     return 'roles.admin';
   }
-  return 'roles.student';
+  return `roles.${camelizeStatus(normalized)}`;
 }
 
 /** Feedback ratings are stored as `1 | -1` but rendered as `up` / `down`. */

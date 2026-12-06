@@ -31,17 +31,17 @@ export default async function LoginPage({
   const expired = (Array.isArray(params.expired) ? params.expired[0] : params.expired) === '1';
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-slate-100 px-4 py-12">
+    <main className="grid min-h-dvh place-items-center bg-surface px-4 py-12">
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
         <div className="text-center">
-          <p className="text-sm font-semibold text-blue-700">{t('common.appName')}</p>
-          <p className="text-xs text-slate-500">{t('common.backOffice')}</p>
+          <p className="text-sm font-semibold text-brand-700">{t('common.appName')}</p>
+          <p className="text-xs text-foreground-muted">{t('common.backOffice')}</p>
         </div>
 
         {expired ? (
           <p
             role="status"
-            className="w-full rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+            className="w-full rounded-md border border-warning-500/30 bg-warning-container p-3 text-sm text-warning-600"
           >
             {t('auth.sessionExpiredNotice')}
           </p>

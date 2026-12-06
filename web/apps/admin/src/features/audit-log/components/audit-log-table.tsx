@@ -3,9 +3,10 @@
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 
-import { UrlDataTable } from '@/shared/components/url-data-table';
-import { DateTimeText } from '@/shared/components/date-time-text';
 import { useTranslate } from '@/i18n/locale-provider';
+import { DateTimeText } from '@/shared/components/date-time-text';
+import { UrlDataTable } from '@/shared/components/url-data-table';
+import { describeAuditChange } from '@/shared/lib/audit';
 import { actionLabelKey, metadataRows, type AuditLogEntry } from '../types';
 
 export interface AuditLogTableProps {
@@ -18,102 +19,91 @@ export interface AuditLogTableProps {
 }
 
 /**
- * Append-only audit trail.
- *
- * Read-only by design: `audit_logs` is never updated or deleted by application
- * code, so the table offers no actions. The action column shows a translated label
- * for known actions and the raw stable id otherwise, plus the reason recorded in
- * its metadata — the reason is the whole point of auditing a sensitive action.
+ * Append-only audit trail; read-only by design. Reason and before → after come
+ * from the entry's metadata; any other metadata stays visible under the change.
  */
-export function AuditLogTable({
-  entries,
-  pageIndex,
-  pageSize,
-  pageCount,
-  sorting,
-  emptyMessage,
-}: AuditLogTableProps) {
+export function AuditLogTable({ entries, pageIndex, pageSize, pageCount, sorting, emptyMessage }: AuditLogTableProps) {
   const t = useTranslate();
 
-  const columns = useMemo<ColumnDef<AuditLogEntry, unknown>[]>(() => {
-    const knownAction = (action: string) => actionLabelKey(action);
-
-    return [
+  const columns = useMemo<ColumnDef<AuditLogEntry, unknown>[]>(
+    () => [
       {
         id: 'created_at',
-        accessorFn: (row) => row.created_at,
-        header: t('auditLog.columns.createdAt'),
+        header: t('ui.audit.time'),
         enableSorting: false,
-        cell: ({ row }) => <DateTimeText value={row.original.created_at} />,
-      },
-      {
-        id: 'action',
-        accessorFn: (row) => row.action,
-        header: t('auditLog.columns.action'),
-        enableSorting: false,
-        cell: ({ row }) => {
-          const labelKey = knownAction(row.original.action);
-          return (
-            <span className="flex flex-col">
-              <span className="text-sm font-medium text-slate-900">
-                {labelKey ? t(labelKey) : row.original.action}
-              </span>
-              <code className="text-xs text-slate-500">{row.original.action}</code>
-            </span>
-          );
-        },
-      },
-      {
-        id: 'subject',
-        accessorFn: (row) => `${row.subject_type}:${row.subject_id}`,
-        header: t('auditLog.columns.subject'),
-        enableSorting: false,
-        cell: ({ row }) => (
-          <span className="flex flex-col">
-            <span className="text-xs text-slate-500">{row.original.subject_type}</span>
-            <code className="admin-break-anywhere text-xs text-slate-700">
-              {row.original.subject_id}
-            </code>
-          </span>
-        ),
+        cell: ({ row }) => <DateTimeText value={row.original.created_at} className="text-sm" />,
       },
       {
         id: 'actor',
-        accessorFn: (row) => row.actor_public_id ?? '',
-        header: t('auditLog.columns.actor'),
+        header: t('ui.audit.actor'),
         enableSorting: false,
         cell: ({ row }) =>
           row.original.actor_public_id ? (
-            <code className="admin-break-anywhere text-xs text-slate-700">
-              {row.original.actor_public_id}
-            </code>
+            <code className="admin-break-anywhere font-mono text-xs">{row.original.actor_public_id}</code>
           ) : (
-            <span className="text-xs text-slate-400">{t('auditLog.systemActor')}</span>
+            <span className="text-xs text-foreground-muted">{t('ui.audit.system')}</span>
           ),
       },
       {
-        id: 'metadata',
-        accessorFn: (row) => JSON.stringify(row.metadata),
-        header: t('auditLog.columns.metadata'),
+        id: 'action',
+        header: t('ui.audit.action'),
         enableSorting: false,
         cell: ({ row }) => {
-          const rows = metadataRows(row.original.metadata);
-          return rows.length === 0 ? (
-            <span className="text-xs text-slate-400">{t('common.none')}</span>
-          ) : (
-            <dl className="flex max-w-md flex-col gap-0.5">
-              {rows.map((entry) => (
-                <div key={entry.key} className="flex gap-2 text-xs">
-                  <dt className="shrink-0 font-medium text-slate-500">{entry.key}</dt>
-                  <dd className="admin-break-anywhere min-w-0 text-slate-800">{entry.value}</dd>
-                </div>
-              ))}
-            </dl>
+          const labelKey = actionLabelKey(row.original.action);
+          return (
+            <div className="flex flex-col">
+              <span className="font-mono text-xs font-bold text-brand-600">{row.original.action}</span>
+              {labelKey ? <span className="text-xs text-foreground">{t(labelKey)}</span> : null}
+              <span className="admin-break-anywhere font-mono text-xs text-foreground-muted">
+                {row.original.subject_type} · {row.original.subject_id}
+              </span>
+            </div>
           );
         },
       },
-    ];
-  }, [t]);
+      {
+        id: 'reason',
+        header: t('ui.audit.reason'),
+        enableSorting: false,
+        cell: ({ row }) => {
+          const { reason } = describeAuditChange(row.original.metadata);
+          return reason ? (
+            <span className="text-sm">{reason}</span>
+          ) : (
+            <span className="text-xs text-foreground-muted">{t('ui.audit.noReason')}</span>
+          );
+        },
+      },
+      {
+        id: 'change',
+        header: t('ui.audit.change'),
+        enableSorting: false,
+        cell: ({ row }) => {
+          const { before, after } = describeAuditChange(row.original.metadata);
+          const rest = metadataRows(row.original.metadata).filter(
+            (entry) => !['reason', 'before', 'after', 'from', 'to'].includes(entry.key),
+          );
+          return (
+            <div className="flex max-w-md flex-col gap-1">
+              {before !== null || after !== null ? (
+                <span className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+                  <span className="rounded bg-danger-container px-1.5 py-0.5 text-danger-600">{before ?? '∅'}</span>
+                  <span aria-hidden="true">→</span>
+                  <span className="rounded bg-success-container px-1.5 py-0.5 text-success-600">{after ?? '∅'}</span>
+                </span>
+              ) : null}
+              {rest.map((entry) => (
+                <span key={entry.key} className="admin-break-anywhere text-xs text-foreground-muted">
+                  {entry.key}: <span className="text-foreground">{entry.value}</span>
+                </span>
+              ))}
+            </div>
+          );
+        },
+      },
+    ],
+    [t],
+  );
 
   return (
     <UrlDataTable

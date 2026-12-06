@@ -1,27 +1,28 @@
 import type { IngestionRun, IngestionRunDetail } from '@scholarbot/api-client';
 
 import { ADMIN_CACHE_TAGS, requireServerApiClient } from '@/server/api';
-import { toApiListParams, type IngestionListQuery } from '@/shared/lib/filters';
-
-/** Server-side ingestion-run queries. */
+import { isNotFoundError } from '@/shared/lib/errors';
+import type { BaseListQuery } from '@/shared/lib/filters';
 
 export interface IngestionRunsPage {
   runs: IngestionRun[];
   total: number;
   totalPages: number;
-  page: number;
-  perPage: number;
+  publishedLessons: number | null;
 }
 
-export async function listIngestionRuns(query: IngestionListQuery): Promise<IngestionRunsPage> {
+/** Runs for the current page plus the published-lesson count for the KPI row. */
+export async function listIngestionRuns(query: BaseListQuery): Promise<IngestionRunsPage> {
   const { client } = await requireServerApiClient([ADMIN_CACHE_TAGS.ingestion]);
-  const response = await client.admin.ingestionRuns.list(toApiListParams(query));
+  const [response, overview] = await Promise.all([
+    client.admin.ingestionRuns.list({ page: query.page, per_page: query.per_page }),
+    client.admin.overview.get().catch(() => null),
+  ]);
   return {
     runs: response.data,
     total: response.meta.total,
     totalPages: Math.max(1, response.meta.total_pages),
-    page: response.meta.page,
-    perPage: response.meta.per_page,
+    publishedLessons: overview?.catalog.published_lessons ?? null,
   };
 }
 
@@ -29,19 +30,12 @@ export async function listIngestionRuns(query: IngestionListQuery): Promise<Inge
 export async function getIngestionRun(runId: string): Promise<IngestionRunDetail | null> {
   const { client } = await requireServerApiClient([ADMIN_CACHE_TAGS.ingestion]);
   try {
-    return await client.admin.ingestionRuns.get(runId);
+    const detail = await client.admin.ingestionRuns.get(runId);
+    return { run: detail.run, items: detail.items ?? [] };
   } catch (error) {
     if (isNotFoundError(error)) {
       return null;
     }
     throw error;
   }
-}
-
-function isNotFoundError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) {
-    return false;
-  }
-  const candidate = error as { status?: unknown; code?: unknown };
-  return candidate.status === 404 || candidate.code === 'not_found';
 }

@@ -14,7 +14,9 @@ import type {
   AdminPayment,
   AdminSubscription,
   AdminUser,
-  AdminUserDetail,
+  AdminLesson,
+  AdminLessonDetail,
+  AdminOverview,
   ApiMeta,
   AuditLog,
   ChannelPost,
@@ -269,18 +271,15 @@ export function makeTutorAnswer(overrides: Partial<TutorAnswer> = {}): TutorAnsw
 /** Build an admin-visible user row. */
 export function makeAdminUser(overrides: Partial<AdminUser> = {}): AdminUser {
   return {
-    public_id: 'usr_admin_view',
-    telegram_id: 987654321,
-    telegram_username: 'dara_grade12',
-    first_name: 'Dara',
-    last_name: 'Sok',
-    language: 'km',
+    public_id: '01JUSERDARA000000000000000',
+    display_name: 'Dara Sok',
     role: 'student',
+    roles: ['student'],
+    grade_id: '4',
+    locale: 'km',
     status: 'active',
-    grade_id: makeGrade().public_id,
-    created_at: '2024-12-01T09:00:00Z',
-    updated_at: '2025-01-14T09:00:00Z',
     last_seen_at: '2025-01-15T09:30:00Z',
+    created_at: '2024-12-01T09:00:00Z',
     ...overrides,
   }
 }
@@ -290,16 +289,14 @@ export function makeAdminSubscription(
   overrides: Partial<AdminSubscription> = {},
 ): AdminSubscription {
   return {
-    public_id: 'sub_active_01',
-    user_id: makeAdminUser().public_id,
-    user_name: 'Dara Sok',
-    plan_id: makePlan().public_id,
-    plan_code: makePlan().code,
+    public_id: '01JSUBACTIVE00000000000000',
+    plan_id: '2',
+    plan_price_id: '2',
     status: 'active',
-    started_at: '2025-01-01T00:00:00Z',
+    current_period_start: '2025-01-01T00:00:00Z',
     current_period_end: '2025-02-01T00:00:00Z',
     cancel_at_period_end: false,
-    created_at: '2025-01-01T00:00:00Z',
+    grace_until: null,
     ...overrides,
   }
 }
@@ -307,31 +304,27 @@ export function makeAdminSubscription(
 /** Build an admin-visible order row (defaults to a paid order). */
 export function makeAdminOrder(overrides: Partial<AdminOrder> = {}): AdminOrder {
   return {
-    public_id: 'ord_pending_01',
-    user_id: makeAdminUser().public_id,
-    user_name: 'Dara Sok',
-    plan_id: makePlan().public_id,
-    plan_code: makePlan().code,
-    currency: 'USD',
-    amount_minor: 299,
+    order_public_id: '01JORDERPAID00000000000000',
     status: 'paid',
+    currency: 'USD',
+    amount_minor: 300,
+    expires_at: '2025-01-15T11:00:00Z',
     created_at: '2025-01-15T10:00:00Z',
-    paid_at: '2025-01-15T10:02:00Z',
     ...overrides,
   }
 }
 
-/** Build a succeeded payment row. */
+/** Build a paid KHQR payment. */
 export function makeAdminPayment(overrides: Partial<AdminPayment> = {}): AdminPayment {
   return {
-    public_id: 'pay_01',
-    order_id: makeAdminOrder().public_id,
-    provider: 'aba',
-    provider_ref: 'ABA-2025-000123',
+    id: '1',
+    provider: 'khqr',
+    provider_ref: 'khqr_99481203',
+    method: 'khqr',
     currency: 'USD',
-    amount_minor: 299,
-    status: 'succeeded',
-    created_at: '2025-01-15T10:02:00Z',
+    amount_minor: 300,
+    status: 'paid',
+    paid_at: '2025-01-15T10:02:00Z',
     ...overrides,
   }
 }
@@ -339,12 +332,11 @@ export function makeAdminPayment(overrides: Partial<AdminPayment> = {}): AdminPa
 /** Build a recorded refund. */
 export function makeRefund(overrides: Partial<Refund> = {}): Refund {
   return {
-    public_id: 'ref_01',
-    order_id: makeAdminOrder().public_id,
-    amount_minor: 299,
-    currency: 'USD',
+    id: '1',
+    amount_minor: 300,
     reason: 'Duplicate charge reported by the student',
     status: 'succeeded',
+    provider_ref: null,
     created_at: '2025-01-15T12:00:00Z',
     ...overrides,
   }
@@ -354,29 +346,9 @@ export function makeRefund(overrides: Partial<Refund> = {}): Refund {
 export function makeAdminOrderDetail(overrides: Partial<AdminOrderDetail> = {}): AdminOrderDetail {
   return {
     ...makeAdminOrder(),
+    user_public_id: makeAdminUser().public_id,
     payments: [makeAdminPayment()],
     refunds: [makeRefund()],
-    ...overrides,
-  }
-}
-
-/** Build a user detail with linked accounts, subscription, and orders. */
-export function makeAdminUserDetail(overrides: Partial<AdminUserDetail> = {}): AdminUserDetail {
-  const user = makeAdminUser()
-
-  return {
-    ...user,
-    telegram_accounts: [
-      {
-        telegram_id: user.telegram_id ?? 0,
-        username: user.telegram_username,
-        first_name: user.first_name,
-        last_name: user.last_name,
-        is_primary: true,
-      },
-    ],
-    subscription: makeAdminSubscription(),
-    orders: [makeAdminOrder()],
     ...overrides,
   }
 }
@@ -384,12 +356,11 @@ export function makeAdminUserDetail(overrides: Partial<AdminUserDetail> = {}): A
 /** Build one document row inside an ingestion run. */
 export function makeIngestionRunItem(overrides: Partial<IngestionRunItem> = {}): IngestionRunItem {
   return {
-    public_id: 'irn_item_01',
-    run_id: 'irn_01',
-    external_ref: 'textbook/grade12/math/chapter1.pdf',
-    content_hash: 'sha256:5f2b9c',
-    status: 'succeeded',
-    error: null,
+    id: '1',
+    source_document_id: '1',
+    status: 'created',
+    message: null,
+    created_at: '2025-01-14T01:00:05Z',
     ...overrides,
   }
 }
@@ -397,14 +368,17 @@ export function makeIngestionRunItem(overrides: Partial<IngestionRunItem> = {}):
 /** Build an ingestion run (defaults to a partial run). */
 export function makeIngestionRun(overrides: Partial<IngestionRun> = {}): IngestionRun {
   return {
-    public_id: 'irn_01',
-    source: 'textbook-import',
+    id: '1',
     status: 'partial',
-    items_total: 10,
-    items_succeeded: 9,
-    items_failed: 1,
+    documents_seen: 10,
+    created: 6,
+    updated: 2,
+    unchanged: 1,
+    skipped: 1,
+    error_summary: 'chapter9.pdf is not a .docx',
     started_at: '2025-01-14T01:00:00Z',
-    finished_at: '2025-01-14T01:12:00Z',
+    finished_at: '2025-01-14T01:00:14Z',
+    duration_ms: 14000,
     ...overrides,
   }
 }
@@ -414,16 +388,10 @@ export function makeIngestionRunDetail(
   overrides: Partial<IngestionRunDetail> = {},
 ): IngestionRunDetail {
   return {
-    ...makeIngestionRun(),
+    run: makeIngestionRun(),
     items: [
       makeIngestionRunItem(),
-      makeIngestionRunItem({
-        public_id: 'irn_item_02',
-        external_ref: 'textbook/grade12/math/chapter2.pdf',
-        content_hash: 'sha256:aa10e4',
-        status: 'failed',
-        error: 'Unreadable scanned page 4',
-      }),
+      makeIngestionRunItem({ id: '2', source_document_id: '2', status: 'skipped', message: 'not a .docx' }),
     ],
     ...overrides,
   }
@@ -432,11 +400,12 @@ export function makeIngestionRunDetail(
 /** Build a scheduled channel post. */
 export function makeChannelPost(overrides: Partial<ChannelPost> = {}): ChannelPost {
   return {
-    public_id: 'chp_post_01',
-    body: 'សួស្តីសិស្សទាំងអស់! មេរៀនថ្មីអំពីសមីការដឺក្រេទីពីរ បានចេញផ្សាយហើយ។',
+    id: '1',
+    kind: 'daily_question',
+    body_km: 'សួស្តីសិស្សទាំងអស់! មេរៀនថ្មីអំពីសមីការដឺក្រេទីពីរ បានចេញផ្សាយហើយ។',
     status: 'scheduled',
     scheduled_at: '2025-01-16T08:00:00Z',
-    dispatched_at: null,
+    sent_at: null,
     created_at: '2025-01-15T08:00:00Z',
     ...overrides,
   }
@@ -445,15 +414,16 @@ export function makeChannelPost(overrides: Partial<ChannelPost> = {}): ChannelPo
 /** Build one LLM request log row. */
 export function makeLlmRequestLog(overrides: Partial<LlmRequestLog> = {}): LlmRequestLog {
   return {
-    public_id: 'llm_01',
-    model: 'gpt-4.1-mini',
+    id: '1',
+    provider: 'fake',
+    model: 'tutor-model',
     prompt_version: 'tutor_answer.v3.km',
-    tokens_in: 1200,
-    tokens_out: 320,
-    cost_minor: 12,
-    currency: 'USD',
+    input_tokens: 1200,
+    output_tokens: 320,
+    cost_micro_usd: 2400,
     latency_ms: 2400,
     status: 'succeeded',
+    error: null,
     created_at: '2025-01-15T10:05:00Z',
     ...overrides,
   }
@@ -462,12 +432,11 @@ export function makeLlmRequestLog(overrides: Partial<LlmRequestLog> = {}): LlmRe
 /** Build a student feedback row. */
 export function makeFeedbackRow(overrides: Partial<FeedbackRow> = {}): FeedbackRow {
   return {
-    public_id: 'fb_01',
+    id: '1',
     message_id: makeTutorAnswer().message_id,
-    user_id: makeAdminUser().public_id,
-    user_name: 'Dara Sok',
-    rating: 1,
+    rating: 'up',
     comment: 'ពន្យល់បានច្បាស់ណាស់',
+    content: 'សមីការដឺក្រេទីពីរ មានទម្រង់ ax² + bx + c = 0។',
     created_at: '2025-01-15T10:06:00Z',
     ...overrides,
   }
@@ -476,15 +445,51 @@ export function makeFeedbackRow(overrides: Partial<FeedbackRow> = {}): FeedbackR
 /** Build an audit log row for a money-moving action. */
 export function makeAuditLog(overrides: Partial<AuditLog> = {}): AuditLog {
   return {
-    public_id: 'aud_01',
-    actor_id: 'usr_staff_01',
-    actor_name: 'Staff Member',
-    action: 'order.refund',
+    id: '1',
+    actor_public_id: '01JSTAFF000000000000000000',
+    action: 'order.refunded',
     subject_type: 'order',
-    subject_id: makeAdminOrder().public_id,
-    reason: 'Duplicate charge',
-    metadata: { amount_minor: 299 },
+    subject_id: makeAdminOrder().order_public_id,
+    metadata: { amount_minor: 300, reason: 'Duplicate charge' },
     created_at: '2025-01-15T12:05:00Z',
+    ...overrides,
+  }
+}
+
+/** Build the dashboard counters. */
+export function makeAdminOverview(overrides: Partial<AdminOverview> = {}): AdminOverview {
+  return {
+    users: { total: 120, students: 112, admins: 8 },
+    subscriptions: { active: 40, pending: 2, past_due: 1, canceled: 5, expired: 9 },
+    payments: { paid_orders: 52, awaiting_payment_orders: 3, expired_orders: 7 },
+    catalog: { published_lessons: 80, draft_lessons: 6 },
+    ai: { requests_today: 140, failed_today: 2 },
+    recent_audit_logs: [makeAuditLog()],
+    ...overrides,
+  }
+}
+
+/** Build a lesson as reviewers see it (defaults to a draft). */
+export function makeAdminLesson(overrides: Partial<AdminLesson> = {}): AdminLesson {
+  return {
+    id: '1',
+    chapter_id: '1',
+    number: 1,
+    title_km: 'សមីការដឺក្រេទីពីរ',
+    summary_km: 'ដោះស្រាយសមីការដឺក្រេទីពីរ',
+    status: 'draft',
+    ...overrides,
+  }
+}
+
+/** Build a lesson with its sections for the review preview. */
+export function makeAdminLessonDetail(overrides: Partial<AdminLessonDetail> = {}): AdminLessonDetail {
+  return {
+    ...makeAdminLesson(),
+    sections: [
+      { id: '1', type: 'text', heading_km: 'និយមន័យ', body_km: 'ax² + bx + c = 0 ដែល a ≠ 0។', sort_order: 1 },
+      { id: '2', type: 'example', heading_km: 'ឧទាហរណ៍', body_km: 'x² - 4x + 3 = 0', sort_order: 2 },
+    ],
     ...overrides,
   }
 }
@@ -647,17 +652,15 @@ export const adminUser: AdminUser = makeAdminUser()
 export const adminUsers: AdminUser[] = [
   adminUser,
   makeAdminUser({
-    public_id: 'usr_admin_view_2',
-    telegram_id: 555000111,
-    telegram_username: null,
-    first_name: 'Chantha',
-    last_name: null,
-    language: 'en',
-    status: 'blocked',
+    public_id: '01JUSERCHANTHA000000000000',
+    display_name: 'Chantha',
+    role: 'support',
+    roles: ['student', 'support'],
     grade_id: null,
-    created_at: '2024-10-01T09:00:00Z',
-    updated_at: '2025-01-10T09:00:00Z',
+    locale: 'en',
+    status: 'blocked',
     last_seen_at: null,
+    created_at: '2024-10-01T09:00:00Z',
   }),
 ]
 
@@ -670,8 +673,6 @@ export const adminPayment: AdminPayment = makeAdminPayment()
 export const refund: Refund = makeRefund()
 
 export const adminOrderDetail: AdminOrderDetail = makeAdminOrderDetail()
-
-export const adminUserDetail: AdminUserDetail = makeAdminUserDetail()
 
 export const ingestionRunItem: IngestionRunItem = makeIngestionRunItem()
 
@@ -688,3 +689,12 @@ export const feedbackRow: FeedbackRow = makeFeedbackRow()
 export const auditLog: AuditLog = makeAuditLog()
 
 export const auditLogs: AuditLog[] = [auditLog]
+
+export const adminOverview: AdminOverview = makeAdminOverview()
+
+export const adminLessons: AdminLesson[] = [
+  makeAdminLesson(),
+  makeAdminLesson({ id: '2', number: 2, title_km: 'អនុគមន៍', status: 'published' }),
+]
+
+export const adminLessonDetail: AdminLessonDetail = makeAdminLessonDetail()

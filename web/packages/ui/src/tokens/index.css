@@ -50,6 +50,11 @@
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
 
+  /* Buttons and other controls; an app can override these (e.g. pills). */
+  --radius-control-sm: var(--radius-sm);
+  --radius-control: var(--radius-md);
+  --radius-control-lg: var(--radius-lg);
+
   /* Khmer-safe typography */
   --font-sans: 'Kantumruy Pro', 'Noto Sans Khmer', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-khmer: 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS', system-ui, sans-serif;

@@ -107,6 +107,7 @@ func registerClientAPI(router *gin.Engine, deps Deps) {
 		public := api.Group("")
 		public.Use(middleware.RateLimitByIP(deps.Limiter, deps.PublicRateLimit, deps.RateWindow))
 		public.POST("/auth/telegram-webapp", deps.Auth.TelegramWebApp)
+		public.POST("/auth/login", deps.Auth.Login)
 		public.POST("/auth/logout", deps.Auth.Logout)
 		public.GET("/plans", deps.Billing.Plans)
 		public.GET("/grades", deps.Catalog.Grades)

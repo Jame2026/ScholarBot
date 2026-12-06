@@ -1,3 +1,4 @@
+import type { IconName } from '@/shared/components/icon';
 import { ADMIN_ROUTES } from '@/shared/constants/routes';
 
 /**
@@ -13,6 +14,7 @@ export interface AdminNavItem {
   href: string;
   /** Catalog key under `nav.*`. */
   labelKey: string;
+  icon: IconName;
   /** Only highlight on an exact match (the overview root link). */
   exact?: boolean;
 }
@@ -26,31 +28,31 @@ export interface AdminNavSection {
 export const ADMIN_NAV_SECTIONS: readonly AdminNavSection[] = [
   {
     titleKey: 'nav.sectionMain',
-    items: [{ href: ADMIN_ROUTES.home, labelKey: 'nav.overview', exact: true }],
+    items: [{ href: ADMIN_ROUTES.home, labelKey: 'nav.overview', icon: 'dashboard', exact: true }],
   },
   {
     titleKey: 'nav.sectionBilling',
     items: [
-      { href: ADMIN_ROUTES.users, labelKey: 'nav.users' },
-      { href: ADMIN_ROUTES.subscriptions, labelKey: 'nav.subscriptions' },
-      { href: ADMIN_ROUTES.orders, labelKey: 'nav.orders' },
-      { href: ADMIN_ROUTES.plans, labelKey: 'nav.plans' },
+      { href: ADMIN_ROUTES.users, labelKey: 'nav.users', icon: 'group' },
+      { href: ADMIN_ROUTES.subscriptions, labelKey: 'nav.subscriptions', icon: 'card' },
+      { href: ADMIN_ROUTES.orders, labelKey: 'nav.orders', icon: 'receipt' },
+      { href: ADMIN_ROUTES.plans, labelKey: 'nav.plans', icon: 'sell' },
     ],
   },
   {
     titleKey: 'nav.sectionContent',
     items: [
-      { href: ADMIN_ROUTES.lessonsReview, labelKey: 'nav.content' },
-      { href: ADMIN_ROUTES.ingestion, labelKey: 'nav.ingestion' },
-      { href: ADMIN_ROUTES.channelsPosts, labelKey: 'nav.channelPosts' },
+      { href: ADMIN_ROUTES.lessonsReview, labelKey: 'nav.content', icon: 'rateReview' },
+      { href: ADMIN_ROUTES.ingestion, labelKey: 'nav.ingestion', icon: 'uploadFile' },
+      { href: ADMIN_ROUTES.channelsPosts, labelKey: 'nav.channelPosts', icon: 'campaign' },
     ],
   },
   {
     titleKey: 'nav.sectionOps',
     items: [
-      { href: ADMIN_ROUTES.llmUsageRequests, labelKey: 'nav.llmRequests' },
-      { href: ADMIN_ROUTES.llmUsageFeedback, labelKey: 'nav.llmFeedback' },
-      { href: ADMIN_ROUTES.auditLog, labelKey: 'nav.auditLog' },
+      { href: ADMIN_ROUTES.llmUsageRequests, labelKey: 'nav.llmRequests', icon: 'smartToy' },
+      { href: ADMIN_ROUTES.llmUsageFeedback, labelKey: 'nav.llmFeedback', icon: 'thumbUp' },
+      { href: ADMIN_ROUTES.auditLog, labelKey: 'nav.auditLog', icon: 'history' },
     ],
   },
 ];

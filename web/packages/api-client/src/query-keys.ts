@@ -68,6 +68,7 @@ export const queryKeys = {
   /** Admin tables, all server-paginated. */
   admin: {
     all: (): QueryKey => ['admin'],
+    overview: (): QueryKey => ['admin', 'overview'],
     users: {
       all: (): QueryKey => ['admin', 'users'],
       list: (params: AdminListParams = {}): QueryKey => ['admin', 'users', 'list', params],
@@ -82,10 +83,6 @@ export const queryKeys = {
       all: (): QueryKey => ['admin', 'orders'],
       list: (params: AdminListParams = {}): QueryKey => ['admin', 'orders', 'list', params],
       detail: (id: Id): QueryKey => ['admin', 'orders', 'detail', id],
-    },
-    payments: {
-      all: (): QueryKey => ['admin', 'payments'],
-      list: (params: AdminListParams = {}): QueryKey => ['admin', 'payments', 'list', params],
     },
     ingestionRuns: {
       all: (): QueryKey => ['admin', 'ingestion-runs'],

@@ -18,6 +18,8 @@ export interface FilterSelect {
 export interface FilterBarProps {
   /** Path the form submits to (`/users`, `/orders`, …). */
   action: string;
+  /** False when the endpoint has no text search: the box would silently do nothing. */
+  searchable?: boolean;
   q?: string;
   searchPlaceholder: string;
   searchLabel: string;
@@ -38,6 +40,7 @@ export interface FilterBarProps {
 export function FilterBar({
   action,
   q,
+  searchable = true,
   searchPlaceholder,
   searchLabel,
   resetLabel,
@@ -48,11 +51,12 @@ export function FilterBar({
     <form
       method="get"
       action={action}
-      className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3"
+      className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface-raised p-4 shadow-sm"
       role="search"
     >
-      <div className="flex min-w-56 grow flex-col gap-1">
-        <label htmlFor="filter-q" className="text-xs font-medium text-slate-600">
+      {searchable ? (
+        <div className="flex min-w-56 grow flex-col gap-1">
+        <label htmlFor="filter-q" className="text-xs font-medium text-foreground-muted">
           {searchLabel}
         </label>
         <input
@@ -62,20 +66,21 @@ export function FilterBar({
           defaultValue={q ?? ''}
           placeholder={searchPlaceholder}
           maxLength={120}
-          className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400"
+          className="h-10 rounded-full border border-border-strong bg-surface-raised px-4 text-sm text-foreground placeholder:text-foreground-muted"
         />
-      </div>
+        </div>
+      ) : null}
 
       {selects.map((select) => (
         <div key={select.name} className="flex min-w-40 flex-col gap-1">
-          <label htmlFor={`filter-${select.name}`} className="text-xs font-medium text-slate-600">
+          <label htmlFor={`filter-${select.name}`} className="text-xs font-medium text-foreground-muted">
             {select.label}
           </label>
           <select
             id={`filter-${select.name}`}
             name={select.name}
             defaultValue={select.value ?? ''}
-            className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900"
+            className="h-10 rounded-full border border-border-strong bg-surface-raised px-3 text-sm text-foreground"
           >
             <option value="">{select.allLabel}</option>
             {select.options.map((option) => (
@@ -94,13 +99,13 @@ export function FilterBar({
       <div className="flex items-center gap-2">
         <button
           type="submit"
-          className="h-10 rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
+          className="h-10 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700"
         >
           {searchLabel}
         </button>
         <Link
           href={action}
-          className="inline-flex h-10 items-center rounded-md border border-slate-300 px-3 text-sm text-slate-700 hover:bg-slate-50"
+          className="inline-flex h-10 items-center rounded-full border border-border-strong px-4 text-sm text-foreground-muted hover:bg-surface-muted"
         >
           {resetLabel}
         </Link>

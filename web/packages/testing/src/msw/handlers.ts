@@ -161,109 +161,79 @@ export const handlers = [
     ),
   ),
 
-  // ---- admin: users ------------------------------------------------------
+  // ---- admin (/admin/v1) -----------------------------------------------
+  http.get('*/admin/v1/overview', guarded(() => envelope(fixtures.adminOverview))),
   http.get(
-    '*/api/v1/admin/users',
+    '*/admin/v1/users',
     guarded(() => paginated(fixtures.adminUsers, fixtures.meta)),
   ),
-  http.get('*/api/v1/admin/users/:id', ({ params }) => {
-    if (params.id !== fixtures.adminUserDetail.public_id) {
-      return problemResponse(404, 'not_found', 'User not found')
-    }
-    return jsonResponse(envelope(fixtures.adminUserDetail))
+  http.get('*/admin/v1/users/:id', ({ params }) => {
+    const user = fixtures.adminUsers.find((u) => u.public_id === params.id)
+    return user
+      ? jsonResponse(envelope(user))
+      : problemResponse(404, 'not_found', 'User not found')
   }),
-  http.patch('*/api/v1/admin/users/:id', () =>
-    jsonResponse(envelope({ ...fixtures.adminUser, role: 'staff' as const })),
-  ),
+  http.put('*/admin/v1/users/:id/roles/:role', () => noContent()),
+  http.delete('*/admin/v1/users/:id/roles/:role', () => noContent()),
 
-  // ---- admin: subscriptions ---------------------------------------------
   http.get(
-    '*/api/v1/admin/subscriptions',
+    '*/admin/v1/subscriptions',
     guarded(() => paginated([fixtures.adminSubscription], fixtures.meta)),
   ),
-  http.get(
-    '*/api/v1/admin/subscriptions/:id',
-    guarded(() => envelope(fixtures.adminSubscription)),
-  ),
-  http.post('*/api/v1/admin/subscriptions/:id/activate', () =>
+  http.post('*/admin/v1/subscriptions/:id/activate', () =>
     jsonResponse(envelope(fixtures.adminSubscription)),
   ),
-  http.post('*/api/v1/admin/subscriptions/:id/cancel', () =>
+  http.post('*/admin/v1/subscriptions/:id/cancel', () =>
     jsonResponse(envelope({ ...fixtures.adminSubscription, cancel_at_period_end: true })),
   ),
 
-  // ---- admin: orders and payments ---------------------------------------
   http.get(
-    '*/api/v1/admin/orders',
+    '*/admin/v1/orders',
     guarded(() => paginated([fixtures.adminOrder], fixtures.meta)),
   ),
-  http.get('*/api/v1/admin/orders/:id', ({ params }) => {
-    if (params.id !== fixtures.adminOrderDetail.public_id) {
+  http.get('*/admin/v1/orders/:id', ({ params }) => {
+    if (params.id !== fixtures.adminOrderDetail.order_public_id) {
       return problemResponse(404, 'not_found', 'Order not found')
     }
     return jsonResponse(envelope(fixtures.adminOrderDetail))
   }),
-  http.post('*/api/v1/admin/orders/:id/refund', () => jsonResponse(envelope(fixtures.refund))),
-  http.get(
-    '*/api/v1/admin/payments',
-    guarded(() => paginated([fixtures.adminPayment], fixtures.meta)),
-  ),
+  http.post('*/admin/v1/orders/:id/refund', () => jsonResponse(envelope(fixtures.refund))),
 
-  // ---- admin: ingestion --------------------------------------------------
   http.get(
-    '*/api/v1/admin/ingestion-runs',
+    '*/admin/v1/ingestion-runs',
     guarded(() => paginated([fixtures.ingestionRun], fixtures.meta)),
   ),
   http.get(
-    '*/api/v1/admin/ingestion-runs/:id',
+    '*/admin/v1/ingestion-runs/:id',
     guarded(() => envelope(fixtures.ingestionRunDetail)),
   ),
 
-  // ---- admin: lessons ----------------------------------------------------
   http.get(
-    '*/api/v1/admin/lessons',
-    guarded(() => paginated(fixtures.lessons, fixtures.meta)),
+    '*/admin/v1/lessons',
+    guarded(() => paginated(fixtures.adminLessons, fixtures.meta)),
   ),
-  http.get('*/api/v1/admin/lessons/:id', ({ params }) => {
-    if (params.id !== fixtures.lessonDetail.public_id) {
+  http.get('*/admin/v1/lessons/:id', ({ params }) => {
+    if (params.id !== fixtures.adminLessonDetail.id) {
       return problemResponse(404, 'not_found', 'Lesson not found')
     }
-    return jsonResponse(envelope(fixtures.lessonDetail))
+    return jsonResponse(envelope(fixtures.adminLessonDetail))
   }),
-  http.post('*/api/v1/admin/lessons/:id/review', () =>
-    jsonResponse(envelope({ ...fixtures.lesson, status: 'review' as const })),
-  ),
-  http.post('*/api/v1/admin/lessons/:id/publish', () =>
-    jsonResponse(
-      envelope({
-        ...fixtures.lesson,
-        status: 'published' as const,
-        published_at: '2025-01-15T12:00:00Z',
-      }),
-    ),
-  ),
+  http.post('*/admin/v1/lessons/:id/review', () => noContent()),
 
-  // ---- admin: channel posts ---------------------------------------------
   http.get(
-    '*/api/v1/admin/channel-posts',
+    '*/admin/v1/channel-posts',
     guarded(() => paginated([fixtures.channelPost], fixtures.meta)),
   ),
-  http.post('*/api/v1/admin/channel-posts', () => jsonResponse(envelope(fixtures.channelPost))),
-  http.post('*/api/v1/admin/channel-posts/:id/dispatch', () =>
-    jsonResponse(envelope({ ...fixtures.channelPost, status: 'dispatched' as const })),
-  ),
-
-  // ---- admin: llm requests, feedback, audit log -------------------------
   http.get(
-    '*/api/v1/admin/llm-requests',
+    '*/admin/v1/llm/requests',
     guarded(() => paginated([fixtures.llmRequestLog], fixtures.meta)),
   ),
   http.get(
-    '*/api/v1/admin/feedback',
+    '*/admin/v1/llm/feedback',
     guarded(() => paginated([fixtures.feedbackRow], fixtures.meta)),
   ),
   http.get(
-    '*/api/v1/admin/audit-logs',
+    '*/admin/v1/audit-logs',
     guarded(() => paginated(fixtures.auditLogs, fixtures.meta)),
   ),
 ]

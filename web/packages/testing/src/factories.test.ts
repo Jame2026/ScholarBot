@@ -62,7 +62,7 @@ describe('factory defaults', () => {
 
     expect(detail.payments).toHaveLength(1)
     expect(detail.refunds).toHaveLength(1)
-    expect(detail.refunds[0]?.order_id).toBe(makeAdminOrder().public_id)
+    expect(detail.order_public_id).toBe(makeAdminOrder().order_public_id)
   })
 
   it('exposes pagination metadata for list handlers', () => {

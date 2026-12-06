@@ -206,6 +206,8 @@ users                 id, public_id, display_name,
 roles                 id, code (UNIQUE), name_en, name_km, is_system
 user_roles            id, user_id → users, role_id → roles, granted_by NULL → users,
                       granted_at, expires_at NULL      UNIQUE (user_id, role_id)
+user_credentials      user_id → users (PK), email NULL (UNIQUE, lowercase), phone NULL (UNIQUE,
+                      local form 0xxxxxxxx), password_hash (bcrypt); email or phone required
 telegram_accounts     id, user_id → users, telegram_user_id (UNIQUE), username NULL,
                       chat_id, language_code, is_blocked, linked_at
 auth_tokens           id, user_id, token_hash, expires_at           -- admin/API only

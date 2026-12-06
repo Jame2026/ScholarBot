@@ -116,7 +116,7 @@ export function DataTable<TData>({
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface-raised">
         <table className="w-full border-collapse text-start text-sm">
           {caption === undefined ? null : <caption className="sr-only">{caption}</caption>}
 

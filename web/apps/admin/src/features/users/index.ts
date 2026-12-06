@@ -1,19 +1,20 @@
-export { UsersTable, type UsersTableProps } from './components/users-table';
+export { RoleChips } from './components/role-chips';
+export { RoleManager, type RoleManagerProps } from './components/role-manager';
 export { UserProfileCard, type UserProfileCardProps } from './components/user-profile-card';
-export { UserTelegramCard, type UserTelegramCardProps } from './components/user-telegram-card';
-export { UserUpdateForm, type UserUpdateFormProps } from './components/user-update-form';
+export { UsersTable, type UsersTableProps } from './components/users-table';
 export { getUser, listUsers, type UsersPage } from './queries/users-queries';
-export { updateUserAction } from './actions/update-user-action';
+export { changeRoleAction } from './actions/change-role-action';
 export {
-  updateUserSchema,
-  USER_REASON_MIN_LENGTH,
+  ASSIGNABLE_ROLES,
+  changeRoleSchema,
   USER_REASON_MAX_LENGTH,
-  USER_ROLE_VALUES,
-  USER_STATUS_VALUES,
-  type UpdateUserInput,
+  USER_REASON_MIN_LENGTH,
+  type AssignableRole,
+  type ChangeRoleInput,
 } from './schemas/user-schemas';
 export {
   displayUserName,
+  sortRoles,
   USER_ROLE_OPTIONS,
   USER_STATUS_OPTIONS,
   type AdminUser,

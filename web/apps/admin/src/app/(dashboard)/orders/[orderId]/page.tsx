@@ -2,82 +2,78 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
-import { DateTimeText } from '@/shared/components/date-time-text';
-import { PageHeader } from '@/widgets/page-header';
-import { OrderSummaryCard, OrderTimeline, PaymentsTable, RefundOrderDialog, RefundsTable, getOrder } from '@/features/orders-payments';
-import { getTranslator } from '@/i18n/request';
-import { sumMinor, toMinorValue } from '@/shared/lib/money';
-import { can } from '@/shared/lib/permissions';
+import { getOrder, PaymentsTable, RefundPanel, RefundsTable } from '@/features/orders-payments';
+import { getAdminLocale, getTranslator } from '@/i18n/request';
 import { requireStaff } from '@/server/session';
+import { DetailGrid } from '@/shared/components/detail-grid';
+import { Panel } from '@/shared/components/panel';
+import { StatusBadge } from '@/shared/components/status-badge';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { formatAmountMinor, formatCalendarDateTime } from '@/shared/lib/format';
+import { can } from '@/shared/lib/permissions';
+import { PageHeader } from '@/widgets/page-header';
 
 export const metadata: Metadata = { title: 'Order' };
 
-/**
- * Order detail: summary, status timeline, payments (with provider references) and
- * refunds, plus the refund action.
- *
- * The refund button is only rendered for admins on a paid order with a remaining
- * balance. That is UX, not security: the Server Action re-reads the order and
- * re-checks role, status and balance from the backend.
- */
-export default async function OrderDetailPage({
-  params,
-}: {
-  params: Promise<{ orderId: string }>;
-}) {
+/** One order: summary, payment attempts, refunds, and the refund action. */
+export default async function OrderDetailPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   const session = await requireStaff();
+  const locale = await getAdminLocale();
   const t = await getTranslator();
   const order = await getOrder(decodeURIComponent(orderId));
-
   if (!order) {
     notFound();
   }
 
-  const orderMinor = toMinorValue(order.amount_minor) ?? 0;
-  const refundedMinor = sumMinor(
-    order.refunds.map((refund) => toMinorValue(refund.amount_minor) ?? 0),
-  );
-  const remainingMinor = Math.max(0, orderMinor - refundedMinor);
-  const canManage = can(session.role, 'manage_billing');
-  const refundable = canManage && order.status === 'paid' && remainingMinor > 0;
-  const currency = order.currency === 'KHR' ? 'KHR' : 'USD';
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={order.public_id}
+        title={formatAmountMinor(order.amount_minor, order.currency, locale)}
+        description={order.order_public_id}
         breadcrumb={
-          <Link href="/orders" className="hover:underline">
+          <Link href={ADMIN_ROUTES.orders} className="hover:underline">
             {t('orders.title')}
           </Link>
         }
-        actions={
-          refundable ? (
-            <RefundOrderDialog
-              orderId={order.public_id}
-              currency={currency}
-              remainingMinor={remainingMinor}
-            />
-          ) : (
-            <span className="text-xs text-slate-500">
-              {canManage ? t('orders.refund.notRefundable') : t('common.readOnlyRole')}
-            </span>
-          )
-        }
+        actions={<StatusBadge area="ui" status={order.status} />}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <OrderSummaryCard order={order} />
-        <OrderTimeline order={order} />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+          <Panel title={t('ui.orders.order')}>
+            <DetailGrid
+              fields={[
+                {
+                  label: t('ui.orders.user'),
+                  value: order.user_public_id ? (
+                    <Link
+                      href={ADMIN_ROUTES.user(order.user_public_id)}
+                      className="font-mono text-xs text-brand-600 hover:underline"
+                    >
+                      {order.user_public_id}
+                    </Link>
+                  ) : (
+                    t('common.unknown')
+                  ),
+                },
+                { label: t('ui.orders.created'), value: formatCalendarDateTime(order.created_at, locale) },
+                { label: t('ui.orders.expires'), value: formatCalendarDateTime(order.expires_at, locale) },
+                { label: t('common.currency'), value: order.currency },
+              ]}
+            />
+          </Panel>
+          <Panel flush title={t('ui.orders.payments')}>
+            <PaymentsTable payments={order.payments} t={t} locale={locale} />
+          </Panel>
+          <Panel flush title={t('ui.orders.refunds')}>
+            <RefundsTable refunds={order.refunds} currency={order.currency} t={t} locale={locale} />
+          </Panel>
+        </div>
+        <div className="lg:col-span-4">
+          <RefundPanel order={order} canRefund={can(session.role, 'manage_billing')} t={t} locale={locale} />
+        </div>
       </div>
-
-      <PaymentsTable payments={order.payments} emptyMessage={t('orders.detail.noPayments')} />
-      <RefundsTable refunds={order.refunds} emptyMessage={t('orders.detail.noRefunds')} />
-
-      <p className="text-xs text-slate-400">
-        {t('common.createdAt')}: <DateTimeText value={order.created_at} />
-      </p>
     </div>
   );
 }

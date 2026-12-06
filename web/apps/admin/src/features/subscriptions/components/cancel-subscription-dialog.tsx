@@ -14,7 +14,7 @@ export function CancelSubscriptionDialog({ subscriptionId }: CancelSubscriptionD
   const t = useTranslate();
   return (
     <ConfirmReasonDialog
-      triggerLabel={t('subscriptions.actions.cancel')}
+      triggerLabel={t('ui.subscriptions.cancel')}
       triggerVariant="danger"
       title={t('subscriptions.cancel.title')}
       description={t('subscriptions.cancel.description')}

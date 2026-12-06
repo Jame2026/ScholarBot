@@ -25,7 +25,7 @@ export function PageSkeleton({ rows = 8, columns = 5, variant = 'table' }: PageS
       {variant === 'detail' ? (
         <div className="grid gap-4 lg:grid-cols-2">
           {Array.from({ length: 4 }, (_unused, index) => (
-            <div key={index} className="rounded-lg border border-slate-200 bg-white p-4">
+            <div key={index} className="rounded-lg border border-border bg-surface-raised p-4">
               <Skeleton variant="text" className="h-4 w-32" />
               <div className="mt-3">
                 <Skeleton lines={3} />
@@ -34,13 +34,13 @@ export function PageSkeleton({ rows = 8, columns = 5, variant = 'table' }: PageS
           ))}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="flex gap-4 border-b border-slate-200 bg-slate-50 p-3">
+        <div className="overflow-hidden rounded-lg border border-border bg-surface-raised">
+          <div className="flex gap-4 border-b border-border bg-surface-muted p-3">
             {Array.from({ length: columns }, (_unused, index) => (
               <Skeleton key={index} variant="text" className="h-4 w-24" />
             ))}
           </div>
-          <div className="flex flex-col divide-y divide-slate-100">
+          <div className="flex flex-col divide-y divide-border">
             {Array.from({ length: rows }, (_unused, rowIndex) => (
               <div key={rowIndex} className="flex gap-4 p-3">
                 {Array.from({ length: columns }, (_unused, columnIndex) => (

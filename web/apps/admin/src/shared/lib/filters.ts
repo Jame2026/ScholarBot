@@ -67,14 +67,21 @@ export const FEEDBACK_SORT_FIELDS = ['created_at', 'rating'] as const;
  * Filter values are the *API's* literals (they are sent back as `?status=`), so
  * they must match the api-client union types exactly.
  */
-export const USER_ROLES = ['student', 'staff', 'admin'] as const;
+export const USER_ROLES = ['student', 'support', 'content_editor', 'admin', 'owner'] as const;
 export const USER_STATUSES = ['active', 'blocked', 'deleted'] as const;
-export const SUBSCRIPTION_STATUSES = ['active', 'grace', 'expired', 'cancelled'] as const;
-export const ORDER_STATUSES = ['pending', 'paid', 'failed', 'expired', 'refunded'] as const;
-export const LESSON_STATUSES = ['draft', 'review', 'published'] as const;
-export const INGESTION_STATUSES = ['pending', 'running', 'succeeded', 'failed', 'partial'] as const;
-export const CHANNEL_POST_STATUSES = ['draft', 'scheduled', 'dispatched', 'failed'] as const;
-export const LLM_REQUEST_STATUSES = ['succeeded', 'failed'] as const;
+export const SUBSCRIPTION_STATUSES = ['pending', 'active', 'past_due', 'canceled', 'expired'] as const;
+export const ORDER_STATUSES = [
+  'created',
+  'awaiting_payment',
+  'paid',
+  'failed',
+  'expired',
+  'refunded',
+] as const;
+export const LESSON_STATUSES = ['draft', 'published'] as const;
+export const INGESTION_STATUSES = ['running', 'completed', 'partial', 'failed'] as const;
+export const CHANNEL_POST_STATUSES = ['scheduled', 'sent', 'failed'] as const;
+export const LLM_REQUEST_STATUSES = ['succeeded', 'failed', 'timeout', 'refused'] as const;
 export const FEEDBACK_RATINGS = ['up', 'down'] as const;
 
 export type UserRoleFilter = (typeof USER_ROLES)[number];

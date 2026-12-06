@@ -3,6 +3,7 @@ import 'server-only';
 import { isApiError } from '@scholarbot/api-client';
 import { z } from 'zod';
 
+import type { LoginFormValues } from '@/features/auth';
 import { createServerApiClient } from '@/server/api';
 import { getEnv } from '@/env';
 import {
@@ -11,7 +12,11 @@ import {
   writeCsrfCookie,
   writeSessionCookie,
 } from '@/server/session';
-import { createCsrfToken, type SessionPayload, type StaffRole } from '@/server/session-cookie';
+import {
+  createCsrfToken,
+  staffRoleFromPermissions,
+  type SessionPayload,
+} from '@/server/session-cookie';
 
 /**
  * Admin credential exchange.
@@ -21,49 +26,33 @@ import { createCsrfToken, type SessionPayload, type StaffRole } from '@/server/s
  * backend returns a token + user does it mint the opaque session cookie. There
  * is no hard-coded credential path — in any environment the backend decides.
  *
- * Backend contract assumed here (single adapter point; adjust `LOGIN_PATH` if
- * the API publishes a different admin login route):
- *   POST {ADMIN_API_BASE_URL}/admin/v1/auth/login
- *   body    { "email": string, "password": string }
- *   200     { "data": { "access_token": string, "expires_in"?: number,
- *                       "user"?: { "public_id", "display_name", "role" } } }
+ * Login is the same for every user (students too). Whether the account may use
+ * this dashboard is decided by the permissions the backend returns:
+ *   POST {ADMIN_API_BASE_URL}/api/v1/auth/login
+ *   body    { "login": email or phone, "password": string }
+^ *   200     { "data": { "token": string, "expires_at": string,
+ *                       "user": { "public_id", "display_name", "role", "permissions": string[] } } }
  */
 
 const LOGIN_PATH = 'auth/login';
-const ME_PATH = 'auth/me';
+const ME_PATH = 'me';
 
-export const loginInputSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, 'validation.required')
-    .max(254)
-    .email('validation.email'),
-  password: z.string().min(1, 'validation.required').max(200, 'validation.maxLength'),
-});
-
-export type LoginInput = z.infer<typeof loginInputSchema>;
+export type LoginInput = LoginFormValues;
 
 const backendUserSchema = z.object({
   public_id: z.string().min(1),
   display_name: z.string().min(1),
-  role: z.string().min(1),
+  permissions: z.array(z.string()).default([]),
 });
 
+// The API client already unwraps the `{ data }` envelope.
 const loginResponseSchema = z.object({
-  data: z.object({
-    access_token: z.string().min(1).optional(),
-    token: z.string().min(1).optional(),
-    expires_in: z.coerce.number().int().positive().optional(),
-    user: backendUserSchema.optional(),
-  }),
+  token: z.string().min(1),
+  user: backendUserSchema.optional(),
 });
 
 export type LoginErrorCode =
-  | 'invalid_credentials'
-  | 'forbidden'
-  | 'rate_limited'
-  | 'upstream_error';
+  'invalid_credentials' | 'forbidden' | 'rate_limited' | 'upstream_error';
 
 export class LoginError extends Error {
   constructor(readonly code: LoginErrorCode) {
@@ -72,32 +61,9 @@ export class LoginError extends Error {
   }
 }
 
-/**
- * Maps backend role names to the two admin roles this app understands.
- * Anything else (e.g. `student`) is denied — least privilege by default.
- */
-export function toStaffRole(value: string): StaffRole | null {
-  switch (value.trim().toLowerCase()) {
-    case 'admin':
-    case 'administrator':
-    case 'super_admin':
-      return 'admin';
-    case 'support':
-    case 'staff':
-    case 'agent':
-      return 'support';
-    default:
-      return null;
-  }
-}
-
 function readBackendUser(payload: unknown): z.infer<typeof backendUserSchema> | null {
-  const direct = backendUserSchema.safeParse(payload);
-  if (direct.success) {
-    return direct.data;
-  }
-  const wrapped = z.object({ data: backendUserSchema }).safeParse(payload);
-  return wrapped.success ? wrapped.data.data : null;
+  const parsed = backendUserSchema.safeParse(payload);
+  return parsed.success ? parsed.data : null;
 }
 
 /**
@@ -105,12 +71,12 @@ function readBackendUser(payload: unknown): z.infer<typeof backendUserSchema> | 
  * Returns the session payload (the caller only needs the role/display name).
  */
 export async function loginWithCredentials(input: LoginInput): Promise<SessionPayload> {
-  const client = createServerApiClient({ tags: [] });
+  const client = createServerApiClient({ tags: [], surface: 'public' });
 
   let payload: unknown;
   try {
     payload = await client.post<unknown>(LOGIN_PATH, {
-      email: input.email,
+      login: input.login,
       password: input.password,
     });
   } catch (error) {
@@ -133,42 +99,35 @@ export async function loginWithCredentials(input: LoginInput): Promise<SessionPa
     throw new LoginError('upstream_error');
   }
 
-  const body = parsed.data.data;
-  const token = body.access_token ?? body.token;
-  if (!token) {
-    throw new LoginError('upstream_error');
-  }
-
-  let user = body.user ?? null;
+  const { token } = parsed.data;
+  let user = parsed.data.user ?? null;
   if (!user) {
-    // Older backends return only a token; resolve the identity from `me`.
-    const mePayload = await client.get<unknown>(ME_PATH, {
-      headers: { authorization: `Bearer ${token}` },
-    }).catch(() => null);
+    const mePayload = await client
+      .get<unknown>(ME_PATH, {
+        headers: { authorization: `Bearer ${token}` },
+      })
+      .catch(() => null);
     user = mePayload ? readBackendUser(mePayload) : null;
   }
   if (!user) {
     throw new LoginError('upstream_error');
   }
 
-  const role = toStaffRole(user.role);
+  const role = staffRoleFromPermissions(user.permissions);
   if (!role) {
-    // Authenticated but not staff: do not create a session at all.
+    // Authenticated, but the account's roles do not open the dashboard. Drop the
+    // backend session rather than leave an unused token alive.
+    await createServerApiClient({ token, tags: [], surface: 'public' })
+      .post('auth/logout', {})
+      .catch(() => undefined);
     throw new LoginError('forbidden');
   }
 
   const env = getEnv();
-  const ttlSeconds =
-    body.expires_in && body.expires_in > 0
-      ? Math.min(body.expires_in, env.ADMIN_SESSION_TTL_SECONDS)
-      : env.ADMIN_SESSION_TTL_SECONDS;
-
   const session = buildSessionPayload({
     token,
-    // `buildSessionPayload` requires the narrowed staff role; `toStaffRole`
-    // above rejected every non-staff account, so this is the same value.
     user: { public_id: user.public_id, display_name: user.display_name, role },
-    ttlSeconds,
+    ttlSeconds: env.ADMIN_SESSION_TTL_SECONDS,
   });
   await writeSessionCookie(session);
   await writeCsrfCookie(createCsrfToken());
@@ -179,7 +138,7 @@ export async function loginWithCredentials(input: LoginInput): Promise<SessionPa
 export async function logoutSession(token: string | null): Promise<void> {
   if (token) {
     try {
-      const client = createServerApiClient({ token, tags: [] });
+      const client = createServerApiClient({ token, tags: [], surface: 'public' });
       await client.post('auth/logout', {});
     } catch {
       // A failed backend logout must never keep the browser signed in.

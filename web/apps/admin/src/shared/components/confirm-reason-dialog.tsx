@@ -185,7 +185,7 @@ export function ConfirmReasonDialog({
               inputMode="decimal"
               value={amountInput}
               onChange={(event) => setAmountInput(event.target.value)}
-              className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm"
+              className="h-10 w-full rounded-md border border-border-strong px-3 text-sm"
               aria-invalid={amountError ? true : undefined}
             />
           </Field>

@@ -5,6 +5,7 @@ import {
   actionFailure,
   actionSuccess,
   isActionFailure,
+  isNotFoundError,
   localizeErrorCode,
   messageKeyForCode,
   normalizeErrorCode,
@@ -113,5 +114,15 @@ describe('ActionResult helpers', () => {
     if (isActionFailure(failure)) {
       expect(failure.code).toBe('forbidden');
     }
+  });
+});
+
+describe('isNotFoundError', () => {
+  it('matches a 404 status or a not_found code only', () => {
+    expect(isNotFoundError({ status: 404 })).toBe(true);
+    expect(isNotFoundError({ code: 'not_found' })).toBe(true);
+    expect(isNotFoundError({ status: 500, code: 'internal' })).toBe(false);
+    expect(isNotFoundError(null)).toBe(false);
+    expect(isNotFoundError('not_found')).toBe(false);
   });
 });

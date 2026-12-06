@@ -2,95 +2,72 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
-import { Card } from '@scholarbot/ui';
-
-import { DateTimeText } from '@/shared/components/date-time-text';
-import { DetailGrid } from '@/shared/components/detail-grid';
-import { PageHeader } from '@/widgets/page-header';
-import { StatusBadge } from '@/shared/components/status-badge';
-import { HoldLessonDialog, LessonSectionsPreview, PublishLessonDialog, canHold, canPublish, getLesson } from '@/features/lessons-review';
+import {
+  canHold,
+  canPublish,
+  getLesson,
+  HoldLessonDialog,
+  LessonSectionsPreview,
+  PublishLessonDialog,
+} from '@/features/lessons-review';
 import { getTranslator } from '@/i18n/request';
-import { can } from '@/shared/lib/permissions';
 import { requireStaff } from '@/server/session';
+import { DetailGrid } from '@/shared/components/detail-grid';
+import { Panel } from '@/shared/components/panel';
+import { StatusBadge } from '@/shared/components/status-badge';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { can } from '@/shared/lib/permissions';
+import { PageHeader } from '@/widgets/page-header';
 
 export const metadata: Metadata = { title: 'Lesson review' };
 
-/**
- * Lesson review page.
- *
- * Shows the Khmer section preview (the thing a reviewer actually has to read) and
- * the publish/hold actions. Publishing requires a reason; both actions are
- * admin-only and re-checked server-side.
- */
-export default async function LessonReviewPage({
-  params,
-}: {
-  params: Promise<{ lessonId: string }>;
-}) {
+/** Full-page lesson review: metadata, every section, publish / move-to-draft. */
+export default async function LessonDetailPage({ params }: { params: Promise<{ lessonId: string }> }) {
   const { lessonId } = await params;
   const session = await requireStaff();
   const t = await getTranslator();
   const lesson = await getLesson(decodeURIComponent(lessonId));
-
   if (!lesson) {
     notFound();
   }
-
-  const canPublishLesson = can(session.role, 'manage_content');
+  const canManage = can(session.role, 'manage_content');
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={lesson.title_km || t('content.detail.noTitle')}
-        description={lesson.title_en || undefined}
+        title={lesson.title_km}
+        description={lesson.summary_km ?? undefined}
         breadcrumb={
-          <Link href="/lessons-review" className="hover:underline">
-            {t('content.title')}
+          <Link href={ADMIN_ROUTES.lessonsReview} className="hover:underline">
+            {t('nav.content')}
           </Link>
         }
         actions={
-          canPublishLesson ? (
-            <div className="flex items-center gap-2">
-              {canPublish(lesson) ? <PublishLessonDialog lessonId={lesson.public_id} /> : null}
-              {canHold(lesson) ? <HoldLessonDialog lessonId={lesson.public_id} /> : null}
-            </div>
+          canManage ? (
+            <>
+              {canHold(lesson) ? <HoldLessonDialog lessonId={lesson.id} /> : null}
+              {canPublish(lesson) ? <PublishLessonDialog lessonId={lesson.id} /> : null}
+            </>
           ) : (
-            <span className="text-xs text-slate-500">{t('content.detail.readOnlyNote')}</span>
+            <span className="text-xs text-foreground-muted">{t('content.detail.readOnlyNote')}</span>
           )
         }
       />
 
-      <Card title={t('content.detail.review')}>
+      <Panel title={t('content.detail.review')}>
         <DetailGrid
           fields={[
-            {
-              label: t('content.columns.status'),
-              value: <StatusBadge area="content" status={lesson.status} />,
-            },
-            { label: t('content.detail.chapter'), value: <code className="text-xs">{lesson.chapter_id}</code> },
-            { label: t('content.detail.grade'), value: <code className="text-xs">{lesson.grade_id}</code> },
-            {
-              label: t('content.detail.subject'),
-              value: <code className="text-xs">{lesson.subject_id}</code>,
-            },
-            {
-              label: t('content.detail.estimatedMinutes'),
-              value: String(lesson.estimated_minutes),
-            },
-            { label: t('content.detail.sortOrder'), value: String(lesson.sort_order) },
-            {
-              label: t('content.detail.publishedAt'),
-              value: <DateTimeText value={lesson.published_at} fallback={t('common.none')} />,
-            },
-            {
-              label: t('content.detail.sectionCount'),
-              value: String(lesson.sections.length),
-            },
+            { label: t('common.status'), value: <StatusBadge area="ui" status={lesson.status} /> },
+            { label: t('content.detail.chapter'), value: <code className="font-mono text-xs">#{lesson.chapter_id}</code> },
+            { label: t('ui.dashboard.lesson'), value: String(lesson.number) },
+            { label: t('content.detail.sectionCount'), value: String(lesson.sections.length) },
           ]}
         />
-      </Card>
+      </Panel>
 
-      <LessonSectionsPreview sections={lesson.sections} />
+      <Panel title={t('content.detail.sections')}>
+        <LessonSectionsPreview sections={lesson.sections} t={t} />
+      </Panel>
     </div>
   );
 }

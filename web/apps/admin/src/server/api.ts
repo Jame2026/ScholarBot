@@ -65,9 +65,11 @@ function createServerFetch(tags: readonly string[]): typeof fetch {
 export function createServerApiClient(options: {
   token?: string | null;
   tags?: readonly string[];
+  /** `public` targets `/api/v1` (login, logout, `me`); the default is `/admin/v1`. */
+  surface?: 'admin' | 'public';
 }): ServerApiClient {
   return createApiClient({
-    baseUrl: getAdminApiBaseUrl(),
+    baseUrl: options.surface === 'public' ? getPublicApiBaseUrl() : getAdminApiBaseUrl(),
     getToken: () => options.token ?? null,
     fetchImpl: createServerFetch(options.tags ?? []),
   });

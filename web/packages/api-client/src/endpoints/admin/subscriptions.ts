@@ -1,55 +1,41 @@
 /**
- * Admin: subscriptions (manual activation and cancellation).
- *
- * Manual activation requires a reason; the backend writes an `audit_logs` row for
- * every sensitive action (FRONTEND_ARCHITECTURE.md §9.4).
+ * Admin: subscriptions (manual activation and cancellation, each with a reason).
  */
 
 import type { ApiTransport } from '../../core/fetcher'
 import type { Id, IsoDateTime, Paginated } from '../../core/wire'
-import type { SubscriptionStatus } from '../billing'
 import { adminQuery, type AdminListParams } from './params'
 
-/** An admin-visible subscription row. */
+export type AdminSubscriptionStatus = 'pending' | 'active' | 'past_due' | 'canceled' | 'expired'
+
 export interface AdminSubscription {
   public_id: Id
-  user_id: Id
-  user_name: string
   plan_id: Id
-  plan_code: string
-  status: SubscriptionStatus
-  started_at: IsoDateTime
-  current_period_end: IsoDateTime
+  plan_price_id: Id
+  status: AdminSubscriptionStatus
+  current_period_start: IsoDateTime | null
+  current_period_end: IsoDateTime | null
   cancel_at_period_end: boolean
-  created_at: IsoDateTime
+  grace_until: IsoDateTime | null
 }
 
-/** Manual activation input (requires a reason for the audit log). */
-export interface AdminSubscriptionActivateInput {
-  plan_id: Id
+export interface AdminSubscriptionActionInput {
   reason: string
 }
 
-/** Admin subscriptions namespace. */
 export interface AdminSubscriptionsEndpoints {
   list: (params?: AdminListParams) => Promise<Paginated<AdminSubscription>>
-  get: (id: Id) => Promise<AdminSubscription>
-  activate: (id: Id, input: AdminSubscriptionActivateInput) => Promise<AdminSubscription>
-  cancel: (id: Id, input: { reason: string }) => Promise<AdminSubscription>
+  activate: (id: Id, input: AdminSubscriptionActionInput) => Promise<AdminSubscription>
+  cancel: (id: Id, input: AdminSubscriptionActionInput) => Promise<AdminSubscription>
 }
 
-/** Build the admin subscriptions endpoints on top of the shared transport. */
 export function createAdminSubscriptionsEndpoints(http: ApiTransport): AdminSubscriptionsEndpoints {
   return {
     list: (params) =>
-      http.getList<AdminSubscription>('/admin/subscriptions', { query: adminQuery(params) }),
-    get: (id) => http.get<AdminSubscription>(`/admin/subscriptions/${encodeURIComponent(id)}`),
+      http.getList<AdminSubscription>('/subscriptions', { query: adminQuery(params) }),
     activate: (id, input) =>
-      http.post<AdminSubscription>(
-        `/admin/subscriptions/${encodeURIComponent(id)}/activate`,
-        input,
-      ),
+      http.post<AdminSubscription>(`/subscriptions/${encodeURIComponent(id)}/activate`, input),
     cancel: (id, input) =>
-      http.post<AdminSubscription>(`/admin/subscriptions/${encodeURIComponent(id)}/cancel`, input),
+      http.post<AdminSubscription>(`/subscriptions/${encodeURIComponent(id)}/cancel`, input),
   }
 }

@@ -55,6 +55,7 @@ type Container struct {
 
 	// Module services.
 	Identity      identity.Service
+	PasswordAuth  identity.PasswordAuth
 	Catalog       catalog.Service
 	Billing       billing.Service
 	Payments      payments.Service
@@ -169,6 +170,13 @@ func (c *Container) initModules(cfg *config.Config) error {
 		cfg.Security.SessionTTL,
 	)
 	c.Identity = identityService
+	c.PasswordAuth = identity.NewPasswordAuth(
+		identity.NewCredentialRepository(c.DB),
+		identity.NewUserRepository(c.DB),
+		identity.NewRoleRepository(c.DB),
+		identityService,
+		c.IDs,
+	)
 	c.SessionStore = newSessionStore(identityService)
 
 	c.Catalog = catalog.NewService(catalog.NewRepository(c.DB), c.Clock, c.Log)

@@ -26,8 +26,8 @@ export function DetailGrid({ fields, className }: DetailGridProps) {
           key={field.label}
           className={field.wide ? 'min-w-0 sm:col-span-2' : 'min-w-0'}
         >
-          <dt className="text-xs font-medium text-slate-500">{field.label}</dt>
-          <dd className="mt-0.5 break-words text-sm text-slate-900">{field.value}</dd>
+          <dt className="text-xs font-medium text-foreground-muted">{field.label}</dt>
+          <dd className="mt-0.5 break-words text-sm text-foreground">{field.value}</dd>
         </div>
       ))}
     </dl>

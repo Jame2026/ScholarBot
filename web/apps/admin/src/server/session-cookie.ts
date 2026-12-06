@@ -27,6 +27,20 @@ export function isStaffRole(value: unknown): value is StaffRole {
   return value === 'admin' || value === 'support';
 }
 
+/** Opening the dashboard requires this permission. */
+export const DASHBOARD_PERMISSION = 'dashboard:read';
+
+/**
+ * Derives the dashboard's UI role from the permissions the backend returned at
+ * login. Without `dashboard:read` the account gets no dashboard session.
+ */
+export function staffRoleFromPermissions(permissions: readonly string[]): StaffRole | null {
+  if (!permissions.includes(DASHBOARD_PERMISSION)) {
+    return null;
+  }
+  return permissions.includes('role:assign') ? 'admin' : 'support';
+}
+
 /** Only admins may use destructive/privileged actions; support is read-only. */
 export function canManageSensitiveActions(role: StaffRole): boolean {
   return role === 'admin';
@@ -140,10 +154,7 @@ export async function verifySession(
   const expectedSignature = await hmacSha256(secret, encodedPayload);
   if (
     providedSignature.length !== expectedSignature.length ||
-    !timingSafeEqual(
-      bytesToBase64Url(providedSignature),
-      bytesToBase64Url(expectedSignature),
-    )
+    !timingSafeEqual(bytesToBase64Url(providedSignature), bytesToBase64Url(expectedSignature))
   ) {
     return null;
   }

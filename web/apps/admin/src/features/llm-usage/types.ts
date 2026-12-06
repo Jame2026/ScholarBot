@@ -1,27 +1,38 @@
 import type { LlmRequestLog } from '@scholarbot/api-client';
 
-/**
- * Feature-local types and helpers for the LLM usage log.
- *
- * The tutor's request log is an operations view: model, prompt version, token
- * counts, cost and latency. Feedback is a separate feature (`features/feedback`)
- * because it is a different question (quality, not spend) with its own filter and
- * its own table.
- */
+import { LLM_REQUEST_STATUSES } from '@/shared/lib/filters';
 
 export type { LlmRequestLog };
 
-export const LLM_REQUEST_STATUS_OPTIONS = [
-  { value: 'succeeded', labelKey: 'llm.requests.status.succeeded' },
-  { value: 'failed', labelKey: 'llm.requests.status.failed' },
-] as const;
+export const LLM_REQUEST_STATUS_OPTIONS = LLM_REQUEST_STATUSES.map((value) => ({
+  value,
+  labelKey: `ui.status.${value}`,
+}));
 
-/** USD cost from `cost_minor` (minor units, i.e. cents). */
-export function costMinorOf(log: Pick<LlmRequestLog, 'cost_minor'>): number | null {
-  const parsed = typeof log.cost_minor === 'number' ? log.cost_minor : Number(log.cost_minor);
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
+export interface RequestSummary {
+  count: number;
+  failed: number;
+  costMicroUsd: number;
+  p95LatencyMs: number | null;
 }
 
-export function totalTokensOf(log: Pick<LlmRequestLog, 'tokens_in' | 'tokens_out'>): number {
-  return Math.max(0, log.tokens_in) + Math.max(0, log.tokens_out);
+/** Page-level metrics: cost, non-successful calls and nearest-rank p95 latency. */
+export function summarizeRequests(
+  rows: ReadonlyArray<Pick<LlmRequestLog, 'latency_ms' | 'cost_micro_usd' | 'status'>>,
+): RequestSummary {
+  const latencies = rows.map((row) => row.latency_ms).sort((a, b) => a - b);
+  const rank = Math.ceil(0.95 * latencies.length);
+  return {
+    count: rows.length,
+    failed: rows.filter((row) => row.status !== 'succeeded').length,
+    costMicroUsd: rows.reduce((total, row) => total + row.cost_micro_usd, 0),
+    p95LatencyMs: latencies.length === 0 ? null : (latencies[rank - 1] ?? null),
+  };
+}
+
+/** Model cost is stored in micro-USD; tiny per-call costs keep four decimals. */
+export function formatMicroUsd(micro: number): string {
+  const dollars = micro / 1_000_000;
+  const digits = dollars === 0 || dollars >= 0.01 ? 2 : 4;
+  return '$' + dollars.toFixed(digits);
 }

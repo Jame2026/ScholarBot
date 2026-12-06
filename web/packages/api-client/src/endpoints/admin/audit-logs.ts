@@ -16,13 +16,11 @@ import type { AdminListParams } from './params'
  * list endpoint use the same names.
  */
 export interface AuditLog {
-  public_id: Id
-  actor_id: Id | null
-  actor_name: string | null
+  id: Id
+  actor_public_id: Id | null
   action: string
   subject_type: string
-  subject_id: Id | null
-  reason: string | null
+  subject_id: string
   metadata: Record<string, unknown> | null
   created_at: IsoDateTime
 }
@@ -43,7 +41,7 @@ export interface AdminAuditLogsEndpoints {
 export function createAdminAuditLogsEndpoints(http: ApiTransport): AdminAuditLogsEndpoints {
   return {
     list: (params = {}) =>
-      http.getList<AuditLog>('/admin/audit-logs', {
+      http.getList<AuditLog>('/audit-logs', {
         query: {
           page: params.page,
           per_page: params.per_page,

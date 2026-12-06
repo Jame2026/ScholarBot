@@ -29,7 +29,7 @@ export default async function AuditLogPage({
   const { entries, total, totalPages } = await listAuditLogs(query);
 
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       <PageHeader title={t('auditLog.title')} description={t('auditLog.description')} />
 
       <FilterBar
@@ -63,7 +63,7 @@ export default async function AuditLogPage({
         hidden={{ per_page: String(query.per_page) }}
       />
 
-      <p className="mb-2 text-xs text-slate-500">
+      <p className="text-xs text-foreground-muted">
         {t('common.showingRange', {
           from: total === 0 ? 0 : (query.page - 1) * query.per_page + 1,
           to: Math.min(query.page * query.per_page, total),

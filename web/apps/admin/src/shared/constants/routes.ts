@@ -22,7 +22,6 @@ export const ADMIN_ROUTES = {
   ingestion: '/ingestion',
   ingestionRun: (runId: string) => `/ingestion/${encodeURIComponent(runId)}`,
   channelsPosts: '/channels-posts',
-  channelPost: (postId: string) => `/channels-posts/${encodeURIComponent(postId)}`,
   llmUsageRequests: '/llm-usage/requests',
   llmUsageFeedback: '/llm-usage/feedback',
   auditLog: '/audit-log',

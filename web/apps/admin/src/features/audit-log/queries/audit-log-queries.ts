@@ -33,7 +33,7 @@ function toAuditQuery(query: AuditLogListQuery) {
 
 export async function listAuditLogs(query: AuditLogListQuery): Promise<AuditLogPage> {
   const { client } = await requireServerApiClient([ADMIN_CACHE_TAGS.auditLog]);
-  const response = await client.getList<AuditLogEntry>('/admin/audit-logs', {
+  const response = await client.getList<AuditLogEntry>('/audit-logs', {
     query: toAuditQuery(query),
   });
   return {

@@ -1,11 +1,11 @@
 /**
  * Admin namespace: composes every admin resource group.
  *
- * One file per resource keeps a large surface navigable; this barrel is the only
- * place that knows about all of them.
+ * Paths are relative to `/admin/v1`; the shapes mirror the backend resources.
  */
 
 import type { ApiTransport } from '../../core/fetcher'
+import { createAdminAuditLogsEndpoints, type AdminAuditLogsEndpoints } from './audit-logs'
 import { createAdminChannelPostsEndpoints, type AdminChannelPostsEndpoints } from './channel-posts'
 import { createAdminIngestionEndpoints, type AdminIngestionEndpoints } from './ingestion'
 import { createAdminLessonsEndpoints, type AdminLessonsEndpoints } from './lessons-review'
@@ -16,20 +16,15 @@ import {
   type AdminLlmRequestsEndpoints,
 } from './llm-usage'
 import { createAdminOrdersEndpoints, type AdminOrdersEndpoints } from './orders'
-import { createAdminPaymentsEndpoints, type AdminPaymentsEndpoints } from './payments'
+import { createAdminOverviewEndpoints, type AdminOverviewEndpoints } from './overview'
 import {
   createAdminSubscriptionsEndpoints,
   type AdminSubscriptionsEndpoints,
 } from './subscriptions'
 import { createAdminUsersEndpoints, type AdminUsersEndpoints } from './users'
-import { createAdminAuditLogsEndpoints, type AdminAuditLogsEndpoints } from './audit-logs'
 
 export type { AdminAuditLogListParams, AdminAuditLogsEndpoints, AuditLog } from './audit-logs'
-export type {
-  AdminChannelPostsEndpoints,
-  ChannelPost,
-  ChannelPostCreateInput,
-} from './channel-posts'
+export type { AdminChannelPostsEndpoints, ChannelPost } from './channel-posts'
 export type {
   AdminIngestionEndpoints,
   IngestionRun,
@@ -37,7 +32,15 @@ export type {
   IngestionRunItem,
   IngestionRunStatus,
 } from './ingestion'
-export type { AdminLessonReviewInput, AdminLessonsEndpoints } from './lessons-review'
+export type {
+  AdminLesson,
+  AdminLessonDetail,
+  AdminLessonReviewInput,
+  AdminLessonSection,
+  AdminLessonSectionType,
+  AdminLessonStatus,
+  AdminLessonsEndpoints,
+} from './lessons-review'
 export type {
   AdminFeedbackEndpoints,
   AdminLlmRequestsEndpoints,
@@ -47,31 +50,28 @@ export type {
 export type {
   AdminOrder,
   AdminOrderDetail,
+  AdminOrderStatus,
   AdminOrdersEndpoints,
+  AdminPayment,
   Refund,
   RefundInput,
 } from './orders'
-export type { AdminPayment, AdminPaymentsEndpoints } from './payments'
+export type { AdminOverview, AdminOverviewEndpoints } from './overview'
 export type { AdminListParams, AdminReasonInput } from './params'
 export type {
   AdminSubscription,
-  AdminSubscriptionActivateInput,
+  AdminSubscriptionActionInput,
+  AdminSubscriptionStatus,
   AdminSubscriptionsEndpoints,
 } from './subscriptions'
-export type {
-  AdminUser,
-  AdminUserDetail,
-  AdminUserUpdateInput,
-  AdminUsersEndpoints,
-  TelegramAccount,
-} from './users'
+export type { AdminRoleChangeInput, AdminUser, AdminUsersEndpoints } from './users'
 
 /** The admin namespace of the API client. */
 export interface AdminEndpoints {
+  overview: AdminOverviewEndpoints
   users: AdminUsersEndpoints
   subscriptions: AdminSubscriptionsEndpoints
   orders: AdminOrdersEndpoints
-  payments: AdminPaymentsEndpoints
   ingestionRuns: AdminIngestionEndpoints
   lessons: AdminLessonsEndpoints
   channelPosts: AdminChannelPostsEndpoints
@@ -83,10 +83,10 @@ export interface AdminEndpoints {
 /** Build the whole admin namespace on top of the shared transport. */
 export function createAdminEndpoints(http: ApiTransport): AdminEndpoints {
   return {
+    overview: createAdminOverviewEndpoints(http),
     users: createAdminUsersEndpoints(http),
     subscriptions: createAdminSubscriptionsEndpoints(http),
     orders: createAdminOrdersEndpoints(http),
-    payments: createAdminPaymentsEndpoints(http),
     ingestionRuns: createAdminIngestionEndpoints(http),
     lessons: createAdminLessonsEndpoints(http),
     channelPosts: createAdminChannelPostsEndpoints(http),

@@ -20,6 +20,7 @@ type AuthController struct {
 	// telegramVerifier validates initData signatures with the bot token.
 	telegramVerifier TelegramVerifier
 	cookie           CookieWriter
+	passwords        PasswordLogin
 }
 
 // SessionIssuer issues and revokes sessions.
@@ -33,6 +34,11 @@ type TelegramVerifier interface {
 	VerifyInitData(initData string) (*identity.TelegramIdentity, error)
 }
 
+// PasswordLogin checks an email or phone and a password and issues a session.
+type PasswordLogin interface {
+	Login(ctx context.Context, login, password string) (*identity.Session, *identity.User, error)
+}
+
 // CookieWriter sets and clears the httpOnly session cookie.
 type CookieWriter interface {
 	SetSessionCookie(c *gin.Context, rawToken string, expiresAt time.Time)
@@ -40,8 +46,23 @@ type CookieWriter interface {
 }
 
 // NewAuthController builds the auth controller.
-func NewAuthController(base Base, sessions SessionIssuer, verifier TelegramVerifier, cookie CookieWriter) *AuthController {
-	return &AuthController{Base: base, sessions: sessions, telegramVerifier: verifier, cookie: cookie}
+func NewAuthController(base Base, sessions SessionIssuer, verifier TelegramVerifier, cookie CookieWriter, passwords PasswordLogin) *AuthController {
+	return &AuthController{Base: base, sessions: sessions, telegramVerifier: verifier, cookie: cookie, passwords: passwords}
+}
+
+// Login exchanges an email or phone and a password for a bearer session. It
+// only authenticates: every route then checks the permissions of the user's roles.
+func (h *AuthController) Login(c *gin.Context) {
+	body, ok := bind[requests.LoginRequest](c)
+	if !ok {
+		return
+	}
+	session, user, err := h.passwords.Login(c.Request.Context(), body.Login, body.Password)
+	if err != nil {
+		resources.Fail(c, h.deps.Log, err)
+		return
+	}
+	resources.OK(c, resources.ToSessionResponse(session, user))
 }
 
 // TelegramWebApp exchanges verified Telegram initData for a session.

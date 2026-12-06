@@ -1,64 +1,43 @@
 /**
- * Admin: user accounts.
+ * Admin: user accounts and role grants.
  */
 
 import type { ApiTransport } from '../../core/fetcher'
 import type { Id, IsoDateTime, Paginated } from '../../core/wire'
 import { adminQuery, type AdminListParams } from './params'
-import type { AdminOrder } from './orders'
-import type { AdminSubscription } from './subscriptions'
 
-/** An admin-visible user account. */
+/** A user as staff see it. `role` is the highest role held. */
 export interface AdminUser {
   public_id: Id
-  telegram_id: number | null
-  telegram_username: string | null
-  first_name: string
-  last_name: string | null
-  language: 'km' | 'en'
-  role: 'student' | 'staff' | 'admin'
-  status: 'active' | 'blocked' | 'deleted'
+  display_name: string
+  role: string
+  roles: string[]
   grade_id: Id | null
-  created_at: IsoDateTime
-  updated_at: IsoDateTime
+  locale: string
+  status: 'active' | 'blocked' | 'deleted' | string
   last_seen_at: IsoDateTime | null
+  created_at: IsoDateTime
 }
 
-/** A Telegram account linked to an admin user. */
-export interface TelegramAccount {
-  telegram_id: number
-  username: string | null
-  first_name: string
-  last_name: string | null
-  is_primary: boolean
+/** Body of a role grant or revoke; the reason lands in the audit log. */
+export interface AdminRoleChangeInput {
+  reason: string
 }
 
-/** `GET /admin/v1/users/{id}` — the user plus relations for the detail page. */
-export interface AdminUserDetail extends AdminUser {
-  telegram_accounts: TelegramAccount[]
-  subscription: AdminSubscription | null
-  orders: AdminOrder[]
-}
-
-/** Fields an admin may change on a user. */
-export interface AdminUserUpdateInput {
-  role?: AdminUser['role']
-  status?: AdminUser['status']
-  note?: string
-}
-
-/** Admin users namespace. */
 export interface AdminUsersEndpoints {
   list: (params?: AdminListParams) => Promise<Paginated<AdminUser>>
-  get: (id: Id) => Promise<AdminUserDetail>
-  update: (id: Id, input: AdminUserUpdateInput) => Promise<AdminUser>
+  get: (id: Id) => Promise<AdminUser>
+  grantRole: (id: Id, role: string, input: AdminRoleChangeInput) => Promise<void>
+  revokeRole: (id: Id, role: string, input: AdminRoleChangeInput) => Promise<void>
 }
 
-/** Build the admin users endpoints on top of the shared transport. */
 export function createAdminUsersEndpoints(http: ApiTransport): AdminUsersEndpoints {
+  const rolePath = (id: Id, role: string) =>
+    `/users/${encodeURIComponent(id)}/roles/${encodeURIComponent(role)}`
   return {
-    list: (params) => http.getList<AdminUser>('/admin/users', { query: adminQuery(params) }),
-    get: (id) => http.get<AdminUserDetail>(`/admin/users/${encodeURIComponent(id)}`),
-    update: (id, input) => http.patch<AdminUser>(`/admin/users/${encodeURIComponent(id)}`, input),
+    list: (params) => http.getList<AdminUser>('/users', { query: adminQuery(params) }),
+    get: (id) => http.get<AdminUser>(`/users/${encodeURIComponent(id)}`),
+    grantRole: (id, role, input) => http.put<void>(rolePath(id, role), input),
+    revokeRole: (id, role, input) => http.request<void>('DELETE', rolePath(id, role), { body: input }),
   }
 }

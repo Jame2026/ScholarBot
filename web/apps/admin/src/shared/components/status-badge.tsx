@@ -3,27 +3,34 @@
 import { Badge } from '@scholarbot/ui';
 
 import { useTranslate } from '@/i18n/locale-provider';
-import { labelKeyForStatus, toneForStatus } from '@/shared/lib/status';
+import { labelKeyForStatus, toneForStatus, type StatusTone } from '@/shared/lib/status';
 
 export interface StatusBadgeProps {
-  /** Raw API status (`awaiting_payment`, `past_due`, …). */
   status: string | null | undefined;
-  /** Catalog area whose `status.*` leaves hold the labels (`orders`, `users`, …). */
+  /** Catalog area for the label, e.g. `orders` → `orders.status.<status>`. */
   area: string;
-  /** Override for statuses whose label lives outside the `status.*` branch. */
+  /** Overrides the catalog label. */
   label?: string;
 }
 
-/**
- * Renders a status as a labelled, toned badge.
- *
- * Status is conveyed by text plus tone — never colour alone
- * (FRONTEND_ARCHITECTURE §12). This is a Client Component because it needs the
- * locale context; it is still presentational and safe to use from a Server
- * Component page.
- */
+const DOT_CLASSES: Record<StatusTone, string> = {
+  primary: 'bg-brand-600',
+  neutral: 'bg-foreground-muted',
+  success: 'bg-success-500',
+  warning: 'bg-warning-500',
+  danger: 'bg-danger-500',
+  info: 'bg-info-500',
+};
+
+/** Status pill with a coloured dot; the text label carries the meaning. */
 export function StatusBadge({ status, area, label }: StatusBadgeProps) {
   const t = useTranslate();
   const value = status ?? 'unknown';
-  return <Badge variant={toneForStatus(value)}>{label ?? t(labelKeyForStatus(area, value))}</Badge>;
+  const tone = toneForStatus(value);
+  return (
+    <Badge variant={tone} className="gap-1.5 px-3 py-0.5 text-xs" role="status">
+      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${DOT_CLASSES[tone]}`} />
+      {label ?? t(labelKeyForStatus(area, value))}
+    </Badge>
+  );
 }

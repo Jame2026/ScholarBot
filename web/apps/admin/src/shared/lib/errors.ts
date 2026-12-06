@@ -136,3 +136,12 @@ export function isActionFailure<T>(
 ): result is { ok: false; code: string; message: string } {
   return !result.ok;
 }
+
+/** True for an API 404, so a detail route can call `notFound()` instead of erroring. */
+export function isNotFoundError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const candidate = error as { status?: unknown; code?: unknown };
+  return candidate.status === 404 || candidate.code === 'not_found';
+}

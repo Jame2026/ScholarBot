@@ -1,95 +1,62 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 
-import { UrlDataTable } from '@/shared/components/url-data-table';
+import type { ChannelPost } from '@scholarbot/api-client';
+
+import { useTranslate } from '@/i18n/locale-provider';
 import { DateTimeText } from '@/shared/components/date-time-text';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { useTranslate } from '@/i18n/locale-provider';
-import { DispatchChannelPostDialog } from './dispatch-channel-post-dialog';
-import { bodyPreview, isDispatchable, type ChannelPost } from '../types';
+import { UrlDataTable } from '@/shared/components/url-data-table';
 
 export interface ChannelPostsTableProps {
   posts: ChannelPost[];
   pageIndex: number;
   pageSize: number;
   pageCount: number;
-  sorting: { id: string; desc: boolean }[];
   emptyMessage: string;
-  canDispatch: boolean;
 }
 
-/** Channel posts with dispatch actions for not-yet-sent posts. */
-export function ChannelPostsTable({
-  posts,
-  pageIndex,
-  pageSize,
-  pageCount,
-  sorting,
-  emptyMessage,
-  canDispatch,
-}: ChannelPostsTableProps) {
+/** Scheduled Telegram channel posts; the bot worker sends them. */
+export function ChannelPostsTable({ posts, pageIndex, pageSize, pageCount, emptyMessage }: ChannelPostsTableProps) {
   const t = useTranslate();
 
   const columns = useMemo<ColumnDef<ChannelPost, unknown>[]>(
     () => [
       {
-        id: 'body',
-        accessorFn: (row) => row.body,
-        header: t('channelPosts.columns.body'),
+        id: 'post',
+        header: t('ui.channel.body'),
         enableSorting: false,
         cell: ({ row }) => (
-          <Link
-            href={`/channels-posts/${encodeURIComponent(row.original.public_id)}`}
-            className="admin-break-anywhere block max-w-md text-sm text-blue-700 hover:underline"
-            title={row.original.body}
-          >
-            {bodyPreview(row.original.body)}
-          </Link>
+          <div className="flex max-w-xl flex-col gap-1">
+            <span className="font-mono text-xs text-foreground-muted">
+              #{row.original.id} · {row.original.kind}
+            </span>
+            <p className="admin-break-anywhere line-clamp-3 text-sm text-foreground">{row.original.body_km}</p>
+          </div>
         ),
       },
       {
         id: 'scheduled_at',
-        accessorFn: (row) => row.scheduled_at ?? '',
-        header: t('channelPosts.columns.scheduledAt'),
-        enableSorting: true,
-        cell: ({ row }) => (
-          <DateTimeText value={row.original.scheduled_at} fallback={t('common.none')} />
-        ),
+        header: t('ui.channel.scheduledAt'),
+        enableSorting: false,
+        cell: ({ row }) => <DateTimeText value={row.original.scheduled_at} className="text-sm" />,
       },
       {
-        id: 'dispatched_at',
-        accessorFn: (row) => row.dispatched_at ?? '',
-        header: t('channelPosts.columns.dispatchedAt'),
-        enableSorting: true,
-        cell: ({ row }) => (
-          <DateTimeText value={row.original.dispatched_at} fallback={t('common.none')} />
-        ),
+        id: 'sent_at',
+        header: t('ui.channel.sentAt'),
+        enableSorting: false,
+        cell: ({ row }) => <DateTimeText value={row.original.sent_at} fallback="—" className="text-sm" />,
       },
       {
         id: 'status',
-        accessorFn: (row) => row.status,
-        header: t('channelPosts.columns.status'),
+        header: t('common.status'),
         enableSorting: false,
-        cell: ({ row }) => <StatusBadge area="channelPosts" status={row.original.status} />,
-      },
-      {
-        id: 'actions',
-        header: t('common.actions'),
-        enableSorting: false,
-        cell: ({ row }) =>
-          canDispatch && isDispatchable(row.original) ? (
-            <DispatchChannelPostDialog postId={row.original.public_id} />
-          ) : (
-            <span className="text-xs text-slate-400">
-              {canDispatch ? t('common.none') : t('common.readOnlyRole')}
-            </span>
-          ),
+        cell: ({ row }) => <StatusBadge area="ui" status={row.original.status} />,
       },
     ],
-    [canDispatch, t],
+    [t],
   );
 
   return (
@@ -99,9 +66,9 @@ export function ChannelPostsTable({
       pageIndex={pageIndex}
       pageSize={pageSize}
       pageCount={pageCount}
-      sorting={sorting}
+      sorting={[]}
       emptyMessage={emptyMessage}
-      getRowId={(row) => row.public_id}
+      getRowId={(row) => row.id}
     />
   );
 }

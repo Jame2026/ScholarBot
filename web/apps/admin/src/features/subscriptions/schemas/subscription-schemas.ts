@@ -22,7 +22,6 @@ const csrfSchema = z.string().min(1, 'validation.required');
 
 export const activateSubscriptionSchema = z.object({
   subscriptionId: z.string().min(1, 'validation.required'),
-  planId: z.string().trim().min(1, 'validation.required').max(64, 'validation.maxLength'),
   reason: reasonSchema,
   csrfToken: csrfSchema,
 });

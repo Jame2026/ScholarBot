@@ -1,91 +1,75 @@
-import { Badge, Card, EmptyState } from '@scholarbot/ui';
-
-import { AmountText } from '@/shared/components/amount-text';
-import { getTranslator } from '@/i18n/request';
-import type { Plan } from '../types';
-import { activePrices, entitlementRows } from '../types';
+import type { AdminLocale, Translate } from '@/i18n/messages';
+import { formatAmountMinor } from '@/shared/lib/format';
+import { entitlementRows, entitlementValueKey, sortedPrices, type CatalogPlan } from '../types';
 
 export interface PlanCardProps {
-  plan: Plan;
+  plan: CatalogPlan;
+  t: Translate;
+  locale: AdminLocale;
+  /** Highlight (the mockup's featured plan). */
+  featured?: boolean;
 }
 
-/**
- * One plan with its prices and entitlements.
- *
- * Read-only by design: pricing and entitlements are backend business rules
- * (FRONTEND_ARCHITECTURE §4), so the dashboard surfaces them for verification
- * rather than editing them. Money always renders from `amount_minor` + `currency`
- * through the shared money helper — never a float, never a re-derived total.
- */
-export async function PlanCard({ plan }: PlanCardProps) {
-  const t = await getTranslator();
-  const prices = activePrices(plan);
-  const entitlements = entitlementRows(plan.entitlements);
-  const name = plan.name_km || plan.name_en || plan.code;
+/** One plan: name, prices per interval, and the entitlements it grants. Read-only. */
+export function PlanCard({ plan, t, locale, featured = false }: PlanCardProps) {
+  const prices = sortedPrices(plan);
+  const [primary, ...others] = prices;
+  const rows = entitlementRows(plan.entitlements);
+  const name = locale === 'km' ? plan.name_km || plan.name_en : plan.name_en || plan.name_km;
 
   return (
-    <Card
-      title={name}
-      description={
-        <span className="flex flex-wrap items-center gap-2">
-          <code className="text-xs text-slate-600">{plan.code}</code>
-          <Badge variant={plan.is_active ? 'success' : 'neutral'}>
-            {plan.is_active ? t('plans.active') : t('plans.inactive')}
-          </Badge>
-          <span className="text-xs text-slate-500">
-            {t('plans.days', { days: plan.days })}
-          </span>
-        </span>
-      }
+    <article
+      className={[
+        'flex flex-col gap-4 rounded-xl bg-surface-raised p-5 shadow-sm',
+        featured ? 'border-2 border-brand-600' : 'border border-border',
+      ].join(' ')}
     >
-      <div className="flex flex-col gap-4">
-        <p className="text-sm leading-relaxed text-slate-600">
-          {plan.description_km ?? plan.description_en ?? t('plans.noDescription')}
-        </p>
+      <header className="flex items-start justify-between gap-3">
+        <div className="flex flex-col">
+          <h3 className="font-display text-xl font-bold text-foreground">{name}</h3>
+          <span className="font-mono text-xs text-foreground-muted">{plan.code}</span>
+        </div>
+        {primary ? (
+          <div className="text-end">
+            <span className="font-display text-2xl font-bold text-brand-600">
+              {formatAmountMinor(primary.amount_minor, primary.currency, locale)}
+            </span>
+            <span className="block text-xs text-foreground-muted">
+              {t(`plans.interval.${primary.interval}`)}
+            </span>
+          </div>
+        ) : (
+          <span className="text-xs text-foreground-muted">{t('plans.noPrice')}</span>
+        )}
+      </header>
 
-        <section aria-label={t('plans.prices')}>
-          <h3 className="mb-1 text-xs font-medium text-slate-500">{t('plans.prices')}</h3>
-          {prices.length === 0 ? (
-            <p className="text-sm text-amber-800">{t('plans.noActivePrice')}</p>
-          ) : (
-            <ul className="flex flex-wrap gap-3">
-              {prices.map((price) => (
-                <li
-                  key={price.public_id}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-sm"
-                >
-                  <AmountText amountMinor={price.amount_minor} currency={price.currency} />
-                  <span className="ml-2 text-xs text-slate-500">{price.currency}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {others.length > 0 ? (
+        <ul className="flex flex-wrap gap-2 text-xs text-foreground-muted">
+          {others.map((price) => (
+            <li key={price.id} className="rounded-full bg-surface-muted px-2.5 py-0.5">
+              {formatAmountMinor(price.amount_minor, price.currency, locale)} / {t(`plans.interval.${price.interval}`)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
-        <section aria-label={t('plans.entitlements.title')}>
-          <h3 className="mb-1 text-xs font-medium text-slate-500">
-            {t('plans.entitlements.title')}
-          </h3>
-          {entitlements.length === 0 ? (
-            <EmptyState title={t('plans.entitlements.empty')} />
-          ) : (
-            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-              {entitlements.map((row) => (
-                <div key={row.key} className="min-w-0">
-                  <dt className="text-xs text-slate-500">
-                    {row.labelKey ? t(row.labelKey) : row.key}
-                  </dt>
-                  <dd className="text-sm text-slate-900">
-                    {row.kind === 'quota'
-                      ? String(row.value)
-                      : t(row.value === true ? 'common.yes' : 'common.no')}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </section>
-      </div>
-    </Card>
+      {rows.length === 0 ? (
+        <p className="text-sm text-foreground-muted">{t('plans.entitlements.empty')}</p>
+      ) : (
+        <ul className="flex flex-col gap-2 border-t border-border pt-4 text-sm">
+          {rows.map((row) => {
+            const valueKey = entitlementValueKey(row);
+            return (
+              <li key={row.key} className="flex items-center justify-between gap-3">
+                <span className="text-foreground-muted">{row.labelKey ? t(row.labelKey) : row.key}</span>
+                <span className="font-semibold text-foreground">
+                  {valueKey ? t(valueKey) : row.kind === 'scope' ? t(`plans.scope.${row.value}`) : String(row.value)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </article>
   );
 }

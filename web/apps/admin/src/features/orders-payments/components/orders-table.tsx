@@ -1,104 +1,106 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useCallback, useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 
-import { UrlDataTable } from '@/shared/components/url-data-table';
+import type { AdminOrder } from '@scholarbot/api-client';
+
+import { useTranslate } from '@/i18n/locale-provider';
 import { AmountText } from '@/shared/components/amount-text';
 import { DateTimeText } from '@/shared/components/date-time-text';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { useTranslate } from '@/i18n/locale-provider';
-import type { AdminOrder } from '../types';
+import { UrlDataTable } from '@/shared/components/url-data-table';
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
 
 export interface OrdersTableProps {
   orders: AdminOrder[];
   pageIndex: number;
   pageSize: number;
   pageCount: number;
-  sorting: { id: string; desc: boolean }[];
   emptyMessage: string;
+  /** Order shown in the refund panel (`?order=`). */
+  selectedId: string | null;
 }
 
-/** Orders list. Amounts come from `amount_minor` + `currency`, never a float. */
 export function OrdersTable({
   orders,
   pageIndex,
   pageSize,
   pageCount,
-  sorting,
   emptyMessage,
+  selectedId,
 }: OrdersTableProps) {
   const t = useTranslate();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const selectHref = useCallback(
+    (orderId: string) => {
+      const next = new URLSearchParams(searchParams.toString());
+      next.set('order', orderId);
+      return `${pathname}?${next.toString()}`;
+    },
+    [pathname, searchParams],
+  );
 
   const columns = useMemo<ColumnDef<AdminOrder, unknown>[]>(
     () => [
       {
-        id: 'public_id',
-        accessorFn: (row) => row.public_id,
-        header: t('orders.columns.publicId'),
+        id: 'order',
+        header: t('ui.orders.order'),
         enableSorting: false,
         cell: ({ row }) => (
-          <Link
-            href={`/orders/${encodeURIComponent(row.original.public_id)}`}
-            className="font-medium text-blue-700 hover:underline"
-          >
-            <code className="admin-break-anywhere text-xs">{row.original.public_id}</code>
-          </Link>
+          <div className="flex min-w-0 flex-col">
+            <Link
+              href={ADMIN_ROUTES.order(row.original.order_public_id)}
+              className="font-mono text-xs font-bold text-brand-600 hover:underline"
+            >
+              {row.original.order_public_id}
+            </Link>
+            <DateTimeText value={row.original.created_at} className="text-xs text-foreground-muted" />
+          </div>
         ),
       },
       {
-        id: 'user_name',
-        accessorFn: (row) => row.user_name,
-        header: t('orders.columns.user'),
+        id: 'amount',
+        header: t('ui.orders.amount'),
         enableSorting: false,
         cell: ({ row }) => (
-          <Link
-            href={`/users/${encodeURIComponent(row.original.user_id)}`}
-            className="hover:underline"
-          >
-            {row.original.user_name || row.original.user_id}
-          </Link>
-        ),
-      },
-      {
-        id: 'plan_code',
-        accessorFn: (row) => row.plan_code,
-        header: t('orders.columns.plan'),
-        enableSorting: false,
-      },
-      {
-        id: 'amount_minor',
-        accessorFn: (row) => row.amount_minor,
-        header: t('orders.columns.amount'),
-        enableSorting: true,
-        cell: ({ row }) => (
-          <AmountText amountMinor={row.original.amount_minor} currency={row.original.currency} />
+          <AmountText
+            amountMinor={row.original.amount_minor}
+            currency={row.original.currency}
+            className="font-mono font-bold"
+          />
         ),
       },
       {
         id: 'status',
-        accessorFn: (row) => row.status,
-        header: t('orders.columns.status'),
+        header: t('common.status'),
         enableSorting: false,
-        cell: ({ row }) => <StatusBadge area="orders" status={row.original.status} />,
+        cell: ({ row }) => <StatusBadge area="ui" status={row.original.status} />,
       },
       {
-        id: 'created_at',
-        accessorFn: (row) => row.created_at,
-        header: t('orders.columns.createdAt'),
-        enableSorting: true,
-        cell: ({ row }) => <DateTimeText value={row.original.created_at} />,
-      },
-      {
-        id: 'paid_at',
-        accessorFn: (row) => row.paid_at ?? '',
-        header: t('orders.columns.paidAt'),
-        enableSorting: true,
-        cell: ({ row }) => <DateTimeText value={row.original.paid_at} fallback={t('common.none')} />,
+        id: 'select',
+        header: () => <span className="sr-only">{t('common.actions')}</span>,
+        enableSorting: false,
+        cell: ({ row }) =>
+          row.original.status === 'paid' ? (
+            row.original.order_public_id === selectedId ? (
+              <span className="text-xs font-semibold text-brand-600">{t('ui.orders.selected')}</span>
+            ) : (
+              <Link
+                href={selectHref(row.original.order_public_id)}
+                scroll={false}
+                className="text-xs font-semibold text-brand-600 hover:underline"
+              >
+                {t('ui.orders.refundPanel')}
+              </Link>
+            )
+          ) : null,
       },
     ],
-    [t],
+    [t, selectedId, selectHref],
   );
 
   return (
@@ -108,9 +110,9 @@ export function OrdersTable({
       pageIndex={pageIndex}
       pageSize={pageSize}
       pageCount={pageCount}
-      sorting={sorting}
+      sorting={[]}
       emptyMessage={emptyMessage}
-      getRowId={(row) => row.public_id}
+      getRowId={(row) => row.order_public_id}
     />
   );
 }

@@ -356,24 +356,27 @@ describe('createApiClient — resource namespaces', () => {
   })
 
   it('builds admin paths and methods', async () => {
-    const responses = Array.from({ length: 6 }, () => jsonResponse({ data: {} }))
+    const responses = Array.from({ length: 7 }, () => jsonResponse({ data: {} }))
     const { fetchImpl, calls } = makeFetch(responses)
-    const api = createApiClient({ baseUrl: BASE, fetchImpl })
+    const ADMIN = 'https://api.example.com/admin/v1'
+    const api = createApiClient({ baseUrl: ADMIN, fetchImpl })
 
+    await api.admin.overview.get()
     await api.admin.users.get('usr_1')
-    await api.admin.users.update('usr_1', { status: 'blocked' })
-    await api.admin.orders.refund('ord_1', { reason: 'duplicate' })
-    await api.admin.subscriptions.activate('sub_1', { plan_id: 'pln_1', reason: 'manual' })
-    await api.admin.lessons.publish('lsn_1', { reason: 'approved' })
-    await api.admin.channelPosts.dispatch('chp_1')
+    await api.admin.users.grantRole('usr_1', 'content_editor', { reason: 'joins content team' })
+    await api.admin.orders.refund('ord_1', { amount_minor: 300, reason: 'duplicate' })
+    await api.admin.subscriptions.activate('sub_1', { reason: 'manual payment' })
+    await api.admin.lessons.review('lsn_1', { publish: true, reason: 'approved' })
+    await api.admin.llmRequests.list()
 
     expect(calls.map((call) => [call.init?.method, call.url])).toEqual([
-      ['GET', `${BASE}/admin/users/usr_1`],
-      ['PATCH', `${BASE}/admin/users/usr_1`],
-      ['POST', `${BASE}/admin/orders/ord_1/refund`],
-      ['POST', `${BASE}/admin/subscriptions/sub_1/activate`],
-      ['POST', `${BASE}/admin/lessons/lsn_1/publish`],
-      ['POST', `${BASE}/admin/channel-posts/chp_1/dispatch`],
+      ['GET', `${ADMIN}/overview`],
+      ['GET', `${ADMIN}/users/usr_1`],
+      ['PUT', `${ADMIN}/users/usr_1/roles/content_editor`],
+      ['POST', `${ADMIN}/orders/ord_1/refund`],
+      ['POST', `${ADMIN}/subscriptions/sub_1/activate`],
+      ['POST', `${ADMIN}/lessons/lsn_1/review`],
+      ['GET', `${ADMIN}/llm/requests`],
     ])
   })
 
@@ -381,12 +384,12 @@ describe('createApiClient — resource namespaces', () => {
     const { fetchImpl, calls } = makeFetch([
       jsonResponse({ data: [], meta: { page: 1, per_page: 20, total: 0, total_pages: 0 } }),
     ])
-    const api = createApiClient({ baseUrl: BASE, fetchImpl })
+    const api = createApiClient({ baseUrl: 'https://api.example.com/admin/v1', fetchImpl })
 
     await api.admin.auditLogs.list({ action: 'order.refund', subject_type: 'order' })
 
     const url = calls[0]?.url ?? ''
-    expect(url).toContain('/admin/audit-logs')
+    expect(url).toContain('https://api.example.com/admin/v1/audit-logs?')
     expect(url).toContain('action=order.refund')
     expect(url).toContain('subject_type=order')
   })
@@ -411,15 +414,17 @@ describe('createApiClient — resource namespaces', () => {
     expect(calls[0]?.url).toBe(`${BASE}/subscriptions/cancel`)
   })
 
-  it('forwards the reason on publish and dispatch', async () => {
+  it('sends the audit reason as the body of review and role revoke', async () => {
     const { fetchImpl, calls } = makeFetch([jsonResponse({ data: {} }), jsonResponse({ data: {} })])
     const api = createApiClient({ baseUrl: BASE, fetchImpl })
 
-    await api.admin.lessons.publish('lsn_1', { reason: 'approved by reviewer' })
-    await api.admin.channelPosts.dispatch('chp_1', { reason: 'scheduled window' })
+    await api.admin.lessons.review('lsn_1', { publish: false, reason: 'formula typo' })
+    await api.admin.users.revokeRole('usr_1', 'support', { reason: 'left the team' })
 
-    expect(calls[0]?.init?.body).toBe(JSON.stringify({ reason: 'approved by reviewer' }))
-    expect(calls[1]?.init?.body).toBe(JSON.stringify({ reason: 'scheduled window' }))
+    expect(calls[0]?.init?.body).toBe(JSON.stringify({ publish: false, reason: 'formula typo' }))
+    expect(calls[1]?.init?.method).toBe('DELETE')
+    expect(calls[1]?.url).toBe(`${BASE}/users/usr_1/roles/support`)
+    expect(calls[1]?.init?.body).toBe(JSON.stringify({ reason: 'left the team' }))
   })
 
   it('sends feedback with an explicit rating', async () => {

@@ -1,35 +1,32 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 
-import { UrlDataTable } from '@/shared/components/url-data-table';
+import type { AdminSubscription } from '@scholarbot/api-client';
+
+import { useTranslate } from '@/i18n/locale-provider';
 import { DateTimeText } from '@/shared/components/date-time-text';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { useTranslate } from '@/i18n/locale-provider';
+import { UrlDataTable } from '@/shared/components/url-data-table';
+import { isCancelable, isManualActivatable } from '../types';
 import { ActivateSubscriptionDialog } from './activate-subscription-dialog';
 import { CancelSubscriptionDialog } from './cancel-subscription-dialog';
-import { isCancelable, isManualActivatable, type AdminSubscription } from '../types';
 
 export interface SubscriptionsTableProps {
   subscriptions: AdminSubscription[];
   pageIndex: number;
   pageSize: number;
   pageCount: number;
-  sorting: { id: string; desc: boolean }[];
   emptyMessage: string;
-  /** Support can read but not mutate billing; the actions column is hidden. */
   canManage: boolean;
 }
 
-/** Subscriptions list with manual activate/cancel actions. */
 export function SubscriptionsTable({
   subscriptions,
   pageIndex,
   pageSize,
   pageCount,
-  sorting,
   emptyMessage,
   canManage,
 }: SubscriptionsTableProps) {
@@ -38,76 +35,66 @@ export function SubscriptionsTable({
   const columns = useMemo<ColumnDef<AdminSubscription, unknown>[]>(
     () => [
       {
-        id: 'user_name',
-        accessorFn: (row) => row.user_name,
-        header: t('subscriptions.columns.user'),
+        id: 'subscription',
+        header: t('ui.subscriptions.subscription'),
         enableSorting: false,
         cell: ({ row }) => (
-          <Link
-            href={`/users/${encodeURIComponent(row.original.user_id)}`}
-            className="font-medium text-blue-700 hover:underline"
-          >
-            {row.original.user_name || row.original.user_id}
-          </Link>
+          <div className="flex flex-col">
+            <code className="font-mono text-xs font-bold text-brand-600">{row.original.public_id}</code>
+            <span className="text-xs text-foreground-muted">
+              {t('ui.subscriptions.plan')} #{row.original.plan_id}
+            </span>
+          </div>
         ),
       },
       {
-        id: 'plan_code',
-        accessorFn: (row) => row.plan_code,
-        header: t('subscriptions.columns.plan'),
-        enableSorting: false,
-      },
-      {
         id: 'status',
-        accessorFn: (row) => row.status,
-        header: t('subscriptions.columns.status'),
+        header: t('common.status'),
         enableSorting: false,
-        cell: ({ row }) => <StatusBadge area="subscriptions" status={row.original.status} />,
+        cell: ({ row }) => (
+          <div className="flex flex-col items-start gap-1">
+            <StatusBadge area="ui" status={row.original.status} />
+            {row.original.cancel_at_period_end ? (
+              <span className="text-xs text-warning-600">{t('ui.subscriptions.cancelsAtEnd')}</span>
+            ) : null}
+          </div>
+        ),
       },
       {
-        id: 'started_at',
-        accessorFn: (row) => row.started_at,
-        header: t('subscriptions.columns.startedAt'),
-        enableSorting: true,
-        cell: ({ row }) => <DateTimeText value={row.original.started_at} dateOnly />,
-      },
-      {
-        id: 'current_period_end',
-        accessorFn: (row) => row.current_period_end,
-        header: t('subscriptions.columns.periodEnd'),
-        enableSorting: true,
-        cell: ({ row }) => <DateTimeText value={row.original.current_period_end} />,
-      },
-      {
-        id: 'cancel_at_period_end',
-        accessorFn: (row) => String(row.cancel_at_period_end),
-        header: t('subscriptions.columns.cancelAtPeriodEnd'),
+        id: 'period',
+        header: t('ui.subscriptions.period'),
         enableSorting: false,
-        cell: ({ row }) => (row.original.cancel_at_period_end ? t('common.confirm') : t('common.none')),
+        cell: ({ row }) => (
+          <span className="flex flex-col text-xs">
+            <DateTimeText value={row.original.current_period_start} dateOnly />
+            <DateTimeText value={row.original.current_period_end} dateOnly className="text-foreground-muted" />
+          </span>
+        ),
+      },
+      {
+        id: 'grace',
+        header: t('ui.subscriptions.graceUntil'),
+        enableSorting: false,
+        cell: ({ row }) => <DateTimeText value={row.original.grace_until} fallback="—" className="text-xs" />,
       },
       {
         id: 'actions',
-        header: t('common.actions'),
+        header: () => <span className="sr-only">{t('common.actions')}</span>,
         enableSorting: false,
         cell: ({ row }) =>
           canManage ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-2">
               {isManualActivatable(row.original) ? (
-                <ActivateSubscriptionDialog
-                  subscriptionId={row.original.public_id}
-                  planCode={row.original.plan_code}
-                />
+                <ActivateSubscriptionDialog subscriptionId={row.original.public_id} />
               ) : null}
               {isCancelable(row.original) ? (
                 <CancelSubscriptionDialog subscriptionId={row.original.public_id} />
               ) : null}
             </div>
-          ) : (
-            <span className="text-xs text-slate-400">{t('common.readOnlyRole')}</span>
-          ),
+          ) : null,
       },
     ],
-    [canManage, t],
+    [t, canManage],
   );
 
   return (
@@ -117,7 +104,7 @@ export function SubscriptionsTable({
       pageIndex={pageIndex}
       pageSize={pageSize}
       pageCount={pageCount}
-      sorting={sorting}
+      sorting={[]}
       emptyMessage={emptyMessage}
       getRowId={(row) => row.public_id}
     />

@@ -157,3 +157,29 @@ func ToAdminOrderResource(order *payments.Order, orderPayments []payments.Paymen
 	}
 	return resource
 }
+
+// AdminOrderSummaryResource is one row of the staff order list.
+type AdminOrderSummaryResource struct {
+	OrderPublicID string `json:"order_public_id"`
+	Status        string `json:"status"`
+	Currency      string `json:"currency"`
+	AmountMinor   int64  `json:"amount_minor"`
+	ExpiresAt     string `json:"expires_at"`
+	CreatedAt     string `json:"created_at"`
+}
+
+// ToAdminOrderSummaryResources shapes a page of orders for staff.
+func ToAdminOrderSummaryResources(orders []payments.Order) []AdminOrderSummaryResource {
+	out := make([]AdminOrderSummaryResource, 0, len(orders))
+	for i := range orders {
+		out = append(out, AdminOrderSummaryResource{
+			OrderPublicID: orders[i].PublicID,
+			Status:        orders[i].Status,
+			Currency:      orders[i].Currency,
+			AmountMinor:   orders[i].AmountMinor,
+			ExpiresAt:     formatTime(orders[i].ExpiresAt),
+			CreatedAt:     formatTime(orders[i].CreatedAt),
+		})
+	}
+	return out
+}

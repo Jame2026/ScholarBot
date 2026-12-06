@@ -40,7 +40,6 @@ export async function activateSubscriptionAction(
 
     const { client } = await requireServerApiClient([ADMIN_CACHE_TAGS.subscriptions]);
     const subscription = await client.admin.subscriptions.activate(parsed.data.subscriptionId, {
-      plan_id: parsed.data.planId,
       reason: parsed.data.reason,
     });
 

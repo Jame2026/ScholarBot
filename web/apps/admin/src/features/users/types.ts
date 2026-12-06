@@ -1,29 +1,26 @@
 import type { AdminUser } from '@scholarbot/api-client';
 
-/**
- * Feature-local types and helpers for user administration.
- *
- * UI-only shapes (row view models) live here so table components never grow
- * business logic, and so the same derivation is reused by the detail page.
- */
+import { USER_ROLES } from '@/shared/lib/filters';
 
 export type { AdminUser };
 
-/** `first_name` + optional `last_name`, falling back to the public id. */
-export function displayUserName(user: Pick<AdminUser, 'first_name' | 'last_name' | 'public_id'>): string {
-  const full = [user.first_name, user.last_name].filter((part): part is string => Boolean(part));
-  return full.length > 0 ? full.join(' ') : user.public_id;
+export function displayUserName(user: Pick<AdminUser, 'display_name' | 'public_id'>): string {
+  return user.display_name.trim() || user.public_id;
 }
 
-/** The filter select options for the users list (values are API literals). */
-export const USER_ROLE_OPTIONS = [
-  { value: 'student', labelKey: 'roles.student' },
-  { value: 'staff', labelKey: 'roles.staff' },
-  { value: 'admin', labelKey: 'roles.admin' },
-] as const;
+/** Highest role first, so chips read owner → admin → … → student. */
+export function sortRoles(roles: readonly string[]): string[] {
+  const rank = (role: string) => {
+    const index = USER_ROLES.indexOf(role as (typeof USER_ROLES)[number]);
+    return index === -1 ? -1 : index;
+  };
+  return roles.slice().sort((a, b) => rank(b) - rank(a));
+}
+
+export const USER_ROLE_OPTIONS = USER_ROLES.map((role) => ({ value: role, role }));
 
 export const USER_STATUS_OPTIONS = [
-  { value: 'active', labelKey: 'users.status.active' },
-  { value: 'blocked', labelKey: 'users.status.blocked' },
-  { value: 'deleted', labelKey: 'users.status.deleted' },
+  { value: 'active', labelKey: 'ui.status.active' },
+  { value: 'blocked', labelKey: 'ui.status.blocked' },
+  { value: 'deleted', labelKey: 'ui.status.deleted' },
 ] as const;

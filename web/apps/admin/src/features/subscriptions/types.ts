@@ -1,22 +1,18 @@
 import type { AdminSubscription } from '@scholarbot/api-client';
 
-/** Feature-local types for subscription administration. */
+import { SUBSCRIPTION_STATUSES } from '@/shared/lib/filters';
+
 export type { AdminSubscription };
 
-/** Status literals exactly as the API returns them. */
-export const SUBSCRIPTION_STATUS_OPTIONS = [
-  { value: 'active', labelKey: 'subscriptions.status.active' },
-  { value: 'grace', labelKey: 'subscriptions.status.grace' },
-  { value: 'expired', labelKey: 'subscriptions.status.expired' },
-  { value: 'cancelled', labelKey: 'subscriptions.status.cancelled' },
-] as const;
+export const SUBSCRIPTION_STATUS_OPTIONS = SUBSCRIPTION_STATUSES.map((value) => ({
+  value,
+  labelKey: `ui.status.${value === 'past_due' ? 'pastDue' : value}`,
+}));
 
-/** A subscription is cancelable while it is still granting access. */
 export function isCancelable(subscription: Pick<AdminSubscription, 'status'>): boolean {
-  return subscription.status === 'active' || subscription.status === 'grace';
+  return subscription.status === 'active' || subscription.status === 'past_due';
 }
 
-/** An already-active subscription cannot be activated again. */
 export function isManualActivatable(subscription: Pick<AdminSubscription, 'status'>): boolean {
   return subscription.status !== 'active';
 }
