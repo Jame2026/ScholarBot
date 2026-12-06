@@ -42,6 +42,8 @@ type App struct {
 	Timezone     string
 	PublicWebURL string
 	HTTP         HTTP
+	// OpenAPISpec is the spec file served at /docs in local.
+	OpenAPISpec string
 }
 
 // HTTP holds the server timeouts and CORS allowlist.
@@ -55,6 +57,9 @@ type HTTP struct {
 
 // IsProduction reports whether the process runs against production data.
 func (a App) IsProduction() bool { return a.Env == EnvProduction }
+
+// IsLocal reports whether the process runs on a developer machine.
+func (a App) IsLocal() bool { return a.Env == EnvLocal }
 
 // DB holds PostgreSQL connection settings.
 type DB struct {
@@ -197,6 +202,7 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 				IdleTimeout:  r.duration("APP_HTTP_IDLE_TIMEOUT", 60*time.Second, &errs),
 				CORSOrigins:  r.csv("APP_CORS_ORIGINS"),
 			},
+			OpenAPISpec: r.str("APP_OPENAPI_SPEC", "../docs/openapi/openapi.yaml"),
 		},
 		DB: DB{
 			Host:            r.str("DB_HOST", "localhost"),

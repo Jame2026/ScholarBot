@@ -24,7 +24,13 @@ func (c *Container) RouteDeps() routes.Deps {
 	webhookController := controllers.NewWebhookController(c.Payments, c.Telegram, c.Log)
 	cookieName := "scholarbot_csrf"
 
+	var docs *controllers.DocsController
+	if c.Config.App.IsLocal() {
+		docs = controllers.NewDocsController(c.Config.App.OpenAPISpec, c.Log)
+	}
+
 	return routes.Deps{
+		Docs:    docs,
 		Log:     c.Log,
 		Health:  webhookController,
 		Webhook: webhookController,

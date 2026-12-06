@@ -30,6 +30,8 @@ type Deps struct {
 	Tutor   *controllers.TutorController
 	Admin   *controllers.AdminController
 	Webhook *controllers.WebhookController
+	// Docs is nil outside local, which leaves /docs unmounted.
+	Docs *controllers.DocsController
 
 	// Authentication and throttling collaborators.
 	Gate    *middleware.Gate
@@ -66,8 +68,17 @@ func NewAPIEngine(deps Deps) *gin.Engine {
 	registerClientAPI(router, deps)
 	registerAdminAPI(router, deps)
 	registerWebhooks(router, deps)
+	registerDocs(router, deps.Docs)
 
 	return router
+}
+
+func registerDocs(router *gin.Engine, docs *controllers.DocsController) {
+	if docs == nil {
+		return
+	}
+	router.GET("/docs", docs.Page)
+	router.GET("/docs/openapi.yaml", docs.Spec)
 }
 
 // NewBotEngine assembles the bot process. It serves only health and the Telegram
