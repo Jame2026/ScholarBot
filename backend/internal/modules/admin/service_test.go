@@ -50,7 +50,8 @@ func (f *fakeCatalog) SetPublished(context.Context, int64, bool, string) error {
 
 type fakeUsers struct {
 	UserAdmin
-	calls int
+	calls  int
+	change identity.RoleChange
 }
 
 func (f *fakeUsers) GetByPublicID(_ context.Context, publicID string) (*identity.User, error) {
@@ -59,20 +60,20 @@ func (f *fakeUsers) GetByPublicID(_ context.Context, publicID string) (*identity
 
 func (f *fakeUsers) SetStatus(context.Context, int64, string) error { f.calls++; return nil }
 
-func (f *fakeUsers) GrantRole(_ context.Context, by identity.Actor, _ int64, _ string) error {
+func (f *fakeUsers) GrantRole(_ context.Context, by identity.Actor, _ int64, _ string) (identity.RoleChange, error) {
 	if err := by.Permissions.Require(authz.RoleAssign); err != nil {
-		return err
+		return identity.RoleChange{}, err
 	}
 	f.calls++
-	return nil
+	return f.change, nil
 }
 
-func (f *fakeUsers) RevokeRole(_ context.Context, by identity.Actor, _ int64, _ string) error {
+func (f *fakeUsers) RevokeRole(_ context.Context, by identity.Actor, _ int64, _ string) (identity.RoleChange, error) {
 	if err := by.Permissions.Require(authz.RoleAssign); err != nil {
-		return err
+		return identity.RoleChange{}, err
 	}
 	f.calls++
-	return nil
+	return f.change, nil
 }
 
 type fixture struct {
@@ -90,7 +91,7 @@ func newFixture() fixture {
 		payments: &fakePayments{},
 		billing:  &fakeBilling{},
 		catalog:  &fakeCatalog{},
-		users:    &fakeUsers{},
+		users:    &fakeUsers{change: identity.RoleChange{Before: []string{"student"}, After: []string{"student", "support"}}},
 	}
 	f.svc = NewService(f.repo, Collaborators{
 		Users: f.users, Billing: f.billing, Payments: f.payments, Catalog: f.catalog,
@@ -216,5 +217,31 @@ func TestSensitiveActionsRequireReason(t *testing.T) {
 	}
 	if f.calls() != 0 {
 		t.Fatal("role granted without a reason")
+	}
+}
+
+func TestRoleChangeAuditRecordsBeforeAndAfter(t *testing.T) {
+	f := newFixture()
+
+	if err := f.svc.GrantUserRole(context.Background(), staff(authz.RoleAdmin), "user", authz.RoleSupport, reason); err != nil {
+		t.Fatal(err)
+	}
+
+	want := `{"after":["student","support"],"before":["student"],"reason":"customer requested","role":"support"}`
+	if len(f.repo.logs) != 1 || f.repo.logs[0].Metadata != want {
+		t.Fatalf("metadata = %+v, want %s", f.repo.logs, want)
+	}
+}
+
+func TestRoleChangeThatChangesNothingIsNotAudited(t *testing.T) {
+	f := newFixture()
+	f.users.change = identity.RoleChange{Before: []string{"student"}, After: []string{"student"}}
+
+	if err := f.svc.RevokeUserRole(context.Background(), staff(authz.RoleAdmin), "user", authz.RoleSupport, reason); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(f.repo.logs) != 0 {
+		t.Fatalf("audit rows = %+v, want none", f.repo.logs)
 	}
 }

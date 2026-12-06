@@ -81,7 +81,8 @@ type Overview struct {
 type OverviewUsers struct {
 	Total    int64 `json:"total"`
 	Students int64 `json:"students"`
-	Admins   int64 `json:"admins"`
+	// Admins counts every staff member (any role besides student).
+	Admins int64 `json:"admins"`
 }
 
 // OverviewPayments holds the payment counters.
@@ -197,11 +198,11 @@ type NotificationsStats interface {
 // not on the identity implementation.
 type UserAdmin interface {
 	GetByPublicID(ctx context.Context, publicID string) (*identity.User, error)
-	GrantRole(ctx context.Context, by identity.Actor, userID int64, role string) error
-	RevokeRole(ctx context.Context, by identity.Actor, userID int64, role string) error
+	GrantRole(ctx context.Context, by identity.Actor, userID int64, role string) (identity.RoleChange, error)
+	RevokeRole(ctx context.Context, by identity.Actor, userID int64, role string) (identity.RoleChange, error)
 	SetStatus(ctx context.Context, userID int64, status string) error
 	Count(ctx context.Context) (int64, error)
-	CountByRole(ctx context.Context, role string) (int64, error)
+	CountStaff(ctx context.Context) (int64, error)
 }
 
 // NewService wires the admin service.
@@ -330,24 +331,18 @@ func (s *service) SetLessonStatus(ctx context.Context, actor Actor, lessonID int
 // GrantUserRole gives a user a role. Identity decides whether the actor may
 // grant that particular role (admin and owner need role:assign:admin).
 func (s *service) GrantUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason) error {
-	if err := authorize(actor, authz.RoleAssign, reason); err != nil {
-		return err
-	}
-	user, err := s.deps.Users.GetByPublicID(ctx, userPublicID)
-	if err != nil {
-		return err
-	}
-	if err := s.deps.Users.GrantRole(ctx, actor.identity(), user.ID, role); err != nil {
-		return err
-	}
-	return s.Log(ctx, actor, ActionUserRoleGranted, "user", userPublicID, map[string]any{
-		"role":   role,
-		"reason": string(reason),
-	})
+	return s.changeUserRole(ctx, actor, userPublicID, role, reason, ActionUserRoleGranted, s.deps.Users.GrantRole)
 }
 
 // RevokeUserRole removes a role from a user.
 func (s *service) RevokeUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason) error {
+	return s.changeUserRole(ctx, actor, userPublicID, role, reason, ActionUserRoleRevoked, s.deps.Users.RevokeRole)
+}
+
+type roleChanger func(context.Context, identity.Actor, int64, string) (identity.RoleChange, error)
+
+// changeUserRole audits only real changes, with the roles before and after.
+func (s *service) changeUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason, action string, change roleChanger) error {
 	if err := authorize(actor, authz.RoleAssign, reason); err != nil {
 		return err
 	}
@@ -355,12 +350,15 @@ func (s *service) RevokeUserRole(ctx context.Context, actor Actor, userPublicID,
 	if err != nil {
 		return err
 	}
-	if err := s.deps.Users.RevokeRole(ctx, actor.identity(), user.ID, role); err != nil {
+	result, err := change(ctx, actor.identity(), user.ID, role)
+	if err != nil || !result.Changed() {
 		return err
 	}
-	return s.Log(ctx, actor, ActionUserRoleRevoked, "user", userPublicID, map[string]any{
+	return s.Log(ctx, actor, action, "user", userPublicID, map[string]any{
 		"role":   role,
 		"reason": string(reason),
+		"before": result.Before,
+		"after":  result.After,
 	})
 }
 
@@ -398,15 +396,11 @@ func (s *service) Overview(ctx context.Context) (Overview, error) {
 	if err != nil {
 		return overview, err
 	}
-	students, err := s.deps.Users.CountByRole(ctx, authz.RoleStudent)
+	staff, err := s.deps.Users.CountStaff(ctx)
 	if err != nil {
 		return overview, err
 	}
-	admins, err := s.deps.Users.CountByRole(ctx, authz.RoleAdmin)
-	if err != nil {
-		return overview, err
-	}
-	overview.Users = OverviewUsers{Total: total, Students: students, Admins: admins}
+	overview.Users = OverviewUsers{Total: total, Students: total - staff, Admins: staff}
 
 	subscriptions, err := s.deps.Billing.StatsByStatus(ctx)
 	if err != nil {

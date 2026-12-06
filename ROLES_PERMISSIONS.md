@@ -265,7 +265,9 @@ staff_security      user_id, mfa_enabled, mfa_secret_ref, last_login_at
   suspend/unsuspend and role changes, and writes an audit row for each.
 - Role grant/revoke endpoints: `PUT|DELETE /admin/v1/users/{userId}/roles/{role}` with a reason.
   `admin` and `owner` need `role:assign:admin`; `student` cannot be revoked; the last owner
-  cannot be removed.
+  cannot be removed. The last-owner check locks the holders, so two owners cannot
+  remove each other at once. Audit rows record the roles before and after; a grant or revoke that
+  changes nothing writes no row.
 - `/api/v1/me` returns `roles` and `permissions`; `role` stays as the highest role held for
   clients that predate multiple roles.
 
@@ -277,6 +279,18 @@ staff_security      user_id, mfa_enabled, mfa_secret_ref, last_login_at
   are permission checks rather than role-name checks.
 - Support does not hold `subscription:grant` or `refund:create` until the caps in §7 are decided.
 
+**Deploy notes**
+- Migration `000010_rbac` creates no owner: existing admins stay `admin`. Until someone is made
+  `owner` (`BootstrapAdmin`, or an `INSERT INTO user_roles` by the deployer), nobody can grant or
+  revoke `admin`.
+- Its down migration is lossy: `owner` becomes `admin`, `content_editor` becomes `student`.
+
+**Open decision**
+- §6 "Students are never given staff roles on the same account unless an owner assigns it
+  explicitly" conflicts with every user holding `student` as the base role: today an admin can
+  grant `support` or `content_editor` to any account. Either staff accounts drop `student`, or
+  staff grants need `role:assign:admin`.
+
 **Not built yet**
 - System principals (`system:bot`, `system:worker`, `system:webhook`) as identities; the bot,
   worker and webhooks still call services directly.
@@ -284,6 +298,10 @@ staff_security      user_id, mfa_enabled, mfa_secret_ref, last_login_at
 - Support caps, refund approval threshold (`refund:approve`), per-role rate limits and alerts.
 - Role list endpoint (`role:read`), time-bound grants through the API (`expires_at` exists in the
   table only).
-- Audit rows are written after the action, not in the same transaction.
+- Audit rows are written after the action, not in the same transaction (also true of the
+  older refund and subscription actions).
+- The bootstrap owner grant logs a warning but writes no audit row.
+- Repository integration tests for `role_repository.go` (CONVENTIONS §14 asks for testcontainers;
+  the repo has no testcontainers setup yet). The SQL was checked by hand against PostgreSQL 16.
 - `scholarscan` rules `SCH-AUTH-001`…`007` (specified in `CODE_SCAN.md`).
 - Admin dashboard still gates UI on `session.role`; it should use `permissions` from `/api/v1/me`.

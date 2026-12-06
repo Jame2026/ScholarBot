@@ -28,7 +28,8 @@ type UserRepository interface {
 	FindByID(ctx context.Context, id int64) (*User, error)
 	FindByPublicID(ctx context.Context, publicID string) (*User, error)
 	FindByTelegramUserID(ctx context.Context, telegramUserID int64) (*User, error)
-	Create(ctx context.Context, user *User) error
+	// Create inserts the user and grants roles in one transaction.
+	Create(ctx context.Context, user *User, roles ...string) error
 	Update(ctx context.Context, user *User) error
 	TouchLastSeen(ctx context.Context, id int64, at time.Time) error
 	List(ctx context.Context, filter UserFilter) ([]User, int64, error)
@@ -100,11 +101,18 @@ func (r *userRepository) FindByTelegramUserID(ctx context.Context, telegramUserI
 	return &user, nil
 }
 
-func (r *userRepository) Create(ctx context.Context, user *User) error {
-	if err := r.db.WithContext(ctx).Create(user).Error; err != nil {
-		return fmt.Errorf("identity: create user: %w", err)
-	}
-	return nil
+func (r *userRepository) Create(ctx context.Context, user *User, roles ...string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(user).Error; err != nil {
+			return fmt.Errorf("identity: create user: %w", err)
+		}
+		for _, role := range roles {
+			if _, err := grantRole(tx, user.ID, role, nil); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (r *userRepository) Update(ctx context.Context, user *User) error {

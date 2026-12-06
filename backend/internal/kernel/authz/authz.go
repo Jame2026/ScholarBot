@@ -11,8 +11,8 @@ import (
 // Permission is a `resource:action[:scope]` code.
 type Permission string
 
-// Role codes. These are the system roles; their bundles are defined here and
-// synced to role_permissions.
+// Role codes. These are the system roles; their bundles below are the only
+// source of their permissions (the database stores membership only).
 const (
 	RoleStudent       = "student"
 	RoleSupport       = "support"
@@ -251,6 +251,13 @@ func IsSystemRole(code string) bool {
 func IsPrivilegedRole(code string) bool {
 	return code == RoleAdmin || code == RoleOwner
 }
+
+// IsBaseRole reports whether code is the role every user holds and keeps.
+func IsBaseRole(code string) bool { return code == RoleStudent }
+
+// MustKeepOne reports whether the last holder of code may not lose it, so the
+// platform is never left without an owner.
+func MustKeepOne(code string) bool { return code == RoleOwner }
 
 // PermissionsFor is the union of the default bundles of roles. Unknown roles
 // grant nothing.

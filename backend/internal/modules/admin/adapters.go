@@ -125,12 +125,12 @@ func (a IdentityAdapter) GetByPublicID(ctx context.Context, publicID string) (*i
 }
 
 // GrantRole gives a user a role; identity enforces who may grant it.
-func (a IdentityAdapter) GrantRole(ctx context.Context, by identity.Actor, userID int64, role string) error {
+func (a IdentityAdapter) GrantRole(ctx context.Context, by identity.Actor, userID int64, role string) (identity.RoleChange, error) {
 	return a.Service.GrantRole(ctx, by, userID, role)
 }
 
 // RevokeRole removes a role; identity enforces who may revoke it.
-func (a IdentityAdapter) RevokeRole(ctx context.Context, by identity.Actor, userID int64, role string) error {
+func (a IdentityAdapter) RevokeRole(ctx context.Context, by identity.Actor, userID int64, role string) (identity.RoleChange, error) {
 	return a.Service.RevokeRole(ctx, by, userID, role)
 }
 
@@ -142,7 +142,7 @@ func (a IdentityAdapter) SetStatus(ctx context.Context, userID int64, status str
 // Count returns the total user count.
 func (a IdentityAdapter) Count(ctx context.Context) (int64, error) { return a.Service.Count(ctx) }
 
-// CountByRole returns the user count for a role.
-func (a IdentityAdapter) CountByRole(ctx context.Context, role string) (int64, error) {
-	return a.Service.CountByRole(ctx, role)
+// CountStaff returns the number of staff members.
+func (a IdentityAdapter) CountStaff(ctx context.Context) (int64, error) {
+	return a.Service.CountStaff(ctx)
 }

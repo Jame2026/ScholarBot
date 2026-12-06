@@ -80,12 +80,13 @@ type Service interface {
 	SetStatus(ctx context.Context, userID int64, status string) error
 	// GrantRole and RevokeRole enforce who may assign which role; the admin
 	// module adds the reason and audit row.
-	GrantRole(ctx context.Context, by Actor, userID int64, role string) error
-	RevokeRole(ctx context.Context, by Actor, userID int64, role string) error
+	GrantRole(ctx context.Context, by Actor, userID int64, role string) (RoleChange, error)
+	RevokeRole(ctx context.Context, by Actor, userID int64, role string) (RoleChange, error)
 	RolesOf(ctx context.Context, userID int64) ([]string, error)
 	RolesOfUsers(ctx context.Context, userIDs []int64) (map[int64][]string, error)
 	Count(ctx context.Context) (int64, error)
 	CountByRole(ctx context.Context, role string) (int64, error)
+	CountStaff(ctx context.Context) (int64, error)
 	// ListUsers is the staff user list, filtered and paginated.
 	ListUsers(ctx context.Context, filter UserFilter) ([]User, int64, error)
 	// GetTelegramAccount returns the student's Telegram link, which the worker needs
@@ -173,10 +174,7 @@ func (s *service) EnsureTelegramUser(ctx context.Context, identity TelegramIdent
 		Locale:      identity.Locale(),
 		Status:      StatusActive,
 	}
-	if err := s.users.Create(ctx, user); err != nil {
-		return nil, nil, err
-	}
-	if err := s.roles.Grant(ctx, user.ID, authz.RoleStudent, nil); err != nil {
+	if err := s.users.Create(ctx, user, authz.RoleStudent); err != nil {
 		return nil, nil, err
 	}
 
