@@ -11,70 +11,99 @@
 > Phases: **P1** Content foundation · **P2** Telegram bot · **P3** AI tutor ·
 > **P4** Subscription and payments · **P5** Web apps · **P6** Growth
 
+## 0. Access Rule (applies to everything in this file)
+
+**No feature, endpoint, bot command, or job exists without a declared access rule.**
+Permissions and roles are defined in `ROLES_PERMISSIONS.md` and in code in
+`backend/internal/kernel/authz`. Every feature below has an **Access** column using these types:
+
+| Type | Meaning |
+|---|---|
+| **Public** | No login needed (still rate limited) |
+| **Own** | Signed-in user, own records only (`...:own` permission) |
+| **Own + entitlement** | Own permission **and** the plan must allow it (quota, scope) |
+| **Staff** | Requires the listed staff permission(s); **R** = reason + audit entry |
+| **System** | Run by a system principal (`system:bot`, `system:worker`, `system:webhook`) |
+
+Checklist for every new feature: (1) name the permission or entitlement, (2) enforce it in the
+**service** (policy check), (3) add allow/deny tests per role, (4) write an audit entry if it
+is sensitive. If a permission does not exist yet, add it to `ROLES_PERMISSIONS.md` and
+`authz` first.
+
 ## 1. Features by Surface
 
 ### 1.1 Telegram bot (primary student entry)
 
-| Done | Feature | Phase | Owner module | Note |
-|---|---|---|---|---|
-| [~] | Onboarding: choose grade and language (Khmer default) | P2 | telegram, identity | Grade selection works; no language choice in the bot |
-| [~] | Browse lessons by grade → subject → chapter → lesson | P2 | telegram, catalog | Lists lessons and links to the Mini App; no chapter → lesson drill-down in chat |
-| [x] | Ask the AI tutor a question in Khmer | P3 | telegram, ai | Answer generated in the worker (`ai.tutor_answer` job) |
-| [~] | Show remaining daily question quota and upgrade path | P3 | telegram, ai, billing | Only shown when the limit is hit; no "N left today" |
-| [~] | Subscribe: pick a plan, receive payment link or QR | P4 | telegram, billing, payments | Bot sends a link to the web checkout; no QR in chat |
-| [x] | Payment confirmation message and subscription status | P4 | telegram, notifications | `subscription.activated` / `renewed` / `payment.failed` templates |
-| [~] | Account: view plan, renewal date, cancel, change grade | P4 | telegram, billing, identity | Shows name and id only |
-| [x] | Help and commands (`/start`, `/lessons`, `/ask`, `/subscribe`, `/account`, `/help`) | P2 | telegram | |
-| [ ] | Feedback on answers (thumbs up/down) | P3 | telegram, ai | API and web support it; the bot has no buttons |
+| Done | Feature | Phase | Owner module | Access | Note |
+|---|---|---|---|---|---|
+| [~] | Onboarding: choose grade and language (Khmer default) | P2 | telegram, identity | Own: `profile:update:own` | Grade selection works; no language choice in the bot |
+| [~] | Browse lessons by grade → subject → chapter → lesson | P2 | telegram, catalog | Own + entitlement: `lesson:read` + grade/subject scope | Lists lessons and links to the Mini App; no chapter → lesson drill-down in chat |
+| [x] | Ask the AI tutor a question in Khmer | P3 | telegram, ai | Own + entitlement: `tutor:ask` + `ai_questions_per_day` | Answer generated in the worker (`ai.tutor_answer` job) |
+| [~] | Show remaining daily question quota and upgrade path | P3 | telegram, ai, billing | Own: `subscription:read:own` | Only shown when the limit is hit; no "N left today" |
+| [~] | Subscribe: pick a plan, receive payment link or QR | P4 | telegram, billing, payments | Own: `order:create:own` (plans list is Public) | Bot sends a link to the web checkout; no QR in chat |
+| [x] | Payment confirmation message and subscription status | P4 | telegram, notifications | System: `system:worker` (sends to the owner of the order) | `subscription.activated` / `renewed` / `payment.failed` templates |
+| [~] | Account: view plan, renewal date, cancel, change grade | P4 | telegram, billing, identity | Own: `subscription:read:own`, `subscription:cancel:own`, `profile:update:own` | Shows name and id only |
+| [x] | Help and commands (`/start`, `/lessons`, `/ask`, `/subscribe`, `/account`, `/help`) | P2 | telegram | Public | |
+| [ ] | Feedback on answers (thumbs up/down) | P3 | telegram, ai | Own: `feedback:create` | API and web support it; the bot has no buttons |
 
 ### 1.2 Telegram channel(s)
 
-| Done | Feature | Phase | Owner module | Note |
-|---|---|---|---|---|
-| [~] | Broadcast channel: scheduled posts (tips, daily questions) | P2 | telegram | Scheduler dispatches due posts every minute; **no API to create a post** |
-| [x] | Subscribers-only channel/group with single-use invite links | P4 | telegram, billing | |
-| [x] | Automatic removal when a subscription lapses | P4 | telegram, billing | `channel-sync` scheduler task, every 30 min |
+| Done | Feature | Phase | Owner module | Access | Note |
+|---|---|---|---|---|---|
+| [~] | Broadcast channel: scheduled posts (tips, daily questions) | P2 | telegram | Staff: `post:create`, `post:schedule`; delivery by System: `system:worker` | Scheduler dispatches due posts every minute; **no API to create a post** |
+| [x] | Subscribers-only channel/group with single-use invite links | P4 | telegram, billing | Own + entitlement: `channel_access`; invites by System: `system:bot`; setup is Staff: `channel:manage` | |
+| [x] | Automatic removal when a subscription lapses | P4 | telegram, billing | System: `system:worker` (driven by entitlement change) | `channel-sync` scheduler task, every 30 min |
 
 ### 1.3 Mini App and web (student)
 
-| Done | Feature | Phase | Owner module | Note |
-|---|---|---|---|---|
-| [x] | Mini App login from Telegram (`initData`) | P5 | identity | `POST /api/v1/auth/telegram-webapp` |
-| [x] | Lesson reader with progress and large-text option | P5 | catalog | |
-| [x] | Tutor chat with source links to lessons and feedback | P5 | ai | SSE via `/tutor/stream` |
-| [x] | Plans page and checkout (QR / payment link, status polling) | P5 | billing, payments | No e2e test for checkout yet |
-| [x] | Profile and settings (grade, language) | P5 | identity | |
-| [ ] | Offline reading of recently opened lessons | P5 | (frontend) | No service worker |
-| [x] | Public landing, pricing, legal pages (Khmer + English) | P5 | (frontend) | |
+| Done | Feature | Phase | Owner module | Access | Note |
+|---|---|---|---|---|---|
+| [x] | Mini App login from Telegram (`initData`) | P5 | identity | Public (verified `initData` issues a student session) | `POST /api/v1/auth/telegram-webapp` |
+| [x] | Lesson reader with progress and large-text option | P5 | catalog | Own + entitlement: `lesson:read` + scope | |
+| [x] | Tutor chat with source links to lessons and feedback | P5 | ai | Own + entitlement: `tutor:ask`, `conversation:read:own`, `feedback:create` | SSE via `/tutor/stream` |
+| [x] | Plans page and checkout (QR / payment link, status polling) | P5 | billing, payments | Plans: Public; checkout: Own: `order:create:own`, `order:read:own` | No e2e test for checkout yet |
+| [x] | Profile and settings (grade, language) | P5 | identity | Own: `profile:read:own`, `profile:update:own` | |
+| [ ] | Offline reading of recently opened lessons | P5 | (frontend) | Own + entitlement: `lesson:read` (cache expires with the entitlement) | No service worker |
+| [x] | Public landing, pricing, legal pages (Khmer + English) | P5 | (frontend) | Public | |
+| [ ] | Request data export or deletion | P5 | identity | Own: `data:export:own`, `data:delete:own` | Permissions exist; no endpoint; privacy policy TBD |
 
 ### 1.4 Admin dashboard
 
-| Done | Feature | Phase | Owner module | Note |
-|---|---|---|---|---|
-| [~] | Staff login | P4 | identity, admin | **Blocker:** the dashboard calls `POST /admin/v1/auth/login` and `GET /admin/v1/auth/me`; the backend has neither |
-| [x] | Lesson review: draft → published | P1 | catalog, admin | |
-| [~] | Ingestion runs: status, skipped documents, errors | P1 | ingestion, admin | Viewing works; the dashboard's "refresh run" action has no backend endpoint |
-| [~] | Users and subscriptions: search, details, manual actions | P4 | identity, billing, admin | Subscription activate/cancel work; the user update form has no backend endpoint |
-| [x] | Orders and payments: details, refunds (with reason) | P4 | payments, admin | |
-| [~] | Plans, prices, entitlements, coupons management | P4 | billing, admin | Read-only plans page; no create/edit, no coupons |
-| [~] | Channel posts: create, schedule, view status | P2 | telegram, admin | List and view only; the dispatch action has no backend endpoint |
-| [x] | AI usage, cost, quality: requests, tokens, feedback | P3 | ai, admin | |
-| [x] | Audit log viewer | P4 | admin | |
+| Done | Feature | Phase | Owner module | Access | Note |
+|---|---|---|---|---|---|
+| [~] | Staff login | P4 | identity, admin | Staff session (2FA proposed, not built) | **Blocker:** the dashboard calls `POST /admin/v1/auth/login` and `GET /admin/v1/auth/me`; the backend has neither |
+| [x] | Lesson review: draft → published | P1 | catalog, admin | Staff: `lesson:review`, `lesson:publish` / `lesson:unpublish` | |
+| [ ] | Lesson editing | P1 | catalog, admin | Staff: `lesson:create`, `lesson:update` | |
+| [~] | Ingestion runs: status, skipped documents, errors | P1 | ingestion, admin | Staff: `ingestion:read`, `ingestion:run` | Viewing works; the dashboard's "refresh run" action has no backend endpoint |
+| [~] | Staff roles management | P1 | identity, admin | Staff: `role:assign` (**R**); admin and owner roles need `role:assign:admin` (**R**) | Grant/revoke endpoints exist; no role list endpoint (`role:read`); the dashboard still reads a single `role` |
+| [~] | Users and subscriptions: search, details, manual actions | P4 | identity, billing, admin | Staff: `user:read`, `user:update`, `user:suspend`; `subscription:read:any`; `subscription:grant`, `subscription:cancel:any` (**R**) | Subscription activate/cancel work; the user update form has no backend endpoint; PII masking not built |
+| [x] | Orders and payments: details, refunds (with reason) | P4 | payments, admin | Staff: `order:read:any`, `payment:read`; `refund:create` (**R**) | Refund approval threshold (`refund:approve`) not built |
+| [~] | Plans, prices, entitlements, coupons management | P4 | billing, admin | Staff: `plan:manage`, `coupon:manage` | Read-only plans page; no create/edit, no coupons |
+| [~] | Channel posts: create, schedule, view status | P2 | telegram, admin | Staff: `post:create`, `post:schedule`, `post:publish`; mass send `broadcast:send` (**R**) | List and view only; the dispatch action has no backend endpoint |
+| [x] | AI usage, cost, quality: requests, tokens, feedback | P3 | ai, admin | Staff: `ai_usage:read` | |
+| [ ] | Prompts and model settings | P3 | ai, admin | Staff: `prompt:read`, `prompt:manage`, `prompt:publish`, `model_settings:manage` | |
+| [ ] | Read a student's conversation | P3 | ai, admin | Staff: `conversation:read:any` (**R**, break-glass) | |
+| [x] | Audit log viewer | P4 | admin | Staff: `audit:read` | |
+| [ ] | Feature flags and settings | P4 | admin | Staff: `feature_flag:manage`, `settings:manage` | |
 
 ### 1.5 Growth candidates (not committed)
 
-- [ ] Quizzes and exercises (P6)
-- [ ] Progress tracking (P6)
-- [ ] Parent reports (P6)
-- [ ] Daily questions and streaks (P6)
-- [ ] Offline content packs (P6)
-- [ ] Analytics dashboards (P6)
+| Done | Feature | Phase | Access (new permissions to add first) |
+|---|---|---|---|
+| [ ] | Quizzes and exercises | P6 | Own + entitlement: `quiz:attempt:own` |
+| [ ] | Progress tracking | P6 | Own: `progress:read:own` |
+| [ ] | Parent reports | P6 | `parent` role: `progress:read:linked` |
+| [ ] | Daily questions and streaks | P6 | Own + entitlement |
+| [ ] | Offline content packs | P6 | Own + entitlement |
+| [ ] | Analytics dashboards | P6 | Staff: `analytics:read` |
 
 ## 2. Functions by Backend Module
 
 ### identity
 - [x] Create and link users with Telegram accounts
-- [x] Roles: student, admin, support
+- [~] Roles and permissions: 5 human roles, permission catalog in `kernel/authz`, multiple roles
+  per user (`user_roles`), permission checks on every route and in admin services (see
+  `ROLES_PERMISSIONS.md`). Not built: system principals, 2FA, PII masking, break-glass reads
 - [x] Mini App login (verify `initData`, issue short-lived token)
 - [~] Browser login (Telegram Login or one-time code) and admin cookie sessions — sessions are
   resolved from a cookie, but there is no endpoint that creates one (no browser or staff login)
@@ -136,7 +165,7 @@
 - [x] Templates (payment confirmed, renewal reminder, expiry notice)
 
 ### admin
-- [x] Back-office use cases with role checks
+- [x] Back-office use cases with permission checks
 - [x] Audit logging of sensitive actions
 
 ### platform (shared infrastructure)
@@ -185,7 +214,7 @@
 | [x] | Skill `scholarbot-debug` | Systematic root-cause debugging with playbooks |
 | [ ] | Automation task (ScholarBot workspace, repeats every N hours) | Scheduled AI work following the standards |
 | [x] | Architecture tests (`tests/architecture/`) | Module graph and layer rules |
-| [~] | Docs: `PROJECT.md`, `ARCHITECTURE.md`, `FRONTEND_ARCHITECTURE.md`, `CONVENTIONS.md`, `CODE_SCAN.md`, `FEATURES.md` | `CODE_SCAN.md` is referenced everywhere but does not exist |
+| [x] | Docs: `PROJECT.md`, `ARCHITECTURE.md`, `FRONTEND_ARCHITECTURE.md`, `CONVENTIONS.md`, `CODE_SCAN.md`, `FEATURES.md`, `ROLES_PERMISSIONS.md` | `SCH-AUTH-*` rules in `CODE_SCAN.md` are specified, not implemented in `scholarscan` |
 
 ## 6. Gaps Found in the Audit (by impact)
 
@@ -203,6 +232,9 @@
    coupons, no telemetry.
 6. **Persistence is GORM**, while ARCHITECTURE.md and CONVENTIONS.md now require pgx + sqlc
    (and ADR-0002 still says GORM).
+7. **Admin dashboard still gates on a single role.** It reads `session.role` with its own
+   `can(role, ...)` map; it should read `permissions` from `/api/v1/me` instead. The backend
+   keeps `role` (highest role held) in responses until it does.
 
 ## 7. Open Decisions (block some items above)
 
@@ -212,3 +244,5 @@
 4. Plans, prices, free tier, trial (affects P4).
 5. Backend language confirmed as Go (the code is Go).
 6. Staff login method for the admin dashboard (blocks gap 1).
+7. Support limits for manual grants and refunds, and the refund approval threshold
+   (`ROLES_PERMISSIONS.md` §10 q3). Until decided, support holds neither permission.

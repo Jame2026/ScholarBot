@@ -10,7 +10,8 @@ skills to use.
 2. [`FRONTEND_ARCHITECTURE.md`](FRONTEND_ARCHITECTURE.md) — Next.js monorepo, Base UI, Mini App, i18n.
 3. [`CONVENTIONS.md`](CONVENTIONS.md) — the rules every contributor follows.
 4. [`CODE_SCAN.md`](CODE_SCAN.md) — the `scholarscan` quality gate and its rule catalog.
-5. The glossary for the context you are in: [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
+5. [`ROLES_PERMISSIONS.md`](ROLES_PERMISSIONS.md) — roles, the permission catalog, and who may do what.
+6. The glossary for the context you are in: [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
 
 ## Commands
 

@@ -201,8 +201,11 @@ internal `id`.
 
 ### 7.1 Identity
 ```
-users                 id, public_id, display_name, role (student|admin|support),
+users                 id, public_id, display_name,
                       grade_id NULL → grades, locale (km|en), status, last_seen_at
+roles                 id, code (UNIQUE), name_en, name_km, is_system
+user_roles            id, user_id → users, role_id → roles, granted_by NULL → users,
+                      granted_at, expires_at NULL      UNIQUE (user_id, role_id)
 telegram_accounts     id, user_id → users, telegram_user_id (UNIQUE), username NULL,
                       chat_id, language_code, is_blocked, linked_at
 auth_tokens           id, user_id, token_hash, expires_at           -- admin/API only
@@ -427,7 +430,8 @@ with overlap) → compute embeddings via `Embedder` → upsert `lesson_chunks` k
   retention rules, and parental/consent policy where required (review applicable law).
 - Secrets only via environment or a secret manager. Webhook secrets and bot token rotated on leak.
 - Webhook endpoints verify signatures and are rate limited. Admin API requires authentication
-  and role checks; sensitive actions write `audit_logs`.
+  and a permission per route (`ROLES_PERMISSIONS.md`); sensitive actions are re-checked in the
+  service and write `audit_logs`.
 - No card data stored; only provider references.
 - LLM prompts and logs must not contain secrets; conversation retention is configurable.
 - Backups and restore tested; PII encrypted at rest at the infrastructure level.

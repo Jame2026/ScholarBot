@@ -94,6 +94,24 @@ modules and schema.
 - Mutating endpoints that can be retried (orders, payments) accept an `Idempotency-Key` header.
 - Breaking changes need a new version.
 
+## 5A. Authorization Rules (see `ROLES_PERMISSIONS.md`)
+
+- **Every endpoint, bot command, job, and event handler declares its access rule**: public, a
+  permission, an entitlement, or a system principal. Nothing is implicitly open.
+- Permissions are defined once in `internal/kernel/authz`. Routes declare theirs with
+  `middleware.RequirePermission(authz.X)`; services performing sensitive actions repeat the check
+  with `actor.Permissions.Require(authz.X)` before doing anything. Route middleware alone is not
+  enough for sensitive actions.
+- Check **permissions and entitlements**, never role names or plan codes
+  (`if role == "admin"` and `plan.code == "premium"` are violations).
+- Student actions are **own-scope**: the service verifies the resource belongs to the actor.
+- Sensitive permissions (marked **R** in `ROLES_PERMISSIONS.md`) require a reason, are time-bound
+  where applicable, and **write an `audit_logs` row** in the same transaction.
+- New feature checklist: name the permission, add it to the catalog, enforce it in the service,
+  add allow/deny tests for each role, update `FEATURES.md`.
+- System principals (`system:bot`, `system:worker`, `system:webhook`) get the minimum set and are
+  never used to impersonate staff.
+
 ## 6. Billing and Subscription Rules
 
 - Only `billing.Service` changes `subscriptions.status`; every change writes a `subscription_events` row.
