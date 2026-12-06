@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"io"
 	"log/slog"
-	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -90,17 +89,5 @@ func RequireIdempotencyKey() gin.HandlerFunc {
 			return
 		}
 		c.Next()
-	}
-}
-
-// AdminOnlyMethods is a helper for route groups that expose GET to support
-// staff but restrict writes to admins.
-func AdminOnlyMethods() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if c.Request.Method == http.MethodGet || c.Request.Method == http.MethodHead {
-			c.Next()
-			return
-		}
-		RequirePaymentAdmin()(c)
 	}
 }

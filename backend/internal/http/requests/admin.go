@@ -64,20 +64,15 @@ func (r *LessonReviewRequest) Validate() error {
 	return problems.Validate()
 }
 
-// UserRoleRequest changes a staff role.
-type UserRoleRequest struct {
-	Role   string `json:"role"`
+// ReasonRequest carries only the justification; the role grant and revoke
+// endpoints take the role from the path.
+type ReasonRequest struct {
 	Reason string `json:"reason"`
 }
 
-// Validate checks the role and justification.
-func (r *UserRoleRequest) Validate() error {
+// Validate checks the justification.
+func (r *ReasonRequest) Validate() error {
 	problems := ValidationError{}
-	switch r.Role {
-	case "student", "admin", "support":
-	default:
-		problems["role"] = "must be student, admin or support"
-	}
 	if len(strings.TrimSpace(r.Reason)) < MinReasonLength {
 		problems["reason"] = "must be at least 5 characters"
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Jame2026/ScholarBot/internal/http/controllers"
+	"github.com/Jame2026/ScholarBot/internal/kernel/authz"
 	"github.com/Jame2026/ScholarBot/internal/middleware"
 )
 
@@ -120,57 +121,58 @@ func registerClientAPI(router *gin.Engine, deps Deps) {
 	authed.Use(deps.Gate.Authenticate())
 	authed.Use(middleware.RateLimitByUser(deps.Limiter, deps.UserRateLimit, deps.RateWindow))
 	{
-		authed.GET("/me", deps.Billing.Me)
-		authed.PATCH("/me", deps.Billing.UpdateProfile)
-		authed.GET("/me/subscription", deps.Billing.Subscription)
-		authed.GET("/me/entitlements", deps.Billing.Entitlements)
-		authed.POST("/me/subscription/cancel", deps.Billing.CancelSubscription)
+		authed.GET("/me", need(authz.ProfileReadOwn), deps.Billing.Me)
+		authed.PATCH("/me", need(authz.ProfileUpdateOwn), deps.Billing.UpdateProfile)
+		authed.GET("/me/subscription", need(authz.SubscriptionReadOwn), deps.Billing.Subscription)
+		authed.GET("/me/entitlements", need(authz.SubscriptionReadOwn), deps.Billing.Entitlements)
+		authed.POST("/me/subscription/cancel", need(authz.SubscriptionCancelOwn), deps.Billing.CancelSubscription)
 
-		authed.POST("/orders", middleware.RequireIdempotencyKey(), deps.Orders.Create)
-		authed.GET("/orders/:orderId", deps.Orders.Show)
-		authed.DELETE("/orders/:orderId", deps.Orders.Cancel)
+		authed.POST("/orders", need(authz.OrderCreateOwn), middleware.RequireIdempotencyKey(), deps.Orders.Create)
+		authed.GET("/orders/:orderId", need(authz.OrderReadOwn), deps.Orders.Show)
+		authed.DELETE("/orders/:orderId", need(authz.OrderCreateOwn), deps.Orders.Cancel)
 
-		authed.POST("/tutor/ask", deps.Tutor.Ask)
-		authed.POST("/tutor/stream", deps.Tutor.Stream)
-		authed.GET("/tutor/usage", deps.Tutor.Usage)
-		authed.POST("/tutor/messages/:messageId/feedback", deps.Tutor.Feedback)
+		authed.POST("/tutor/ask", need(authz.TutorAsk), deps.Tutor.Ask)
+		authed.POST("/tutor/stream", need(authz.TutorAsk), deps.Tutor.Stream)
+		authed.GET("/tutor/usage", need(authz.TutorAsk), deps.Tutor.Usage)
+		authed.POST("/tutor/messages/:messageId/feedback", need(authz.FeedbackCreate), deps.Tutor.Feedback)
 	}
 }
 
-// registerAdminAPI mounts the back office: cookie session, role gate and CSRF on
-// mutations.
+// registerAdminAPI mounts the back office: session, CSRF on mutations, and a
+// permission per route. Sensitive actions are checked again in the admin service.
 func registerAdminAPI(router *gin.Engine, deps Deps) {
 	group := router.Group("/admin/v1")
 	group.Use(deps.Gate.Authenticate())
-	group.Use(middleware.RequireAdmin())
 	group.Use(middleware.CSRF(deps.CSRFCookieName))
 	{
-		group.GET("/overview", deps.Admin.Overview)
+		group.GET("/overview", need(authz.DashboardRead), deps.Admin.Overview)
 
-		group.GET("/users", deps.Admin.Users)
-		group.GET("/users/:userId", deps.Admin.User)
+		group.GET("/users", need(authz.UserRead), deps.Admin.Users)
+		group.GET("/users/:userId", need(authz.UserRead), deps.Admin.User)
+		group.PUT("/users/:userId/roles/:role", need(authz.RoleAssign), deps.Admin.GrantRole)
+		group.DELETE("/users/:userId/roles/:role", need(authz.RoleAssign), deps.Admin.RevokeRole)
 
-		group.GET("/subscriptions", deps.Admin.Subscriptions)
-		group.POST("/subscriptions/:subscriptionId/activate", deps.Admin.ActivateSubscription)
-		group.POST("/subscriptions/:subscriptionId/cancel", deps.Admin.CancelSubscription)
+		group.GET("/subscriptions", need(authz.SubscriptionReadAny), deps.Admin.Subscriptions)
+		group.POST("/subscriptions/:subscriptionId/activate", need(authz.SubscriptionGrant), deps.Admin.ActivateSubscription)
+		group.POST("/subscriptions/:subscriptionId/cancel", need(authz.SubscriptionCancelAny), deps.Admin.CancelSubscription)
 
-		group.GET("/orders", deps.Admin.Orders)
-		group.GET("/orders/:orderId", deps.Admin.Order)
-		group.POST("/orders/:orderId/refund", deps.Admin.Refund)
+		group.GET("/orders", need(authz.OrderReadAny), deps.Admin.Orders)
+		group.GET("/orders/:orderId", need(authz.OrderReadAny), deps.Admin.Order)
+		group.POST("/orders/:orderId/refund", need(authz.RefundCreate), deps.Admin.Refund)
 
-		group.GET("/lessons", deps.Admin.Lessons)
-		group.GET("/lessons/:lessonId", deps.Admin.Lesson)
-		group.POST("/lessons/:lessonId/review", deps.Admin.ReviewLesson)
+		group.GET("/lessons", need(authz.LessonReadAny), deps.Admin.Lessons)
+		group.GET("/lessons/:lessonId", need(authz.LessonReadAny), deps.Admin.Lesson)
+		group.POST("/lessons/:lessonId/review", need(authz.LessonReview), deps.Admin.ReviewLesson)
 
-		group.GET("/ingestion-runs", deps.Admin.IngestionRuns)
-		group.GET("/ingestion-runs/:runId", deps.Admin.IngestionRun)
+		group.GET("/ingestion-runs", need(authz.IngestionRead), deps.Admin.IngestionRuns)
+		group.GET("/ingestion-runs/:runId", need(authz.IngestionRead), deps.Admin.IngestionRun)
 
-		group.GET("/channel-posts", deps.Admin.ChannelPosts)
+		group.GET("/channel-posts", need(authz.PostCreate), deps.Admin.ChannelPosts)
 
-		group.GET("/llm/requests", deps.Admin.LLMRequests)
-		group.GET("/llm/feedback", deps.Admin.Feedback)
+		group.GET("/llm/requests", need(authz.AIUsageRead), deps.Admin.LLMRequests)
+		group.GET("/llm/feedback", need(authz.AIUsageRead), deps.Admin.Feedback)
 
-		group.GET("/audit-logs", deps.Admin.AuditLogs)
+		group.GET("/audit-logs", need(authz.AuditRead), deps.Admin.AuditLogs)
 	}
 }
 
@@ -184,3 +186,6 @@ func registerWebhooks(router *gin.Engine, deps Deps) {
 		group.POST("/telegram", middleware.TelegramSecretToken(deps.TelegramSecret), deps.Webhook.Telegram)
 	}
 }
+
+// need is the per-route permission guard.
+var need = middleware.RequirePermission

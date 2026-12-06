@@ -39,7 +39,7 @@ func (h *BillingController) Me(c *gin.Context) {
 		resources.Fail(c, h.deps.Log, err)
 		return
 	}
-	resources.OK(c, resources.ToProfileResponse(user))
+	resources.OK(c, resources.ToOwnProfileResponse(user, actor.Roles, actor.Permissions))
 }
 
 // Entitlements returns the resolved capability set. The UI reads this and never
@@ -110,5 +110,5 @@ func (h *BillingController) UpdateProfile(c *gin.Context) {
 		resources.Fail(c, h.deps.Log, err)
 		return
 	}
-	resources.OK(c, resources.ToProfileResponse(user))
+	resources.OK(c, resources.ToOwnProfileResponse(user, actor.Roles, actor.Permissions))
 }

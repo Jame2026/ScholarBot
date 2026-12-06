@@ -33,7 +33,6 @@ type UserRepository interface {
 	TouchLastSeen(ctx context.Context, id int64, at time.Time) error
 	List(ctx context.Context, filter UserFilter) ([]User, int64, error)
 	Count(ctx context.Context) (int64, error)
-	CountByRole(ctx context.Context, role string) (int64, error)
 }
 
 // TelegramAccountRepository is the persistence boundary for Telegram links.
@@ -112,7 +111,6 @@ func (r *userRepository) Update(ctx context.Context, user *User) error {
 	err := r.db.WithContext(ctx).Model(&User{}).Where("id = ?", user.ID).
 		Updates(map[string]any{
 			"display_name": user.DisplayName,
-			"role":         user.Role,
 			"grade_id":     user.GradeID,
 			"locale":       user.Locale,
 			"status":       user.Status,
@@ -140,7 +138,8 @@ func (r *userRepository) List(ctx context.Context, filter UserFilter) ([]User, i
 		query = query.Where("display_name ILIKE ? OR public_id = ?", like, filter.Search)
 	}
 	if filter.Role != "" {
-		query = query.Where("role = ?", filter.Role)
+		query = query.Where(`EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+			WHERE ur.user_id = users.id AND r.code = ? AND (ur.expires_at IS NULL OR ur.expires_at > now()))`, filter.Role)
 	}
 	if filter.Status != "" {
 		query = query.Where("status = ?", filter.Status)
@@ -174,14 +173,6 @@ func (r *userRepository) Count(ctx context.Context) (int64, error) {
 	var total int64
 	if err := r.db.WithContext(ctx).Model(&User{}).Count(&total).Error; err != nil {
 		return 0, fmt.Errorf("identity: count users: %w", err)
-	}
-	return total, nil
-}
-
-func (r *userRepository) CountByRole(ctx context.Context, role string) (int64, error) {
-	var total int64
-	if err := r.db.WithContext(ctx).Model(&User{}).Where("role = ?", role).Count(&total).Error; err != nil {
-		return 0, fmt.Errorf("identity: count users by role: %w", err)
 	}
 	return total, nil
 }

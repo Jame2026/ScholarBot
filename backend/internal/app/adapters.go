@@ -197,7 +197,7 @@ func (s *sessionStore) ParseToken(token string) (routes.Actor, error) {
 	if err != nil {
 		return routes.Actor{}, err
 	}
-	return routes.Actor{UserID: actor.UserID, PublicID: actor.PublicID, Role: actor.Role}, nil
+	return routes.Actor{UserID: actor.UserID, PublicID: actor.PublicID, Roles: actor.Roles, Permissions: actor.Permissions}, nil
 }
 
 // ResolveSession validates a cookie session.
@@ -206,7 +206,7 @@ func (s *sessionStore) ResolveSession(rawToken string) (routes.Actor, error) {
 	if err != nil {
 		return routes.Actor{}, err
 	}
-	return routes.Actor{UserID: actor.UserID, PublicID: actor.PublicID, Role: actor.Role}, nil
+	return routes.Actor{UserID: actor.UserID, PublicID: actor.PublicID, Roles: actor.Roles, Permissions: actor.Permissions}, nil
 }
 
 // catalogReader adapts the catalog service for bot browsing.

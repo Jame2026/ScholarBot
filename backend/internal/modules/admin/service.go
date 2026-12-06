@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/authz"
 	"github.com/Jame2026/ScholarBot/internal/modules/identity"
 	"github.com/Jame2026/ScholarBot/internal/modules/payments"
 )
@@ -24,18 +25,33 @@ const (
 	ActionSubscriptionCancel  = "subscription.cancelled_by_staff"
 	ActionLessonPublished     = "lesson.published"
 	ActionLessonUnpublished   = "lesson.unpublished"
-	ActionUserRoleChanged     = "user.role_changed"
+	ActionUserRoleGranted     = "user.role_granted"
+	ActionUserRoleRevoked     = "user.role_revoked"
 	ActionUserBlocked         = "user.blocked"
 	ActionUserUnblocked       = "user.unblocked"
 	ActionChannelPostDispatch = "channel_post.dispatched"
 	ActionIngestionTriggered  = "ingestion.run_triggered"
 )
 
-// Actor is the staff member performing an action.
+// Actor is the staff member performing an action. Every sensitive method checks
+// Permissions before doing anything.
 type Actor struct {
-	UserID   int64
-	PublicID string
-	Role     string
+	UserID      int64
+	PublicID    string
+	Roles       []string
+	Permissions authz.Set
+}
+
+func (a Actor) identity() identity.Actor {
+	return identity.Actor{UserID: a.UserID, PublicID: a.PublicID, Roles: a.Roles, Permissions: a.Permissions}
+}
+
+// authorize runs the permission check, then the reason check.
+func authorize(actor Actor, p authz.Permission, reason Reason) error {
+	if err := actor.Permissions.Require(p); err != nil {
+		return err
+	}
+	return reason.Validate()
 }
 
 // Reason is the mandatory justification for a sensitive action.
@@ -98,7 +114,8 @@ type Service interface {
 	ActivateSubscription(ctx context.Context, actor Actor, subscriptionPublicID string, reason Reason) error
 	CancelSubscription(ctx context.Context, actor Actor, subscriptionPublicID string, reason Reason) error
 	SetLessonStatus(ctx context.Context, actor Actor, lessonID int64, publish bool, reason Reason) error
-	SetUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason) error
+	GrantUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason) error
+	RevokeUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason) error
 	SetUserStatus(ctx context.Context, actor Actor, userPublicID, status string, reason Reason) error
 
 	Overview(ctx context.Context) (Overview, error)
@@ -180,7 +197,8 @@ type NotificationsStats interface {
 // not on the identity implementation.
 type UserAdmin interface {
 	GetByPublicID(ctx context.Context, publicID string) (*identity.User, error)
-	SetRole(ctx context.Context, userID int64, role string) error
+	GrantRole(ctx context.Context, by identity.Actor, userID int64, role string) error
+	RevokeRole(ctx context.Context, by identity.Actor, userID int64, role string) error
 	SetStatus(ctx context.Context, userID int64, status string) error
 	Count(ctx context.Context) (int64, error)
 	CountByRole(ctx context.Context, role string) (int64, error)
@@ -241,7 +259,7 @@ func (s *service) ListLogs(ctx context.Context, filter LogFilter) ([]AuditLog, i
 
 // RefundOrder refunds a paid order and records why.
 func (s *service) RefundOrder(ctx context.Context, actor Actor, orderPublicID string, amountMinor int64, reason Reason) (*payments.Refund, error) {
-	if err := reason.Validate(); err != nil {
+	if err := authorize(actor, authz.RefundCreate, reason); err != nil {
 		return nil, err
 	}
 	refund, err := s.deps.Payments.AdminRefund(ctx, orderPublicID, amountMinor, string(reason))
@@ -264,7 +282,7 @@ func (s *service) RefundOrder(ctx context.Context, actor Actor, orderPublicID st
 
 // ActivateSubscription grants access manually (bank transfer, support goodwill).
 func (s *service) ActivateSubscription(ctx context.Context, actor Actor, subscriptionPublicID string, reason Reason) error {
-	if err := reason.Validate(); err != nil {
+	if err := authorize(actor, authz.SubscriptionGrant, reason); err != nil {
 		return err
 	}
 	if err := s.deps.Billing.AdminActivate(ctx, subscriptionPublicID, string(reason)); err != nil {
@@ -277,7 +295,7 @@ func (s *service) ActivateSubscription(ctx context.Context, actor Actor, subscri
 
 // CancelSubscription ends a subscription on the student's behalf.
 func (s *service) CancelSubscription(ctx context.Context, actor Actor, subscriptionPublicID string, reason Reason) error {
-	if err := reason.Validate(); err != nil {
+	if err := authorize(actor, authz.SubscriptionCancelAny, reason); err != nil {
 		return err
 	}
 	if err := s.deps.Billing.CancelByStaff(ctx, subscriptionPublicID, string(reason)); err != nil {
@@ -290,7 +308,11 @@ func (s *service) CancelSubscription(ctx context.Context, actor Actor, subscript
 
 // SetLessonStatus publishes or unpublishes a lesson after content review.
 func (s *service) SetLessonStatus(ctx context.Context, actor Actor, lessonID int64, publish bool, reason Reason) error {
-	if err := reason.Validate(); err != nil {
+	perm := authz.LessonUnpublish
+	if publish {
+		perm = authz.LessonPublish
+	}
+	if err := authorize(actor, perm, reason); err != nil {
 		return err
 	}
 	if err := s.deps.Catalog.SetPublished(ctx, lessonID, publish, string(reason)); err != nil {
@@ -305,20 +327,38 @@ func (s *service) SetLessonStatus(ctx context.Context, actor Actor, lessonID int
 	})
 }
 
-// SetUserRole changes a staff role. Only an admin may do this; the route layer
-// enforces the role, this method records it.
-func (s *service) SetUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason) error {
-	if err := reason.Validate(); err != nil {
+// GrantUserRole gives a user a role. Identity decides whether the actor may
+// grant that particular role (admin and owner need role:assign:admin).
+func (s *service) GrantUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason) error {
+	if err := authorize(actor, authz.RoleAssign, reason); err != nil {
 		return err
 	}
 	user, err := s.deps.Users.GetByPublicID(ctx, userPublicID)
 	if err != nil {
 		return err
 	}
-	if err := s.deps.Users.SetRole(ctx, user.ID, role); err != nil {
+	if err := s.deps.Users.GrantRole(ctx, actor.identity(), user.ID, role); err != nil {
 		return err
 	}
-	return s.Log(ctx, actor, ActionUserRoleChanged, "user", userPublicID, map[string]any{
+	return s.Log(ctx, actor, ActionUserRoleGranted, "user", userPublicID, map[string]any{
+		"role":   role,
+		"reason": string(reason),
+	})
+}
+
+// RevokeUserRole removes a role from a user.
+func (s *service) RevokeUserRole(ctx context.Context, actor Actor, userPublicID, role string, reason Reason) error {
+	if err := authorize(actor, authz.RoleAssign, reason); err != nil {
+		return err
+	}
+	user, err := s.deps.Users.GetByPublicID(ctx, userPublicID)
+	if err != nil {
+		return err
+	}
+	if err := s.deps.Users.RevokeRole(ctx, actor.identity(), user.ID, role); err != nil {
+		return err
+	}
+	return s.Log(ctx, actor, ActionUserRoleRevoked, "user", userPublicID, map[string]any{
 		"role":   role,
 		"reason": string(reason),
 	})
@@ -326,7 +366,11 @@ func (s *service) SetUserRole(ctx context.Context, actor Actor, userPublicID, ro
 
 // SetUserStatus blocks or unblocks an account.
 func (s *service) SetUserStatus(ctx context.Context, actor Actor, userPublicID, status string, reason Reason) error {
-	if err := reason.Validate(); err != nil {
+	perm := authz.UserUnsuspend
+	if status == identity.StatusBlocked {
+		perm = authz.UserSuspend
+	}
+	if err := authorize(actor, perm, reason); err != nil {
 		return err
 	}
 	user, err := s.deps.Users.GetByPublicID(ctx, userPublicID)
@@ -354,11 +398,11 @@ func (s *service) Overview(ctx context.Context) (Overview, error) {
 	if err != nil {
 		return overview, err
 	}
-	students, err := s.deps.Users.CountByRole(ctx, identity.RoleStudent)
+	students, err := s.deps.Users.CountByRole(ctx, authz.RoleStudent)
 	if err != nil {
 		return overview, err
 	}
-	admins, err := s.deps.Users.CountByRole(ctx, identity.RoleAdmin)
+	admins, err := s.deps.Users.CountByRole(ctx, authz.RoleAdmin)
 	if err != nil {
 		return overview, err
 	}

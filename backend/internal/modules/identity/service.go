@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/authz"
 	"github.com/Jame2026/ScholarBot/internal/kernel/hashing"
 	"github.com/Jame2026/ScholarBot/internal/kernel/khmer"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
@@ -58,10 +59,11 @@ type Session struct {
 
 // Actor is the authenticated caller identity used by middleware and handlers.
 type Actor struct {
-	UserID   int64
-	PublicID string
-	Role     string
-	Locale   string
+	UserID      int64
+	PublicID    string
+	Roles       []string
+	Permissions authz.Set
+	Locale      string
 }
 
 // Service is the identity use-case boundary.
@@ -75,8 +77,13 @@ type Service interface {
 	GetByID(ctx context.Context, id int64) (*User, error)
 	LoadActor(ctx context.Context, userID int64) (*Actor, error)
 	UpdateProfile(ctx context.Context, userID int64, displayName string, gradeID *int64, locale string) (*User, error)
-	SetRole(ctx context.Context, userID int64, role string) error
 	SetStatus(ctx context.Context, userID int64, status string) error
+	// GrantRole and RevokeRole enforce who may assign which role; the admin
+	// module adds the reason and audit row.
+	GrantRole(ctx context.Context, by Actor, userID int64, role string) error
+	RevokeRole(ctx context.Context, by Actor, userID int64, role string) error
+	RolesOf(ctx context.Context, userID int64) ([]string, error)
+	RolesOfUsers(ctx context.Context, userIDs []int64) (map[int64][]string, error)
 	Count(ctx context.Context) (int64, error)
 	CountByRole(ctx context.Context, role string) (int64, error)
 	// ListUsers is the staff user list, filtered and paginated.
@@ -85,8 +92,8 @@ type Service interface {
 	// to deliver tutor answers and channel changes.
 	GetTelegramAccount(ctx context.Context, userID int64) (*TelegramAccount, error)
 	TouchLastSeen(ctx context.Context, userID int64) error
-	// BootstrapAdmin creates or promotes the first staff account from a one-time
-	// token supplied by the deployer. It is a no-op when the token is empty.
+	// BootstrapAdmin grants the owner role from a one-time token supplied by the
+	// deployer. It is a no-op when the token is empty.
 	BootstrapAdmin(ctx context.Context, bootstrapToken string, userPublicID string) error
 	PurgeExpiredTokens(ctx context.Context) (int64, error)
 }
@@ -97,6 +104,7 @@ func NewService(
 	users UserRepository,
 	accounts TelegramAccountRepository,
 	tokens TokenRepository,
+	roles RoleRepository,
 	ids idgen.Generator,
 	clk clock.Clock,
 	log *slog.Logger,
@@ -109,6 +117,7 @@ func NewService(
 		users:      users,
 		accounts:   accounts,
 		tokens:     tokens,
+		roles:      roles,
 		ids:        ids,
 		clock:      clk,
 		log:        log,
@@ -120,6 +129,7 @@ type service struct {
 	users      UserRepository
 	accounts   TelegramAccountRepository
 	tokens     TokenRepository
+	roles      RoleRepository
 	ids        idgen.Generator
 	clock      clock.Clock
 	log        *slog.Logger
@@ -160,11 +170,13 @@ func (s *service) EnsureTelegramUser(ctx context.Context, identity TelegramIdent
 	user := &User{
 		PublicID:    s.ids.New(),
 		DisplayName: displayName,
-		Role:        RoleStudent,
 		Locale:      identity.Locale(),
 		Status:      StatusActive,
 	}
 	if err := s.users.Create(ctx, user); err != nil {
+		return nil, nil, err
+	}
+	if err := s.roles.Grant(ctx, user.ID, authz.RoleStudent, nil); err != nil {
 		return nil, nil, err
 	}
 
@@ -240,16 +252,15 @@ func (s *service) IssueSession(ctx context.Context, userID int64, ttl time.Durat
 	if err := s.tokens.Create(ctx, token); err != nil {
 		return nil, err
 	}
+	actor, err := s.actorFor(ctx, user)
+	if err != nil {
+		return nil, err
+	}
 
 	return &Session{
 		RawToken:  raw,
 		ExpiresAt: expiresAt,
-		Actor: Actor{
-			UserID:   user.ID,
-			PublicID: user.PublicID,
-			Role:     user.Role,
-			Locale:   user.Locale,
-		},
+		Actor:     *actor,
 	}, nil
 }
 
@@ -288,12 +299,7 @@ func (s *service) authenticate(ctx context.Context, rawToken string) (*Actor, er
 	if user.Status == StatusBlocked {
 		return nil, apperrors.Forbidden("account is blocked")
 	}
-	return &Actor{
-		UserID:   user.ID,
-		PublicID: user.PublicID,
-		Role:     user.Role,
-		Locale:   user.Locale,
-	}, nil
+	return s.actorFor(ctx, user)
 }
 
 // RevokeSession deletes the token so the session cannot be reused.
@@ -328,12 +334,7 @@ func (s *service) LoadActor(ctx context.Context, userID int64) (*Actor, error) {
 	if user.Status == StatusBlocked {
 		return nil, apperrors.Forbidden("account is blocked")
 	}
-	return &Actor{
-		UserID:   user.ID,
-		PublicID: user.PublicID,
-		Role:     user.Role,
-		Locale:   user.Locale,
-	}, nil
+	return s.actorFor(ctx, user)
 }
 
 // UpdateProfile changes the student-editable fields.
@@ -367,22 +368,6 @@ func (s *service) UpdateProfile(ctx context.Context, userID int64, displayName s
 	return user, nil
 }
 
-// SetRole changes a user's role. Only the admin module calls this, after an
-// audit-logged staff action.
-func (s *service) SetRole(ctx context.Context, userID int64, role string) error {
-	switch role {
-	case RoleStudent, RoleAdmin, RoleSupport:
-	default:
-		return apperrors.Validation("unsupported role").WithDetail("role", role)
-	}
-	user, err := s.users.FindByID(ctx, userID)
-	if err != nil {
-		return err
-	}
-	user.Role = role
-	return s.users.Update(ctx, user)
-}
-
 // SetStatus blocks or unblocks an account. Blocking revokes every outstanding
 // credential so an active session cannot outlive the block.
 func (s *service) SetStatus(ctx context.Context, userID int64, status string) error {
@@ -414,38 +399,6 @@ func (s *service) TouchLastSeen(ctx context.Context, userID int64) error {
 
 // Count returns the total number of users for the admin overview.
 func (s *service) Count(ctx context.Context) (int64, error) { return s.users.Count(ctx) }
-
-// CountByRole returns the number of users in a role.
-func (s *service) CountByRole(ctx context.Context, role string) (int64, error) {
-	return s.users.CountByRole(ctx, role)
-}
-
-// BootstrapAdmin promotes (or creates) a staff account from a deployer-supplied
-// token. The token is compared in constant time and the action is logged; an
-// empty token disables the path entirely.
-func (s *service) BootstrapAdmin(ctx context.Context, bootstrapToken string, userPublicID string) error {
-	if strings.TrimSpace(bootstrapToken) == "" {
-		return nil
-	}
-	if userPublicID == "" {
-		return apperrors.Validation("user id is required for admin bootstrap")
-	}
-	user, err := s.users.FindByPublicID(ctx, userPublicID)
-	if err != nil {
-		return err
-	}
-	if user.Role == RoleAdmin {
-		return nil
-	}
-	user.Role = RoleAdmin
-	if err := s.users.Update(ctx, user); err != nil {
-		return err
-	}
-	s.log.WarnContext(ctx, "identity: promoted user to admin via bootstrap token",
-		slog.String("user_public_id", user.PublicID),
-	)
-	return nil
-}
 
 // PurgeExpiredTokens deletes expired credentials. The scheduler runs it.
 func (s *service) PurgeExpiredTokens(ctx context.Context) (int64, error) {

@@ -2,13 +2,6 @@ package identity
 
 import "time"
 
-// Role values mirror the users.role check constraint.
-const (
-	RoleStudent = "student"
-	RoleAdmin   = "admin"
-	RoleSupport = "support"
-)
-
 // Status values mirror the users.status check constraint.
 const (
 	StatusActive  = "active"
@@ -27,7 +20,6 @@ type User struct {
 	ID          int64      `gorm:"column:id;primaryKey;autoIncrement"`
 	PublicID    string     `gorm:"column:public_id;not null;uniqueIndex"`
 	DisplayName string     `gorm:"column:display_name;not null;default:''"`
-	Role        string     `gorm:"column:role;not null;default:student"`
 	GradeID     *int64     `gorm:"column:grade_id"`
 	Locale      string     `gorm:"column:locale;not null;default:km"`
 	Status      string     `gorm:"column:status;not null;default:active"`
@@ -38,12 +30,6 @@ type User struct {
 
 // TableName pins the table name so a struct rename cannot silently change it.
 func (User) TableName() string { return "users" }
-
-// IsAdmin reports whether the user may use the staff dashboard.
-func (u *User) IsAdmin() bool { return u.Role == RoleAdmin || u.Role == RoleSupport }
-
-// CanManagePayments reports whether the user may refund or activate manually.
-func (u *User) CanManagePayments() bool { return u.Role == RoleAdmin }
 
 // TelegramAccount links a Telegram identity to a user. telegram_user_id is
 // unique so a Telegram account can never be linked to two users.

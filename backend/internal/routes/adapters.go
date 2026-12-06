@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"github.com/Jame2026/ScholarBot/internal/kernel/authz"
 	"github.com/Jame2026/ScholarBot/internal/middleware"
 	"github.com/Jame2026/ScholarBot/internal/modules/identity"
 	"github.com/Jame2026/ScholarBot/internal/modules/telegram"
@@ -21,9 +22,10 @@ type SessionStore interface {
 
 // Actor is the caller as the store sees it.
 type Actor struct {
-	UserID   int64
-	PublicID string
-	Role     string
+	UserID      int64
+	PublicID    string
+	Roles       []string
+	Permissions authz.Set
 }
 
 // ParseToken validates a bearer token.
@@ -32,7 +34,7 @@ func (a SessionAdapter) ParseToken(token string) (middleware.Actor, error) {
 	if err != nil {
 		return middleware.Actor{}, err
 	}
-	return middleware.Actor{UserID: actor.UserID, PublicID: actor.PublicID, Role: actor.Role}, nil
+	return middleware.Actor{UserID: actor.UserID, PublicID: actor.PublicID, Roles: actor.Roles, Permissions: actor.Permissions}, nil
 }
 
 // ResolveSession validates a cookie session.
@@ -41,7 +43,7 @@ func (a SessionAdapter) ResolveSession(rawToken string) (middleware.Actor, error
 	if err != nil {
 		return middleware.Actor{}, err
 	}
-	return middleware.Actor{UserID: actor.UserID, PublicID: actor.PublicID, Role: actor.Role}, nil
+	return middleware.Actor{UserID: actor.UserID, PublicID: actor.PublicID, Roles: actor.Roles, Permissions: actor.Permissions}, nil
 }
 
 // InitDataVerifier adapts the Telegram signature verifier to the auth

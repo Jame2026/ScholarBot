@@ -162,6 +162,7 @@ func (c *Container) initModules(cfg *config.Config) error {
 		identity.NewUserRepository(c.DB),
 		identity.NewTelegramAccountRepository(c.DB),
 		identity.NewTokenRepository(c.DB),
+		identity.NewRoleRepository(c.DB),
 		c.IDs,
 		c.Clock,
 		c.Log,

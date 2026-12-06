@@ -11,32 +11,18 @@ import (
 
 	"github.com/Jame2026/ScholarBot/internal/http/resources"
 	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/authz"
 )
 
 // Actor is the authenticated caller attached to the request context.
 type Actor struct {
-	UserID    int64
-	PublicID  string
-	Role      string
-	SessionID string
-	Via       string // "session" or "telegram"
+	UserID      int64
+	PublicID    string
+	Roles       []string
+	Permissions authz.Set
+	SessionID   string
+	Via         string // "session" or "telegram"
 }
-
-// Role constants mirror the users.role check constraint.
-const (
-	RoleStudent = "student"
-	RoleAdmin   = "admin"
-	RoleSupport = "support"
-)
-
-// CanAdminister reports whether the role may use staff surfaces.
-func (a Actor) CanAdminister() bool {
-	return a.Role == RoleAdmin || a.Role == RoleSupport
-}
-
-// CanManagePayments reports whether the role may refund or manually activate.
-// Support staff can view and triage; only admins move money.
-func (a Actor) CanManagePayments() bool { return a.Role == RoleAdmin }
 
 const actorContextKey = "auth_actor"
 
@@ -117,32 +103,17 @@ func (g *Gate) Authenticate() gin.HandlerFunc {
 	}
 }
 
-// RequireAdmin guards staff surfaces: the actor must have a staff role.
-func RequireAdmin() gin.HandlerFunc {
+// RequirePermission rejects callers that lack p. Services repeat the check for
+// sensitive actions; this guard covers reads and fails fast.
+func RequirePermission(p authz.Permission) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		actor, ok := ActorFrom(c)
 		if !ok {
 			resources.Fail(c, slog.Default(), apperrors.Unauthorized("authentication required"))
 			return
 		}
-		if !actor.CanAdminister() {
-			resources.Fail(c, slog.Default(), apperrors.Forbidden("staff role required").WithDetail("role", actor.Role))
-			return
-		}
-		c.Next()
-	}
-}
-
-// RequirePaymentAdmin guards refunds and manual activations.
-func RequirePaymentAdmin() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		actor, ok := ActorFrom(c)
-		if !ok {
-			resources.Fail(c, slog.Default(), apperrors.Unauthorized("authentication required"))
-			return
-		}
-		if !actor.CanManagePayments() {
-			resources.Fail(c, slog.Default(), apperrors.Forbidden("admin role required for payment changes").WithDetail("role", actor.Role))
+		if err := actor.Permissions.Require(p); err != nil {
+			resources.Fail(c, slog.Default(), err)
 			return
 		}
 		c.Next()

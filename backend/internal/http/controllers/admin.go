@@ -1,6 +1,8 @@
 package controllers
 
 import (
+	"context"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/Jame2026/ScholarBot/internal/http/requests"
@@ -60,7 +62,7 @@ func (h *AdminController) actorOf(c *gin.Context) (admin.Actor, bool) {
 		resources.Fail(c, h.deps.Log, apperrors.Unauthorized("authentication required"))
 		return admin.Actor{}, false
 	}
-	return admin.Actor{UserID: raw.UserID, PublicID: raw.PublicID, Role: raw.Role}, true
+	return admin.Actor{UserID: raw.UserID, PublicID: raw.PublicID, Roles: raw.Roles, Permissions: raw.Permissions}, true
 }
 
 // Overview returns the dashboard counters.
@@ -87,9 +89,18 @@ func (h *AdminController) Users(c *gin.Context) {
 		resources.Fail(c, h.deps.Log, err)
 		return
 	}
+	ids := make([]int64, 0, len(users))
+	for i := range users {
+		ids = append(ids, users[i].ID)
+	}
+	roles, err := h.identity.RolesOfUsers(c.Request.Context(), ids)
+	if err != nil {
+		resources.Fail(c, h.deps.Log, err)
+		return
+	}
 	out := make([]resources.ProfileResponse, 0, len(users))
 	for i := range users {
-		out = append(out, resources.ToProfileResponse(&users[i]))
+		out = append(out, resources.ToProfileResponse(&users[i], roles[users[i].ID]))
 	}
 	resources.OKMeta(c, out, params.BuildMeta(total))
 }
@@ -106,7 +117,43 @@ func (h *AdminController) User(c *gin.Context) {
 		resources.Fail(c, h.deps.Log, err)
 		return
 	}
-	resources.OK(c, resources.ToProfileResponse(user))
+	roles, err := h.identity.RolesOf(c.Request.Context(), user.ID)
+	if err != nil {
+		resources.Fail(c, h.deps.Log, err)
+		return
+	}
+	resources.OK(c, resources.ToProfileResponse(user, roles))
+}
+
+// GrantRole handles PUT /admin/v1/users/:userId/roles/:role.
+func (h *AdminController) GrantRole(c *gin.Context) {
+	h.changeRole(c, h.admin.GrantUserRole)
+}
+
+// RevokeRole handles DELETE /admin/v1/users/:userId/roles/:role.
+func (h *AdminController) RevokeRole(c *gin.Context) {
+	h.changeRole(c, h.admin.RevokeUserRole)
+}
+
+func (h *AdminController) changeRole(c *gin.Context, change func(context.Context, admin.Actor, string, string, admin.Reason) error) {
+	actor, ok := h.actorOf(c)
+	if !ok {
+		return
+	}
+	userID, ok := resources.ParamPublicID(c, "userId")
+	if !ok {
+		resources.Fail(c, h.deps.Log, apperrors.Validation("invalid user id"))
+		return
+	}
+	body, ok := bind[requests.ReasonRequest](c)
+	if !ok {
+		return
+	}
+	if err := change(c.Request.Context(), actor, userID, c.Param("role"), admin.Reason(body.Reason)); err != nil {
+		resources.Fail(c, h.deps.Log, err)
+		return
+	}
+	resources.NoContent(c)
 }
 
 // Subscriptions lists subscriptions for support triage.

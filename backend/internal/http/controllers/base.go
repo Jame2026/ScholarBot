@@ -10,6 +10,7 @@ import (
 
 	"github.com/Jame2026/ScholarBot/internal/http/resources"
 	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
+	"github.com/Jame2026/ScholarBot/internal/kernel/authz"
 	"github.com/Jame2026/ScholarBot/internal/middleware"
 	"github.com/Jame2026/ScholarBot/internal/modules/billing"
 	"github.com/Jame2026/ScholarBot/internal/modules/catalog"
@@ -46,17 +47,19 @@ func (b Base) actor(c *gin.Context) (Actor, bool) {
 		return Actor{}, false
 	}
 	return Actor{
-		UserID:   actor.UserID,
-		PublicID: actor.PublicID,
-		Role:     actor.Role,
+		UserID:      actor.UserID,
+		PublicID:    actor.PublicID,
+		Roles:       actor.Roles,
+		Permissions: actor.Permissions,
 	}, true
 }
 
 // Actor is the controller view of the authenticated caller.
 type Actor struct {
-	UserID   int64
-	PublicID string
-	Role     string
+	UserID      int64
+	PublicID    string
+	Roles       []string
+	Permissions authz.Set
 }
 
 // bind validates a request body, writing a 422 when invalid.

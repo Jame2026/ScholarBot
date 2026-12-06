@@ -124,9 +124,14 @@ func (a IdentityAdapter) GetByPublicID(ctx context.Context, publicID string) (*i
 	return a.Service.GetByPublicID(ctx, publicID)
 }
 
-// SetRole changes a user's role.
-func (a IdentityAdapter) SetRole(ctx context.Context, userID int64, role string) error {
-	return a.Service.SetRole(ctx, userID, role)
+// GrantRole gives a user a role; identity enforces who may grant it.
+func (a IdentityAdapter) GrantRole(ctx context.Context, by identity.Actor, userID int64, role string) error {
+	return a.Service.GrantRole(ctx, by, userID, role)
+}
+
+// RevokeRole removes a role; identity enforces who may revoke it.
+func (a IdentityAdapter) RevokeRole(ctx context.Context, by identity.Actor, userID int64, role string) error {
+	return a.Service.RevokeRole(ctx, by, userID, role)
 }
 
 // SetStatus blocks or unblocks an account.
