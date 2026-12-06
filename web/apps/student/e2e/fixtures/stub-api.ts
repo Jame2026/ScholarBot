@@ -15,6 +15,8 @@ const PORT = Number(process.env.E2E_STUB_PORT ?? 8080)
 const STUB_MARKER = 'scholarbot-e2e-stub'
 
 export const E2E_LOGIN = { login: '012345678', password: 'secret-pass' } as const
+export const E2E_STAFF_LOGIN = { login: '099000111', password: 'staff-pass' } as const
+const STAFF_TOKEN = 'e2e-staff-token'
 
 const USER = {
   public_id: '01STUDENTSOPHEA00000000000',
@@ -26,6 +28,15 @@ const USER = {
   status: 'active',
   last_seen_at: '2026-01-01T00:00:00Z',
   created_at: '2026-01-01T00:00:00Z',
+} as const
+
+const STAFF_USER = {
+  ...USER,
+  public_id: '01STAFFOWNER00000000000000',
+  display_name: 'Owner',
+  role: 'owner',
+  roles: ['student', 'owner'],
+  permissions: ['dashboard:read', 'role:assign'],
 } as const
 
 const GRADES = [{ id: '4', code: 'grade_10', name_km: 'ថ្នាក់ទី១០', name_en: 'Grade 10' }]
@@ -228,15 +239,20 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     return lesson ? send(response, 200, { data: { ...lesson, sections: SECTIONS } }) : problem(response, 404, 'not_found')
   }
   if (path === '/api/v1/plans') return send(response, 200, { data: PLANS })
-  if (path === '/api/v1/auth/logout') return send(response, 204)
+  if (path === '/api/v1/auth/logout') {
+    state.calls.push(`logout ${request.headers.authorization === `Bearer ${STAFF_TOKEN}` ? 'staff' : 'other'}`)
+    return send(response, 204)
+  }
   if (path === '/api/v1/auth/login' && method === 'POST') {
     const body = (await readBody(request)) as { login?: string; password?: string } | null
+    const expiresAt = new Date(Date.now() + 3_600_000).toISOString()
+    if (body?.login === E2E_STAFF_LOGIN.login && body?.password === E2E_STAFF_LOGIN.password) {
+      return send(response, 200, { data: { token: STAFF_TOKEN, expires_at: expiresAt, user: STAFF_USER } })
+    }
     if (body?.login !== E2E_LOGIN.login || body?.password !== E2E_LOGIN.password) {
       return problem(response, 401, 'unauthorized')
     }
-    return send(response, 200, {
-      data: { token: STUDENT_TOKEN, expires_at: new Date(Date.now() + 3_600_000).toISOString(), user: USER },
-    })
+    return send(response, 200, { data: { token: STUDENT_TOKEN, expires_at: expiresAt, user: USER } })
   }
 
   if (request.headers.authorization !== `Bearer ${STUDENT_TOKEN}`) {
