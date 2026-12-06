@@ -1,30 +1,25 @@
 import { getTranslations } from 'next-intl/server'
 
-import type { UsageSummary } from '@scholarbot/api-client'
-import { Card } from '@scholarbot/ui'
+import type { ProgressSummary, UsageSummary } from '@scholarbot/api-client'
 
 export interface Props {
-  readonly usage: UsageSummary
+  readonly usage: UsageSummary | null
+  readonly progress: ProgressSummary | null
 }
 
 interface MeterProps {
   readonly label: string
   readonly used: number
   readonly limit: number
-  readonly ariaLabel: string
 }
 
 function usagePercent(used: number, limit: number): number {
-  if (limit <= 0) {
-    return 0
-  }
-
+  if (limit <= 0) return 0
   return Math.min(100, Math.max(0, Math.round((used / limit) * 100)))
 }
 
-function UsageMeter({ label, used, limit, ariaLabel }: MeterProps) {
+function UsageMeter({ label, used, limit }: MeterProps) {
   const percent = usagePercent(used, limit)
-
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-sm">
@@ -34,12 +29,12 @@ function UsageMeter({ label, used, limit, ariaLabel }: MeterProps) {
         </span>
       </div>
       <div
-        className="h-1.5 overflow-hidden rounded-full bg-border"
+        className="h-1.5 overflow-hidden rounded-full bg-surface-container"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        aria-label={ariaLabel}
+        aria-label={label}
       >
         <div className="h-full rounded-full bg-brand-600" style={{ width: `${percent}%` }} />
       </div>
@@ -47,31 +42,21 @@ function UsageMeter({ label, used, limit, ariaLabel }: MeterProps) {
   )
 }
 
-/**
- * Usage summary from `/me` (`usage_counters`).
- *
- * The backend enforces the limits; this is a read-only display so a student can
- * see how much of the daily allowance is left.
- */
-export async function UsageSummaryCard({ usage }: Props) {
+/** Today's AI questions and overall lessons completed. */
+export async function UsageSummaryCard({ usage, progress }: Props) {
   const t = await getTranslations('profile.progress')
 
+  if (!usage && !progress) return null
+
   return (
-    <Card title={t('title')}>
-      <div className="space-y-3">
-        <UsageMeter
-          label={t('questionsAsked')}
-          ariaLabel={t('questionsAsked')}
-          used={usage.tutor_questions_used}
-          limit={usage.tutor_questions_limit}
-        />
-        <UsageMeter
-          label={t('lessonsRead')}
-          ariaLabel={t('lessonsRead')}
-          used={usage.lessons_read}
-          limit={usage.lessons_read_limit}
-        />
-      </div>
-    </Card>
+    <section className="space-y-3 rounded-3xl border border-border bg-surface-raised p-5">
+      <h2 className="font-semibold leading-relaxed">{t('title')}</h2>
+      {usage && usage.limit > 0 ? (
+        <UsageMeter label={t('questionsAsked')} used={usage.used} limit={usage.limit} />
+      ) : null}
+      {progress ? (
+        <UsageMeter label={t('lessonsRead')} used={progress.completed} limit={progress.total} />
+      ) : null}
+    </section>
   )
 }

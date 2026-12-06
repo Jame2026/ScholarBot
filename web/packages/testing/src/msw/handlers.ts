@@ -72,33 +72,43 @@ export const handlers = [
     guarded(() => envelope(fixtures.entitlements)),
   ),
   http.get(
-    '*/api/v1/me/usage',
-    guarded(() => envelope(fixtures.usage)),
+    '*/api/v1/me/progress',
+    guarded(() => envelope(fixtures.progressSummary)),
+  ),
+  http.post('*/api/v1/me/lessons/:id/open', () => noContent()),
+  http.post('*/api/v1/me/lessons/:id/complete', ({ params }) =>
+    jsonResponse(
+      envelope({
+        lesson_id: String(params.id),
+        last_opened_at: '2025-01-15T09:30:00Z',
+        completed_at: '2025-01-15T09:45:00Z',
+      }),
+    ),
   ),
 
   // ---- catalog -----------------------------------------------------------
   http.get(
-    '*/api/v1/catalog/grades',
+    '*/api/v1/grades',
     guarded(() => envelope(fixtures.grades)),
   ),
   http.get(
-    '*/api/v1/catalog/subjects',
+    '*/api/v1/subjects',
     guarded(() => envelope(fixtures.subjects)),
   ),
   http.get(
-    '*/api/v1/catalog/chapters',
+    '*/api/v1/chapters',
     guarded(() => envelope(fixtures.chapters)),
   ),
   http.get(
-    '*/api/v1/catalog/lessons',
+    '*/api/v1/lessons',
     guarded(() => paginated(fixtures.lessons, fixtures.meta)),
   ),
-  http.get('*/api/v1/catalog/lessons/:id', ({ params }) => {
+  http.get('*/api/v1/lessons/:id', ({ params }) => {
     if (mockState.failWith) {
       const { status, code, message } = mockState.failWith
       return problemResponse(status, code, message)
     }
-    if (params.id !== fixtures.lessonDetail.public_id) {
+    if (params.id !== fixtures.lessonDetail.id) {
       return problemResponse(404, 'not_found', 'Lesson not found')
     }
     return jsonResponse(envelope(fixtures.lessonDetail))
@@ -109,39 +119,48 @@ export const handlers = [
     '*/api/v1/plans',
     guarded(() => envelope(fixtures.plans)),
   ),
-  http.post(
-    '*/api/v1/orders',
-    guarded(() => envelope(fixtures.order)),
-  ),
+  http.post('*/api/v1/orders', () => HttpResponse.json(envelope(fixtures.checkout), { status: 201 })),
   http.get('*/api/v1/orders/:id', ({ params }) => {
-    if (params.id !== fixtures.order.public_id) {
+    if (params.id !== fixtures.order.order_public_id) {
       return problemResponse(404, 'not_found', 'Order not found')
     }
     return jsonResponse(envelope(fixtures.order))
   }),
+  http.delete('*/api/v1/orders/:id', () => noContent()),
   http.post(
-    '*/api/v1/subscriptions/cancel',
-    guarded(() => envelope(fixtures.subscription)),
+    '*/api/v1/me/subscription/cancel',
+    guarded(() => envelope({ ...fixtures.subscription, cancel_at_period_end: true })),
   ),
 
   // ---- AI tutor ----------------------------------------------------------
+  http.get(
+    '*/api/v1/tutor/usage',
+    guarded(() => envelope(fixtures.usage)),
+  ),
   http.post(
     '*/api/v1/tutor/ask',
     guarded(() => envelope(fixtures.tutorAnswer)),
   ),
   http.post('*/api/v1/tutor/stream', () => {
+    const answer = fixtures.tutorAnswer
     const frames = [
-      { event: 'start', data: JSON.stringify({ type: 'start', message_id: 'msg_stream_01' }) },
-      { event: 'delta', data: JSON.stringify({ type: 'delta', text: 'សមីការ' }) },
-      { event: 'delta', data: JSON.stringify({ type: 'delta', text: 'ដឺក្រេទីពីរ' }) },
+      { type: 'sources', data: answer.sources },
+      { type: 'quota', data: answer.quota },
+      { type: 'delta', content: answer.content },
       {
-        event: 'sources',
-        data: JSON.stringify({ type: 'sources', sources: fixtures.tutorAnswer.sources }),
+        type: 'done',
+        data: {
+          conversation_id: answer.conversation_id,
+          message_id: answer.message_id,
+          refused: answer.refused,
+          degraded: answer.degraded,
+        },
       },
-      { event: 'done', data: JSON.stringify({ type: 'done', answer: fixtures.tutorAnswer }) },
     ]
 
-    const body = frames.map((frame) => `event: ${frame.event}\ndata: ${frame.data}\n\n`).join('')
+    const body = frames
+      .map((frame) => `event: ${frame.type}\ndata: ${JSON.stringify(frame)}\n\n`)
+      .join('')
 
     return new HttpResponse(body, {
       status: 200,
@@ -150,16 +169,7 @@ export const handlers = [
   }),
 
   // ---- feedback ----------------------------------------------------------
-  http.post('*/api/v1/feedback', () =>
-    jsonResponse(
-      envelope({
-        message_id: fixtures.tutorAnswer.message_id,
-        rating: 1 as const,
-        comment: null,
-        created_at: '2025-01-15T10:06:00Z',
-      }),
-    ),
-  ),
+  http.post('*/api/v1/tutor/messages/:id/feedback', () => noContent()),
 
   // ---- admin (/admin/v1) -----------------------------------------------
   http.get('*/admin/v1/overview', guarded(() => envelope(fixtures.adminOverview))),

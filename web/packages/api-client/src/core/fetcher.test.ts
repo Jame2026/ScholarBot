@@ -238,11 +238,11 @@ describe('createApiClient — query serialization', () => {
     ])
     const api = createApiClient({ baseUrl: BASE, fetchImpl })
 
-    await api.catalog.subjects('grd_012')
-    expect(calls[0]?.url).toBe(`${BASE}/catalog/subjects?grade_id=grd_012`)
+    await api.catalog.chapters('4', '2')
+    expect(calls[0]?.url).toBe(`${BASE}/chapters?grade_id=4&subject_id=2`)
 
-    await api.catalog.lessons({ chapter_id: 'chp_1', page: 1 })
-    expect(calls[1]?.url).toBe(`${BASE}/catalog/lessons?chapter_id=chp_1&page=1`)
+    await api.catalog.lessons({ chapter_id: '7', page: 1 })
+    expect(calls[1]?.url).toBe(`${BASE}/lessons?chapter_id=7&page=1`)
   })
 
   it('joins baseUrl and path without duplicate slashes', async () => {
@@ -312,7 +312,7 @@ describe('createApiClient — auth and headers', () => {
     const { fetchImpl, calls } = makeFetch([jsonResponse({ data: { public_id: 'ord_1' } })])
     const api = createApiClient({ baseUrl: BASE, fetchImpl })
 
-    await api.orders.create({ plan_id: 'pln_premium', currency: 'USD' })
+    await api.orders.create({ plan_price_id: 4 })
 
     const headers = calls[0]?.init?.headers as Record<string, string>
     expect(headers['Idempotency-Key']).toBeTruthy()
@@ -326,12 +326,12 @@ describe('createApiClient — auth and headers', () => {
     ])
     const api = createApiClient({ baseUrl: BASE, fetchImpl })
 
-    await api.orders.create({ plan_id: 'pln_premium', currency: 'USD' })
-    await api.orders.create({ plan_id: 'pln_premium', currency: 'USD' })
+    await api.orders.create({ plan_price_id: 4 })
+    await api.orders.create({ plan_price_id: 4 })
 
     const first = (calls[0]?.init?.headers as Record<string, string>)['Idempotency-Key']
     const second = (calls[1]?.init?.headers as Record<string, string>)['Idempotency-Key']
-    expect(first).toContain('order-pln_premium-USD-')
+    expect(first).toContain('order-4-')
     expect(first).not.toBe(second)
   })
 
@@ -343,6 +343,17 @@ describe('createApiClient — auth and headers', () => {
 
     expect(calls[0]?.init?.body).toBe(JSON.stringify({ init_data: 'query_id=abc&hash=def' }))
   })
+
+  it('signs in with email or phone and password', async () => {
+    const { fetchImpl, calls } = makeFetch([jsonResponse({ data: { token: 'tok' } })])
+    const api = createApiClient({ baseUrl: BASE, fetchImpl })
+
+    const session = await api.auth.login('012345678', 'secret-pass')
+
+    expect(session.token).toBe('tok')
+    expect(calls[0]?.url).toBe(BASE + '/auth/login')
+    expect(calls[0]?.init?.body).toBe(JSON.stringify({ login: '012345678', password: 'secret-pass' }))
+  })
 })
 
 describe('createApiClient — resource namespaces', () => {
@@ -352,7 +363,7 @@ describe('createApiClient — resource namespaces', () => {
 
     await api.catalog.lesson('lsn/with spaces')
 
-    expect(calls[0]?.url).toBe(`${BASE}/catalog/lessons/lsn%2Fwith%20spaces`)
+    expect(calls[0]?.url).toBe(`${BASE}/lessons/lsn%2Fwith%20spaces`)
   })
 
   it('builds admin paths and methods', async () => {
@@ -395,23 +406,52 @@ describe('createApiClient — resource namespaces', () => {
   })
 
   it('reads tutor usage through the tutor namespace', async () => {
-    const { fetchImpl, calls } = makeFetch([jsonResponse({ data: { tutor_questions_used: 3 } })])
+    const { fetchImpl, calls } = makeFetch([
+      jsonResponse({ data: { key: 'ai_questions_per_day', limit: 5, used: 3, remaining: 2 } }),
+    ])
     const api = createApiClient({ baseUrl: BASE, fetchImpl })
 
     const usage = await api.tutor.usage()
 
-    expect(usage.tutor_questions_used).toBe(3)
-    expect(calls[0]?.url).toBe(`${BASE}/me/usage`)
+    expect(usage.remaining).toBe(2)
+    expect(calls[0]?.url).toBe(`${BASE}/tutor/usage`)
   })
 
-  it('cancels the subscription behind an order', async () => {
-    const { fetchImpl, calls } = makeFetch([jsonResponse({ data: { public_id: 'sub_1' } })])
+  it('cancels an order with DELETE and the subscription through /me', async () => {
+    const { fetchImpl, calls } = makeFetch([
+      new Response(null, { status: 204 }),
+      jsonResponse({ data: { public_id: 'sub_1' } }),
+    ])
     const api = createApiClient({ baseUrl: BASE, fetchImpl })
 
-    await api.orders.cancel()
+    await expect(api.orders.cancel('01ORDER')).resolves.toBeUndefined()
+    await api.subscriptions.cancel()
 
-    expect(calls[0]?.init?.method).toBe('POST')
-    expect(calls[0]?.url).toBe(`${BASE}/subscriptions/cancel`)
+    expect(calls[0]?.init?.method).toBe('DELETE')
+    expect(calls[0]?.url).toBe(`${BASE}/orders/01ORDER`)
+    expect(calls[1]?.init?.method).toBe('POST')
+    expect(calls[1]?.url).toBe(`${BASE}/me/subscription/cancel`)
+  })
+
+  it('reads and records own lesson progress', async () => {
+    const { fetchImpl, calls } = makeFetch([
+      jsonResponse({ data: { completed: 1, total: 2, percent: 50, subjects: [], continue: null, completed_lesson_ids: ["6"] } }),
+      new Response(null, { status: 204 }),
+      jsonResponse({ data: { lesson_id: '6', last_opened_at: 'x', completed_at: 'y' } }),
+    ])
+    const api = createApiClient({ baseUrl: BASE, fetchImpl })
+
+    const summary = await api.me.progress()
+    await expect(api.me.openLesson('6')).resolves.toBeUndefined()
+    const done = await api.me.completeLesson('6')
+
+    expect(summary.percent).toBe(50)
+    expect(done.completed_at).toBe('y')
+    expect(calls.map((call) => `${call.init?.method ?? 'GET'} ${call.url}`)).toEqual([
+      `GET ${BASE}/me/progress`,
+      `POST ${BASE}/me/lessons/6/open`,
+      `POST ${BASE}/me/lessons/6/complete`,
+    ])
   })
 
   it('sends the audit reason as the body of review and role revoke', async () => {
@@ -428,24 +468,23 @@ describe('createApiClient — resource namespaces', () => {
   })
 
   it('sends feedback with an explicit rating', async () => {
-    const { fetchImpl, calls } = makeFetch([jsonResponse({ data: { message_id: 'msg_1' } })])
+    const { fetchImpl, calls } = makeFetch([new Response(null, { status: 204 })])
     const api = createApiClient({ baseUrl: BASE, fetchImpl })
 
-    await api.feedback.send('msg_1', -1, 'Not clear')
+    await api.feedback.send('msg_1', 'down', 'Not clear')
 
     expect(calls[0]?.init?.method).toBe('POST')
-    expect(calls[0]?.init?.body).toBe(
-      JSON.stringify({ message_id: 'msg_1', rating: -1, comment: 'Not clear' }),
-    )
+    expect(calls[0]?.url).toBe(`${BASE}/tutor/messages/msg_1/feedback`)
+    expect(calls[0]?.init?.body).toBe(JSON.stringify({ rating: 'down', comment: 'Not clear' }))
   })
 
-  it('omits the comment key when no comment is given', async () => {
-    const { fetchImpl, calls } = makeFetch([jsonResponse({ data: { message_id: 'msg_1' } })])
+  it('sends an empty comment when none is given', async () => {
+    const { fetchImpl, calls } = makeFetch([new Response(null, { status: 204 })])
     const api = createApiClient({ baseUrl: BASE, fetchImpl })
 
-    await api.feedback.send('msg_1', 1)
+    await api.feedback.send('msg_1', 'up')
 
-    expect(calls[0]?.init?.body).toBe(JSON.stringify({ message_id: 'msg_1', rating: 1 }))
+    expect(calls[0]?.init?.body).toBe(JSON.stringify({ rating: 'up', comment: '' }))
   })
 
   it('logs out with POST and resolves void', async () => {
@@ -461,9 +500,10 @@ describe('createApiClient — resource namespaces', () => {
 describe('createApiClient — SSE tutor stream', () => {
   it('parses frames and resolves the final answer', async () => {
     const body =
-      'event: start\ndata: {"type":"start","message_id":"msg_1"}\n\n' +
-      'event: delta\ndata: {"type":"delta","text":"សួស្តី"}\n\n' +
-      'event: done\ndata: {"type":"done","answer":{"message_id":"msg_1","answer_md":"សួស្តី","sources":[],"answered_at":"2025-01-15T10:00:00Z"}}\n\n'
+      'event: sources\ndata: {"type":"sources","data":[{"lesson_id":"6","section_id":null,"lesson_title":"សមីការ","score":0.8}]}\n\n' +
+      'event: quota\ndata: {"type":"quota","data":{"key":"ai_questions_per_day","limit":5,"used":3,"remaining":2}}\n\n' +
+      'event: delta\ndata: {"type":"delta","content":"សួស្តី"}\n\n' +
+      'event: done\ndata: {"type":"done","data":{"conversation_id":"c_1","message_id":"msg_1","refused":false,"degraded":false}}\n\n'
 
     const fetchImpl = vi.fn(
       async () =>
@@ -476,9 +516,16 @@ describe('createApiClient — SSE tutor stream', () => {
       events.push(event.type)
     })
 
-    expect(events).toEqual(['start', 'delta', 'done'])
-    expect(answer.answer_md).toBe('សួស្តី')
-    expect(answer.message_id).toBe('msg_1')
+    expect(events).toEqual(['sources', 'quota', 'delta', 'done'])
+    expect(answer).toEqual({
+      conversation_id: 'c_1',
+      message_id: 'msg_1',
+      content: 'សួស្តី',
+      sources: [{ lesson_id: '6', section_id: null, lesson_title: 'សមីការ', score: 0.8 }],
+      quota: { key: 'ai_questions_per_day', limit: 5, used: 3, remaining: 2 },
+      refused: false,
+      degraded: false,
+    })
   })
 
   it('throws ApiError on an error frame', async () => {
@@ -497,7 +544,7 @@ describe('createApiClient — SSE tutor stream', () => {
   })
 
   it('throws when the stream ends without a done frame', async () => {
-    const body = 'event: delta\ndata: {"type":"delta","text":"partial"}\n\n'
+    const body = 'event: delta\ndata: {"type":"delta","content":"partial"}\n\n'
     const fetchImpl = vi.fn(
       async () => new Response(body, { status: 200 }),
     ) as unknown as typeof fetch

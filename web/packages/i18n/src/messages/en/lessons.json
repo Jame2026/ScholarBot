@@ -41,7 +41,10 @@
     "saveProgress": "Progress is saved automatically",
     "noSections": "This lesson has no content yet.",
     "offlineAvailable": "Available offline",
-    "offlineSaved": "Saved for offline reading"
+    "offlineSaved": "Saved for offline reading",
+    "askTutor": "Ask the AI tutor about this exercise",
+    "saving": "Saving...",
+    "markFailed": "Could not save. Please try again."
   },
   "empty": {
     "title": "No lessons yet",
@@ -55,5 +58,24 @@
   },
   "continueLearning": "Continue learning",
   "recentlyRead": "Recently read",
-  "recommended": "Recommended for you"
+  "recommended": "Recommended for you",
+  "library": {
+    "greeting": "Hello {name} · today’s lessons",
+    "subtitle": "Pick a subject to read lessons and ask the AI tutor",
+    "reading": "Reading · {percent}",
+    "continue": "Continue",
+    "curriculum": "Curriculum",
+    "chapter": "Chapter {number}"
+  },
+  "progress": {
+    "title": "My progress",
+    "unavailable": "Your progress could not be loaded. Please try again.",
+    "overall": "Overall progress · {percent}",
+    "done": "{completed}/{total} lessons done",
+    "share": "Share lesson to Telegram",
+    "shareText": "I’m studying “{title}” on ScholarBot",
+    "empty": "Open a lesson to start tracking your progress.",
+    "bySubject": "By subject",
+    "subjectLessons": "{completed}/{total} lessons"
+  }
 }

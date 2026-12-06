@@ -16,7 +16,7 @@ func TestRoleMatrix(t *testing.T) {
 	}{
 		{
 			role:    RoleStudent,
-			allowed: []Permission{ProfileReadOwn, TutorAsk, OrderCreateOwn, DataExportOwn, DataDeleteOwn},
+			allowed: []Permission{ProfileReadOwn, TutorAsk, OrderCreateOwn, DataExportOwn, DataDeleteOwn, ProgressReadOwn, ProgressUpdateOwn},
 			denied:  []Permission{DashboardRead, LessonReadAny, UserRead, OrderReadAny, RefundCreate, AuditRead},
 		},
 		{

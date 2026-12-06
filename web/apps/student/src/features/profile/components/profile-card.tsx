@@ -1,41 +1,33 @@
 import { getTranslations } from 'next-intl/server'
 
+import type { MeResponse } from '@scholarbot/api-client'
 import type { Locale } from '@scholarbot/i18n'
-import { Card } from '@scholarbot/ui'
 import { formatDate } from '@scholarbot/utils'
 
-import type { SessionIdentity } from '@/shared/lib/session-identity'
+import { UserIcon } from '@/shared/components/icons'
 
 export interface Props {
-  readonly identity: SessionIdentity
-  readonly createdAt: string
+  readonly me: MeResponse
+  readonly gradeName: string | null
   readonly locale: Locale
 }
 
-/**
- * Student profile card.
- *
- * Shows the identity the backend resolved from Telegram; `initDataUnsafe` is
- * never used as an identity source (FRONTEND_ARCHITECTURE.md §6).
- */
-export async function ProfileCard({ identity, createdAt, locale }: Props) {
+/** The signed-in student's name, grade, and join date. */
+export async function ProfileCard({ me, gradeName, locale }: Props) {
   const t = await getTranslations('profile')
-  const fullName = [identity.first_name, identity.last_name].filter(Boolean).join(' ')
 
   return (
-    <Card title={fullName} description={t('telegram.title')}>
-      <dl className="grid gap-2 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-foreground-muted">{t('telegram.username')}</dt>
-          <dd className="text-right">
-            {identity.username ? `@${identity.username}` : t('telegram.noUsername')}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-foreground-muted">{t('accountSince', { date: '' })}</dt>
-          <dd className="text-right">{formatDate(createdAt, locale)}</dd>
-        </div>
-      </dl>
-    </Card>
+    <section className="flex items-center gap-4 rounded-3xl border border-border bg-surface-raised p-5">
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+        <UserIcon size={28} />
+      </span>
+      <div className="min-w-0 space-y-0.5">
+        <h2 className="truncate text-lg font-semibold leading-relaxed">{me.display_name}</h2>
+        {gradeName ? <p className="text-sm text-foreground-muted">{gradeName}</p> : null}
+        <p className="text-xs text-foreground-muted">
+          {t('accountSince', { date: formatDate(me.created_at, locale) })}
+        </p>
+      </div>
+    </section>
   )
 }

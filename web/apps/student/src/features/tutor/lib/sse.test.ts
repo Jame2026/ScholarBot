@@ -1,79 +1,67 @@
 import { describe, expect, it } from 'vitest'
 
+import type { TutorStreamEvent } from '@scholarbot/api-client'
+
 import { parseSseChunk, serializeSseEvent } from './sse'
 
 /**
  * The SSE parser is the boundary between the network and React state, so these
- * tests cover chunk splitting (mid-frame UTF-8 Khmer), malformed frames, and
+ * tests cover chunk splitting (mid-frame Khmer), malformed frames, and
  * round-tripping our own serializer.
  */
 describe('parseSseChunk', () => {
   it('parses complete frames and keeps the trailing partial frame', () => {
     const buffer = [
-      'data: {"type":"start","message_id":"msg_1"}',
+      'event: quota',
+      'data: {"type":"quota","data":{"key":"ai_questions_per_day","limit":5,"used":3,"remaining":2}}',
       '',
-      'data: {"type":"delta","text":"សួស្តី"}',
+      'data: {"type":"delta","content":"សួស្តី"}',
       '',
-      'data: {"type":"delta","te',
+      'data: {"type":"delta","con',
     ].join('\n')
 
     const { events, rest } = parseSseChunk(buffer)
 
-    expect(events).toHaveLength(2)
-    expect(events[0]).toEqual({ type: 'start', message_id: 'msg_1' })
-    expect(events[1]).toEqual({ type: 'delta', text: 'សួស្តី' })
+    expect(events).toEqual([
+      { type: 'quota', data: { key: 'ai_questions_per_day', limit: 5, used: 3, remaining: 2 } },
+      { type: 'delta', content: 'សួស្តី' },
+    ])
     expect(rest).toContain('"type":"delta"')
   })
 
   it('ignores malformed JSON and unknown event types instead of throwing', () => {
-    // A trailing blank line terminates the final frame; without it the last
-    // `data:` line is an incomplete frame and must stay in `rest`.
     const buffer = [
       'data: not-json',
       '',
       'data: {"type":"unknown_event"}',
       '',
-      'data: {"type":"delta","text":"ok"}',
+      'data: {"type":"delta","content":"ok"}',
       '',
       '',
     ].join('\n')
 
-    const { events } = parseSseChunk(buffer)
-
-    expect(events).toEqual([{ type: 'delta', text: 'ok' }])
+    expect(parseSseChunk(buffer).events).toEqual([{ type: 'delta', content: 'ok' }])
   })
 
   it('parses an error event with its backend code', () => {
-    const buffer = 'data: {"type":"error","code":"quota_exceeded","message":"no quota"}\n\n'
-    const { events } = parseSseChunk(buffer)
+    const { events } = parseSseChunk('data: {"type":"error","code":"quota_exceeded"}\n\n')
 
-    expect(events).toEqual([
-      { type: 'error', code: 'quota_exceeded', message: 'no quota' },
-    ])
+    expect(events).toEqual([{ type: 'error', code: 'quota_exceeded' }])
   })
 
-  it('parses the terminal done event with sources', () => {
-    const event = {
-      type: 'done' as const,
-      answer: {
-        message_id: 'msg_2',
-        answer_md: 'ចម្លើយ',
-        answered_at: '2026-01-01T00:00:00Z',
-        sources: [
-          {
-            lesson_id: 'lesson_1',
-            lesson_title_km: 'មេរៀន',
-            lesson_title_en: 'Lesson',
-            section_id: null,
-            score: 0.87,
-          },
-        ],
-      },
+  it('round-trips sources and the terminal done event', () => {
+    const sources: TutorStreamEvent = {
+      type: 'sources',
+      data: [{ lesson_id: '42', section_id: null, lesson_title: 'មេរៀន', score: 0.87 }],
+    }
+    const done: TutorStreamEvent = {
+      type: 'done',
+      data: { conversation_id: 'c_1', message_id: '501', refused: false, degraded: false },
     }
 
-    const parsed = parseSseChunk(`${serializeSseEvent(event)}\n`)
+    const parsed = parseSseChunk(serializeSseEvent(sources) + serializeSseEvent(done))
 
-    expect(parsed.events).toEqual([event])
+    expect(parsed.events).toEqual([sources, done])
   })
 
   it('handles an empty buffer without producing events', () => {

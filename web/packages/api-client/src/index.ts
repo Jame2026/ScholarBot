@@ -61,7 +61,6 @@ export type { AuthEndpoints, AuthSession, User } from './endpoints/auth'
 // --- endpoints: lessons / catalog --------------------------------------------
 export type {
   Chapter,
-  Curriculum,
   Grade,
   Lesson,
   LessonDetail,
@@ -76,7 +75,10 @@ export type {
 // --- endpoints: billing ------------------------------------------------------
 export type {
   BillingEndpoints,
+  BillingInterval,
+  ContinueLesson,
   EntitlementMap,
+  LessonProgress,
   MeEndpoints,
   MeResponse,
   Plan,
@@ -84,12 +86,16 @@ export type {
   PlansEndpoints,
   Subscription,
   SubscriptionsEndpoints,
+  SubjectProgress,
   SubscriptionStatus,
+  UpdateProfileInput,
+  ProgressSummary,
   UsageSummary,
 } from './endpoints/billing'
 
 // --- endpoints: orders -------------------------------------------------------
 export type {
+  Checkout,
   CreateOrderInput,
   Order,
   OrderStatus,
@@ -102,6 +108,7 @@ export { createOrderIdempotencyKey } from './endpoints/orders'
 export type {
   AskTutorInput,
   FeedbackEndpoints,
+  FeedbackRating,
   MessageFeedback,
   StreamRequestInit,
   StreamTransport,

@@ -1,28 +1,12 @@
-import type { Order } from '@scholarbot/api-client'
+import type { Checkout, Order } from '@scholarbot/api-client'
 
-/**
- * Checkout phases.
- *
- * Success is only ever the backend's word: `paid` appears here because
- * `GET /orders/{id}` reported it, never because a redirect or return URL looked
- * successful (FRONTEND_ARCHITECTURE.md §9.3).
- */
-export type CheckoutPhase =
-  | 'awaiting_payment'
-  | 'paid'
-  | 'failed'
-  | 'expired'
-  | 'refunded'
-  | 'error'
+/** Where the student is in the payment flow; only the backend decides "paid". */
+export type CheckoutPhase = 'awaiting_payment' | 'paid' | 'failed' | 'expired' | 'refunded' | 'error'
 
-/** Pollable lifecycle state for one order. */
 export interface CheckoutState {
   readonly phase: CheckoutPhase
-  /** Backend order status driving the phase. */
   readonly status: Order['status'] | null
-  /** i18n key describing the current phase (rendered by the component). */
   readonly messageKey: string | null
-  /** Number of polling attempts, used to soften the "still waiting" copy. */
   readonly attempts: number
 }
 
@@ -33,7 +17,6 @@ export const INITIAL_CHECKOUT_STATE: CheckoutState = {
   attempts: 0,
 }
 
-/** Statuses after which polling must stop. */
 export const TERMINAL_ORDER_STATUSES: readonly Order['status'][] = [
   'paid',
   'failed',
@@ -41,56 +24,45 @@ export const TERMINAL_ORDER_STATUSES: readonly Order['status'][] = [
   'refunded',
 ]
 
-/** True when the order reached a state that needs no more polling. */
 export function isTerminalStatus(status: Order['status']): boolean {
   return TERMINAL_ORDER_STATUSES.includes(status)
 }
 
-/** Phase implied by a backend order status. */
 export function phaseForStatus(status: Order['status']): CheckoutPhase {
   switch (status) {
     case 'paid':
-      return 'paid'
     case 'failed':
-      return 'failed'
     case 'expired':
-      return 'expired'
     case 'refunded':
-      return 'refunded'
-    case 'pending':
+      return status
     default:
       return 'awaiting_payment'
   }
 }
 
-/** Milliseconds between order polls; slow enough for cheap gateway polling. */
 export const CHECKOUT_POLL_INTERVAL_MS = 3_000
 
-/** Give up polling after roughly two minutes and offer a manual refresh. */
-export const CHECKOUT_POLL_TIMEOUT_MS = 120_000
-
-/** Serializable order snapshot returned by the status Server Action. */
+/** The order fields a checkout screen renders; the QR exists only right after creation. */
 export interface OrderSnapshot {
-  readonly public_id: string
+  readonly order_public_id: string
   readonly status: Order['status']
   readonly currency: Order['currency']
-  readonly amount_minor: string | number
-  readonly payment_url: string | null
-  readonly qr_string: string | null
+  readonly amount_minor: number
   readonly expires_at: string
-  readonly paid_at: string | null
+  readonly provider: string | null
+  readonly qr_payload: string | null
+  readonly payment_url: string | null
 }
 
-/** Narrows a full `Order` to what the client needs. */
-export function toOrderSnapshot(order: Order): OrderSnapshot {
+export function toOrderSnapshot(order: Order | Checkout): OrderSnapshot {
   return {
-    public_id: order.public_id,
+    order_public_id: order.order_public_id,
     status: order.status,
     currency: order.currency,
     amount_minor: order.amount_minor,
-    payment_url: order.payment_url,
-    qr_string: order.qr_string,
     expires_at: order.expires_at,
-    paid_at: order.paid_at,
+    provider: order.provider ?? null,
+    qr_payload: 'qr_payload' in order ? (order.qr_payload ?? null) : null,
+    payment_url: 'payment_url' in order ? (order.payment_url ?? null) : null,
   }
 }

@@ -4,6 +4,7 @@ import {
   adminListParams,
   makeAdminOrder,
   makeAdminOrderDetail,
+  makeCheckout,
   makeGrade,
   makeLesson,
   makeLessonDetail,
@@ -11,6 +12,7 @@ import {
   makeOrder,
   makePlan,
   makePlanPrice,
+  makeProgressSummary,
   makeSubscription,
   makeUser,
   meta,
@@ -20,41 +22,43 @@ describe('factory defaults', () => {
   it('builds a grade with stable, Khmer-first defaults', () => {
     const grade = makeGrade()
 
-    expect(grade.public_id).toBe('grd_012')
-    expect(grade.name_km).toBe('ថ្នាក់ទី ១២')
-    expect(grade.sort_order).toBe(12)
+    expect(grade.id).toBe('4')
+    expect(grade.name_km).toBe('ថ្នាក់ទី១០')
   })
 
-  it('builds a lesson linked to the default chapter/subject/grade', () => {
+  it('builds a published lesson linked to the default chapter', () => {
     const lesson = makeLesson()
 
     expect(lesson.status).toBe('published')
-    expect(lesson.chapter_id).toBe('chp_quadratic')
-    expect(lesson.published_at).not.toBeNull()
+    expect(lesson.chapter_id).toBe('7')
   })
 
-  it('builds a plan whose prices point at the plan', () => {
+  it('builds a plan priced in minor units with resolved entitlements', () => {
     const plan = makePlan()
 
-    expect(plan.prices.length).toBeGreaterThan(0)
-    expect(plan.prices[0]?.plan_id).toBe(plan.public_id)
-    expect(plan.entitlements['tutor.questions_per_day']).toBe(50)
+    expect(plan.prices[0]?.amount_minor).toBe(500)
+    expect(plan.prices[0]?.interval).toBe('month')
+    expect(plan.entitlements.limits.ai_questions_per_day).toBe(30)
   })
 
-  it('builds a pending order that has not been paid', () => {
+  it('builds a KHQR checkout awaiting payment', () => {
+    const checkout = makeCheckout()
     const order = makeOrder()
 
-    expect(order.status).toBe('pending')
-    expect(order.paid_at).toBeNull()
-    expect(order.amount_minor).toBe(299)
+    expect(checkout.qr_payload).toBeTruthy()
+    expect(order.status).toBe('awaiting_payment')
+    expect(order.paid_at).toBeUndefined()
   })
 
-  it('builds a me response with identity, entitlements, subscription, and quota', () => {
-    const me = makeMe()
+  it('builds a me response that is the profile', () => {
+    expect(makeMe().public_id).toBe(makeUser().public_id)
+  })
 
-    expect(me.user.public_id).toBe(makeUser().public_id)
-    expect(me.subscription?.status).toBe('active')
-    expect(me.usage.tutor_questions_limit).toBe(50)
+  it('builds a progress summary with a lesson to continue', () => {
+    const summary = makeProgressSummary()
+
+    expect(summary.percent).toBe(75)
+    expect(summary.continue?.lesson_id).toBe(makeLesson().id)
   })
 
   it('builds an order detail with the full money trail', () => {
@@ -74,30 +78,27 @@ describe('factory defaults', () => {
 
 describe('overrides', () => {
   it('overrides a scalar field without touching the rest', () => {
-    const lesson = makeLesson({ title_en: 'Overridden title' })
+    const lesson = makeLesson({ title_km: 'ចំណងជើងថ្មី' })
 
-    expect(lesson.title_en).toBe('Overridden title')
-    expect(lesson.public_id).toBe('lsn_quadratic_01')
+    expect(lesson.title_km).toBe('ចំណងជើងថ្មី')
+    expect(lesson.id).toBe('42')
   })
 
   it('overrides nested collections wholesale', () => {
-    const detail = makeLessonDetail({ sections: [], progress: null })
-
-    expect(detail.sections).toEqual([])
-    expect(detail.progress).toBeNull()
+    expect(makeLessonDetail({ sections: [] }).sections).toEqual([])
   })
 
   it('lets a plan price change currency and amount', () => {
-    const price = makePlanPrice({ currency: 'KHR', amount_minor: 1200000 })
+    const price = makePlanPrice({ currency: 'KHR', amount_minor: 20000 })
 
     expect(price.currency).toBe('KHR')
-    expect(price.amount_minor).toBe(1200000)
+    expect(price.amount_minor).toBe(20000)
   })
 
-  it('lets a subscription drop to cancelled', () => {
-    const subscription = makeSubscription({ status: 'cancelled', cancel_at_period_end: true })
+  it('lets a subscription be canceled at period end', () => {
+    const subscription = makeSubscription({ status: 'canceled', cancel_at_period_end: true })
 
-    expect(subscription.status).toBe('cancelled')
+    expect(subscription.status).toBe('canceled')
     expect(subscription.cancel_at_period_end).toBe(true)
   })
 })
@@ -105,10 +106,10 @@ describe('overrides', () => {
 describe('factory isolation', () => {
   it('returns a fresh object each call', () => {
     const first = makeUser()
-    const second = makeUser({ first_name: 'Chantha' })
+    const second = makeUser({ display_name: 'Chantha' })
 
     expect(second).not.toBe(first)
-    expect(first.first_name).toBe('Sophea')
+    expect(first.display_name).toBe('សុខា')
   })
 
   it('does not share nested arrays and objects between calls', () => {
@@ -116,9 +117,9 @@ describe('factory isolation', () => {
     const second = makePlan()
 
     first.prices.pop()
-    first.entitlements['tutor.questions_per_day'] = 0
+    first.entitlements.limits.ai_questions_per_day = 0
 
     expect(second.prices).toHaveLength(1)
-    expect(second.entitlements['tutor.questions_per_day']).toBe(50)
+    expect(second.entitlements.limits.ai_questions_per_day).toBe(30)
   })
 })

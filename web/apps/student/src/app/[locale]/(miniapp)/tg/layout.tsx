@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { connection } from 'next/server'
 
 import { MINIAPP_BASE_PATH } from '@/shared/constants/routes'
 import { MiniAppProviders } from '@/providers/miniapp-providers'
@@ -19,6 +20,8 @@ interface TelegramLayoutProps {
  * the Telegram WebView (§8).
  */
 export default async function TelegramLayout({ children, params }: TelegramLayoutProps) {
+  // Rendered per request so the CSP nonce reaches the scripts; a static page could not hydrate.
+  await connection()
   const { locale: raw } = await params
 
   if (!isValidLocale(raw)) {

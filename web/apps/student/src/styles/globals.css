@@ -23,6 +23,38 @@
   /* Lesson prose needs more air than UI chrome for stacked diacritics. */
   --leading-reading: 1.8;
   --leading-reading-large: 1.95;
+
+  --color-brand-50: #fff0ee;
+  --color-brand-100: #ffe2dc;
+  --color-brand-200: #ffb4a4;
+  --color-brand-300: #f08a74;
+  --color-brand-400: #d5664e;
+  --color-brand-500: #b4432c;
+  --color-brand-600: #932c17;
+  --color-brand-700: #7a2210;
+  --color-brand-800: #640d00;
+  --color-brand-900: #4a0a00;
+
+  --color-surface: #fff8f6;
+  --color-surface-muted: #fff0ee;
+  --color-surface-raised: #ffffff;
+  --color-surface-container: #ffe9e5;
+  --color-border: #dfc0b9;
+  --color-border-strong: #c9a39b;
+  --color-foreground: #241916;
+  --color-foreground-muted: #58423d;
+  --color-focus: #932c17;
+
+  --color-success-container: #dcfce7;
+  --color-warning-container: #fef3c7;
+  --color-info-container: #d5e3ff;
+  --color-on-info-container: #133155;
+  --color-tertiary: #005869;
+  --color-tertiary-container: #c1efff;
+
+  --radius-control-sm: 9999px;
+  --radius-control: 9999px;
+  --radius-control-lg: 9999px;
 }
 
 @layer base {
@@ -64,5 +96,44 @@
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+}
+
+/* Warm dark variant of the student palette (system preference or data-theme). */
+:root[data-theme='dark'] {
+  --color-surface: #1b1210;
+  --color-surface-muted: #261a17;
+  --color-surface-raised: #2f211d;
+  --color-surface-container: #3a2924;
+  --color-border: #53403b;
+  --color-border-strong: #6b5650;
+  --color-foreground: #f1dfda;
+  --color-foreground-muted: #d8c2bc;
+  --color-brand-50: #3a1d16;
+  --color-brand-100: #4a2219;
+  --color-success-container: #12351f;
+  --color-warning-container: #3b2a0c;
+  --color-info-container: #1d3153;
+  --color-on-info-container: #d5e3ff;
+  --color-tertiary-container: #0b3b46;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-surface: #1b1210;
+    --color-surface-muted: #261a17;
+    --color-surface-raised: #2f211d;
+    --color-surface-container: #3a2924;
+    --color-border: #53403b;
+    --color-border-strong: #6b5650;
+    --color-foreground: #f1dfda;
+    --color-foreground-muted: #d8c2bc;
+    --color-brand-50: #3a1d16;
+    --color-brand-100: #4a2219;
+    --color-success-container: #12351f;
+    --color-warning-container: #3b2a0c;
+    --color-info-container: #1d3153;
+    --color-on-info-container: #d5e3ff;
+    --color-tertiary-container: #0b3b46;
   }
 }

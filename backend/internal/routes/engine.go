@@ -23,14 +23,15 @@ type Deps struct {
 	Log *slog.Logger
 
 	// Controllers, one per surface area.
-	Health  *controllers.WebhookController
-	Auth    *controllers.AuthController
-	Catalog *controllers.CatalogController
-	Billing *controllers.BillingController
-	Orders  *controllers.OrderController
-	Tutor   *controllers.TutorController
-	Admin   *controllers.AdminController
-	Webhook *controllers.WebhookController
+	Health   *controllers.WebhookController
+	Auth     *controllers.AuthController
+	Catalog  *controllers.CatalogController
+	Progress *controllers.ProgressController
+	Billing  *controllers.BillingController
+	Orders   *controllers.OrderController
+	Tutor    *controllers.TutorController
+	Admin    *controllers.AdminController
+	Webhook  *controllers.WebhookController
 	// Docs is nil outside local, which leaves /docs unmounted.
 	Docs *controllers.DocsController
 
@@ -127,6 +128,9 @@ func registerClientAPI(router *gin.Engine, deps Deps) {
 		authed.GET("/me/subscription", need(authz.SubscriptionReadOwn), deps.Billing.Subscription)
 		authed.GET("/me/entitlements", need(authz.SubscriptionReadOwn), deps.Billing.Entitlements)
 		authed.POST("/me/subscription/cancel", need(authz.SubscriptionCancelOwn), deps.Billing.CancelSubscription)
+		authed.GET("/me/progress", need(authz.ProgressReadOwn), deps.Progress.Summary)
+		authed.POST("/me/lessons/:lessonId/open", need(authz.ProgressUpdateOwn), deps.Progress.Open)
+		authed.POST("/me/lessons/:lessonId/complete", need(authz.ProgressUpdateOwn), deps.Progress.Complete)
 
 		authed.POST("/orders", need(authz.OrderCreateOwn), middleware.RequireIdempotencyKey(), deps.Orders.Create)
 		authed.GET("/orders/:orderId", need(authz.OrderReadOwn), deps.Orders.Show)

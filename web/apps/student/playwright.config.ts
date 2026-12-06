@@ -26,6 +26,7 @@ export default defineConfig({
       name: 'telegram-webview-ios',
       use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' },
     },
+    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

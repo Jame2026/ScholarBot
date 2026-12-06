@@ -1,103 +1,54 @@
-import { ensureStubApi, expect, test } from './fixtures/e2e'
+import { expect, test, useStubApi } from './fixtures/e2e'
+import { E2E_ANSWER } from './fixtures/stub-api'
 
-/**
- * Ask-the-tutor flow.
- *
- * The SSE Route Handler is stubbed at the browser boundary with a real
- * `text/event-stream` body (it is a same-origin fetch, so `page.route` can serve
- * it), which exercises the client streaming path end to end: typing indicator,
- * streamed Khmer Markdown, source links, quota and thumbs feedback.
- */
+useStubApi()
+
 const QUESTION = 'តើសមីការ quadratic ដោះស្រាយដោយរបៀបណា?'
 
-const SOURCES = [
-  {
-    lesson_id: 'lesson_1',
-    lesson_title_km: 'សមីការ quadratic',
-    lesson_title_en: 'Quadratic equations',
-    section_id: null,
-    score: 0.91,
-  },
-]
+test.beforeEach(async ({ signIn }) => {
+  await signIn()
+})
 
-const ANSWER = {
-  message_id: 'msg_1',
-  answer_md: 'ដោះស្រាយដោយប្រើរូបមន្ត x = (-b ± √(b²-4ac)) / 2a។',
-  answered_at: '2026-01-01T00:00:00Z',
-  sources: SOURCES,
+async function ask(page: import('@playwright/test').Page, question: string): Promise<void> {
+  await page.getByLabel('សំណួររបស់អ្នក').fill(question)
+  await page.getByRole('button', { name: 'ផ្ញើ' }).click()
 }
 
-const SSE_BODY = [
-  `data: ${JSON.stringify({ type: 'start', message_id: 'msg_1' })}`,
-  '',
-  `data: ${JSON.stringify({ type: 'delta', text: 'ដោះស្រាយដោយប្រើរូបមន្ត ' })}`,
-  '',
-  `data: ${JSON.stringify({ type: 'delta', text: 'x = (-b ± √(b²-4ac)) / 2a។' })}`,
-  '',
-  `data: ${JSON.stringify({ type: 'sources', sources: SOURCES })}`,
-  '',
-  `data: ${JSON.stringify({ type: 'done', answer: ANSWER })}`,
-  '',
-  '',
-].join('\n')
-
-test.beforeAll(async () => {
-  await ensureStubApi()
-})
-
-test.beforeEach(async ({ signIn, page }) => {
-  await signIn()
-
-  await page.route('**/api/tutor/stream', async (route) => {
-    const body = route.request().postDataJSON() as { question?: string }
-    expect(body.question).toBe(QUESTION)
-
-    await route.fulfill({
-      status: 200,
-      headers: { 'content-type': 'text/event-stream; charset=utf-8' },
-      body: SSE_BODY,
-    })
-  })
-})
-
 test.describe('ask tutor', () => {
-  test('streams a Khmer answer with sources and per-message feedback', async ({ page }) => {
+  test('streams a Khmer answer through the relay with sources and feedback', async ({ page }) => {
     await page.goto('/km/tutor')
+    await ask(page, QUESTION)
 
-    await page.getByLabel('សំណួររបស់អ្នក').fill(QUESTION)
-    await page.getByRole('button', { name: 'ផ្ញើ' }).click()
-
-    // Streamed answer is rendered as sanitized Markdown; Khmer arrives intact.
-    await expect(page.getByRole('log')).toContainText('x = (-b ± √(b²-4ac)) / 2a។')
-
-    // The source points back at the lesson the answer was grounded in. A citation only
-    // knows the lesson id, so it goes through the lessons browser, which canonicalizes.
-    await expect(page.getByRole('link', { name: 'សមីការ quadratic' })).toHaveAttribute(
+    await expect(page.getByRole('log')).toContainText(E2E_ANSWER)
+    await expect(page.getByRole('link', { name: /សមីការ quadratic/ })).toHaveAttribute(
       'href',
-      '/km/lessons?lesson=lesson_1',
+      '/km/lessons?lesson=42',
     )
 
-    // Feedback is offered only for completed answers.
-    await expect(page.getByRole('button', { name: 'មានប្រយោជន៍' })).toBeVisible()
+    const helpful = page.getByRole('button', { name: 'មានប្រយោជន៍', exact: true })
+    await helpful.click()
+    await expect(helpful).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('shows the remaining daily quota and the upgrade path at the limit', async ({ page }) => {
+  test('prefills an exercise from the reader', async ({ page }) => {
+    await page.goto('/km/lessons/2/7/42')
+    await page.getByRole('link', { name: 'សួរគ្រូ AI អំពីលំហាត់នេះ' }).click()
+
+    await expect(page).toHaveURL(/\/km\/tutor\?/)
+    await expect(page.getByLabel('សំណួររបស់អ្នក')).toHaveValue('ចូរដោះស្រាយ x² - 5x + 6 = 0។')
+  })
+
+  test('counts down the daily quota and locks the composer at the limit', async ({ page }) => {
     await page.goto('/km/tutor')
+    await expect(page.getByText('នៅសល់ 2 ក្នុង 2')).toBeVisible()
 
-    // Entitlement from the stub: 2 questions a day, none used yet.
-    await expect(page.getByText(/ក្នុង 2 សំណួរ/)).toBeVisible()
+    await ask(page, QUESTION)
+    await expect(page.getByRole('log')).toContainText(E2E_ANSWER)
+    await expect(page.getByText('នៅសល់ 1 ក្នុង 2')).toBeVisible()
 
-    // Spend both questions.
-    await page.getByLabel('សំណួររបស់អ្នក').fill(QUESTION)
-    await page.getByRole('button', { name: 'ផ្ញើ' }).click()
-    await expect(page.getByRole('log')).toContainText('x = (-b ± √(b²-4ac)) / 2a។')
-
-    await page.getByLabel('សំណួររបស់អ្នក').fill(`${QUESTION} ២`)
-    await page.getByRole('button', { name: 'ផ្ញើ' }).click()
-    await expect(page.getByRole('log')).toContainText('x = (-b ± √(b²-4ac)) / 2a។')
-
-    // At the limit the composer locks and the upgrade path appears.
-    await expect(page.getByRole('link', { name: 'ដំឡើងគម្រោង' })).toHaveAttribute(
+    await ask(page, `${QUESTION} ២`)
+    await expect(page.getByText('អ្នកបានប្រើសំណួរប្រចាំថ្ងៃអស់ហើយ')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'ដំឡើងកញ្ចប់ ដើម្បីសួរបន្ថែម' })).toHaveAttribute(
       'href',
       '/km/subscription',
     )

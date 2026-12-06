@@ -21,24 +21,25 @@ interface UseTutorChatOptions {
   readonly initialQuota: TutorQuota
 }
 
+interface SendInput {
+  readonly question: string
+  readonly subjectId?: string
+}
+
 interface UseTutorChatValue {
   readonly messages: readonly ChatMessage[]
   readonly status: ChatStatus
-  /** i18n key for the last failure (Khmer copy is resolved by the component). */
   readonly errorKey: string | null
   readonly quota: TutorQuota
   readonly canAsk: boolean
-  readonly send: (input: { question: string; lessonId?: string }) => Promise<void>
+  readonly send: (input: SendInput) => Promise<void>
   readonly clearError: () => void
 }
 
 /**
- * Tutor conversation state and SSE streaming.
- *
- * This is the one place in the student app that talks to the streaming Route
- * Handler: components never call `fetch` directly (FRONTEND_ARCHITECTURE.md §4).
- * Timeouts and aborts are converted into i18n keys so the UI can render Khmer
- * error states instead of raw transport errors.
+ * Tutor conversation state. Posts to the same-origin `/api/tutor/stream` relay
+ * (the token stays in the httpOnly cookie) and folds SSE frames into the
+ * assistant bubble as they arrive.
  */
 export function useTutorChat({ initialQuota }: UseTutorChatOptions): UseTutorChatValue {
   const [messages, setMessages] = useState<readonly ChatMessage[]>([])
@@ -47,57 +48,62 @@ export function useTutorChat({ initialQuota }: UseTutorChatOptions): UseTutorCha
   const [quota, setQuota] = useState<TutorQuota>(initialQuota)
   const abortRef = useRef<AbortController | null>(null)
 
-  const applyEvent = useCallback((event: TutorStreamEvent, assistantId: string) => {
-    setMessages((current) =>
-      current.map((message) => {
-        if (message.id !== assistantId) {
-          return message
-        }
+  const updateAssistant = useCallback(
+    (assistantId: string, update: (message: ChatMessage) => ChatMessage) => {
+      setMessages((current) =>
+        current.map((message) => (message.id === assistantId ? update(message) : message)),
+      )
+    },
+    [],
+  )
 
-        switch (event.type) {
-          case 'start':
-            return { ...message, messageId: event.message_id }
-          case 'delta':
-            return { ...message, content: message.content + event.text }
-          case 'sources':
-            return { ...message, sources: event.sources }
-          case 'done':
-            return {
-              ...message,
-              content: event.answer.answer_md,
-              messageId: event.answer.message_id,
-              sources: event.answer.sources,
-              streaming: false,
-            }
-          case 'error':
-            return { ...message, streaming: false, errorKey: errorKeyFromCode(event.code) }
-          default:
-            return message
+  const applyEvent = useCallback(
+    (event: TutorStreamEvent, assistantId: string) => {
+      switch (event.type) {
+        case 'sources':
+          updateAssistant(assistantId, (message) => ({ ...message, sources: event.data }))
+          return
+        case 'quota':
+          setQuota({ used: event.data.used, limit: event.data.limit })
+          return
+        case 'delta':
+          updateAssistant(assistantId, (message) => ({
+            ...message,
+            content: message.content + event.content,
+          }))
+          return
+        case 'done':
+          updateAssistant(assistantId, (message) => ({
+            ...message,
+            messageId: event.data.message_id,
+            streaming: false,
+          }))
+          return
+        case 'error': {
+          const key = errorKeyFromCode(event.code)
+          setErrorKey(key)
+          updateAssistant(assistantId, (message) => ({ ...message, streaming: false, errorKey: key }))
+          return
         }
-      }),
-    )
-  }, [])
+      }
+    },
+    [updateAssistant],
+  )
 
   const send = useCallback(
-    async ({ question, lessonId }: { question: string; lessonId?: string }) => {
-      const validation = askTutorSchema.safeParse({
-        question,
-        lesson_id: lessonId,
-      })
-
+    async ({ question, subjectId }: SendInput) => {
+      const validation = askTutorSchema.safeParse({ question, subject_id: subjectId })
       if (!validation.success) {
-        setErrorKey('errors.validation')
+        setErrorKey('errors.codes.validationError')
         return
       }
-
-      if (remainingQuota(quota) === 0) {
-        setErrorKey('errors.quotaExceeded')
+      if (quota.limit > 0 && remainingQuota(quota) === 0) {
+        setErrorKey('errors.codes.quotaExceeded')
         return
       }
 
       const studentMessage = createMessage({ role: 'user', content: validation.data.question })
       const assistantMessage = createMessage({ role: 'assistant', content: '', streaming: true })
-
       setMessages((current) => [...current, studentMessage, assistantMessage])
       setStatus('streaming')
       setErrorKey(null)
@@ -105,35 +111,32 @@ export function useTutorChat({ initialQuota }: UseTutorChatOptions): UseTutorCha
       const controller = new AbortController()
       abortRef.current = controller
       const timeout = window.setTimeout(() => controller.abort(), TUTOR_CLIENT_TIMEOUT_MS)
+      const fail = (key: string) => {
+        setErrorKey(key)
+        setStatus('error')
+        updateAssistant(assistantMessage.id, (message) => ({
+          ...message,
+          streaming: false,
+          errorKey: key,
+        }))
+      }
 
       try {
         const response = await fetch('/api/tutor/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
-          body: JSON.stringify({
-            question: validation.data.question,
-            lesson_id: validation.data.lesson_id,
-          }),
+          body: JSON.stringify(validation.data),
           signal: controller.signal,
         })
 
         if (!response.ok || !response.body) {
-          const key =
+          fail(
             response.status === 401
-              ? 'errors.unauthorized'
+              ? 'errors.codes.unauthorized'
               : response.status === 429
-                ? 'errors.quotaExceeded'
-                : 'errors.generic'
-
-          setErrorKey(key)
-          setStatus('error')
-          setMessages((current) =>
-            current.map((message) =>
-              message.id === assistantMessage.id
-                ? { ...message, streaming: false, errorKey: key }
-                : message,
-            ),
+                ? 'errors.codes.quotaExceeded'
+                : 'errors.codes.unknown',
           )
           return
         }
@@ -141,52 +144,33 @@ export function useTutorChat({ initialQuota }: UseTutorChatOptions): UseTutorCha
         const reader = response.body.getReader()
         const decoder = new TextDecoder()
         let buffer = ''
-
         for (;;) {
           const { done, value } = await reader.read()
-
-          if (done) {
-            break
-          }
-
+          if (done) break
           buffer += decoder.decode(value, { stream: true })
           const { events, rest } = parseSseChunk(buffer)
           buffer = rest
-
-          for (const event of events) {
-            applyEvent(event, assistantMessage.id)
-          }
+          for (const event of events) applyEvent(event, assistantMessage.id)
         }
-
         buffer += decoder.decode()
-        const tail = parseSseChunk(`${buffer}\n\n`)
-        for (const event of tail.events) {
+        for (const event of parseSseChunk(`${buffer}\n\n`).events) {
           applyEvent(event, assistantMessage.id)
         }
 
-        setStatus('idle')
-        setQuota((current) => ({ ...current, used: Math.min(current.limit, current.used + 1) }))
+        updateAssistant(assistantMessage.id, (message) => ({ ...message, streaming: false }))
+        setStatus((current) => (current === 'streaming' ? 'idle' : current))
       } catch (error) {
-        const key =
+        fail(
           error instanceof Error && error.name === 'AbortError'
-            ? 'errors.timeout'
-            : errorMessageKey(error)
-
-        setErrorKey(key)
-        setStatus('error')
-        setMessages((current) =>
-          current.map((message) =>
-            message.id === assistantMessage.id
-              ? { ...message, streaming: false, errorKey: key }
-              : message,
-          ),
+            ? 'tutor.errors.timeout'
+            : errorMessageKey(error),
         )
       } finally {
         window.clearTimeout(timeout)
         abortRef.current = null
       }
     },
-    [applyEvent, quota],
+    [applyEvent, quota, updateAssistant],
   )
 
   const clearError = useCallback(() => setErrorKey(null), [])
@@ -196,7 +180,7 @@ export function useTutorChat({ initialQuota }: UseTutorChatOptions): UseTutorCha
     status,
     errorKey,
     quota,
-    canAsk: remainingQuota(quota) > 0 && status !== 'streaming',
+    canAsk: !(quota.limit > 0 && remainingQuota(quota) === 0) && status !== 'streaming',
     send,
     clearError,
   }

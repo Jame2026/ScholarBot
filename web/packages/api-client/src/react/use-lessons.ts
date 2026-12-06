@@ -28,25 +28,25 @@ export function useGrades() {
   })
 }
 
-/** Subjects of a grade; all subjects when `gradeId` is omitted. */
-export function useSubjects(gradeId?: Id) {
+/** Every subject. */
+export function useSubjects() {
   const api = useApiClient()
 
   return useQuery({
-    queryKey: queryKeys.lessons.subjects(gradeId),
-    queryFn: () => api.catalog.subjects(gradeId),
+    queryKey: queryKeys.lessons.subjects(),
+    queryFn: () => api.catalog.subjects(),
     staleTime: CATALOG_STALE_MS,
   })
 }
 
-/** Chapters of a subject. Disabled until a subject is selected. */
-export function useChapters(subjectId: Id | undefined) {
+/** Chapters of one grade and subject. Disabled until both are chosen. */
+export function useChapters(gradeId: Id | undefined, subjectId: Id | undefined) {
   const api = useApiClient()
 
   return useQuery({
-    queryKey: queryKeys.lessons.chapters(subjectId ?? ''),
-    queryFn: () => api.catalog.chapters(subjectId as Id),
-    enabled: Boolean(subjectId),
+    queryKey: queryKeys.lessons.chapters(gradeId ?? '', subjectId ?? ''),
+    queryFn: () => api.catalog.chapters(gradeId as Id, subjectId as Id),
+    enabled: Boolean(gradeId && subjectId),
     staleTime: CATALOG_STALE_MS,
   })
 }

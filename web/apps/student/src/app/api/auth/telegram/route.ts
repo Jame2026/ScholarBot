@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 
 import { telegramAuthSchema } from '@/features/auth'
 import { errorResponse, errorResponseFrom, okResponse } from '@/server/http'
-import { signInWithTelegramInitData } from '@/server/telegram'
+import { signInWithTelegramInitData } from '@/server/sign-in'
 
 /**
  * Mini App sign-in (FRONTEND_ARCHITECTURE.md §6).

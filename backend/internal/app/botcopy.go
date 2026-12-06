@@ -2,12 +2,6 @@ package app
 
 import "strings"
 
-// botCopy is the bot's message catalog.
-//
-// Bot text lives here rather than inside handlers so no user-facing string is
-// hard-coded in business logic (CONVENTIONS.md §8). The same keys exist in
-// `i18n/km.yaml` and `i18n/en.yaml`; this table is the process-local copy the bot
-// renders with so it does not need a filesystem read per message.
 func botCopy(locale, key string, values map[string]string) string {
 	khmer := map[string]string{
 		"bot.start.welcome":           "សួស្តី {{name}}! សូមស្វាគមន៍មកកាន់ ScholarBot។ ចុចតំណដើម្បីបើកកម្មវិធី៖ {{nameapp}}",

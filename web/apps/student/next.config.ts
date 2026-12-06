@@ -16,6 +16,10 @@ import { MINIAPP_BASE_PATH } from './src/shared/constants/routes'
  */
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
+// The admin app runs as its own zone (basePath `/admin`); this app is the single
+// public origin and forwards the zone's paths to it. Read at build time.
+const adminZoneUrl = (process.env.ADMIN_ZONE_URL ?? 'http://127.0.0.1:3001').replace(/\/+$/, '')
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
@@ -33,11 +37,20 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: '/admin', destination: adminZoneUrl + '/admin' },
+        { source: '/admin/:path*', destination: adminZoneUrl + '/admin/:path*' },
+      ],
+    }
+  },
   async headers() {
     return [
       {
         // Defence in depth: the proxy also sets CSP with a per-request nonce.
-        source: '/:path*',
+        // The admin zone sends its own (stricter) headers.
+        source: '/:path((?!admin(?:/|$)).*)',
         headers: [...SECURITY_HEADERS],
       },
       {

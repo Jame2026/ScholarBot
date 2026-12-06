@@ -14,7 +14,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import { isApiError } from '../core/errors'
 import type { Id } from '../core/wire'
-import type { AskTutorInput, TutorAnswer, TutorSource } from '../endpoints/tutor'
+import type { AskTutorInput, FeedbackRating, TutorAnswer, TutorSource } from '../endpoints/tutor'
 import { queryKeys } from '../query-keys'
 import { useApiClient } from './api-client-provider'
 
@@ -100,15 +100,15 @@ export function useTutorChat(): UseTutorChatResult {
       try {
         const answer = await api.tutor.streamAnswer({ question: trimmed, ...context }, (event) => {
           if (event.type === 'delta') {
-            patchTutor((message) => ({ ...message, text: message.text + event.text }))
+            patchTutor((message) => ({ ...message, text: message.text + event.content }))
           } else if (event.type === 'sources') {
-            patchTutor((message) => ({ ...message, sources: event.sources }))
+            patchTutor((message) => ({ ...message, sources: event.data }))
           }
         })
 
         patchTutor((message) => ({
           ...message,
-          text: answer.answer_md,
+          text: answer.content,
           sources: answer.sources,
           status: 'done',
         }))
@@ -142,7 +142,7 @@ export function useTutorUsage() {
 /** Input for {@link useTutorFeedback}. */
 export interface SendTutorFeedbackInput {
   messageId: Id
-  rating: 1 | -1
+  rating: FeedbackRating
   comment?: string
 }
 
@@ -154,10 +154,8 @@ export function useTutorFeedback() {
   return useMutation({
     mutationFn: ({ messageId, rating, comment }: SendTutorFeedbackInput) =>
       api.feedback.send(messageId, rating, comment),
-    onSuccess: (feedback) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.tutor.feedback(feedback.message_id),
-      })
+    onSuccess: (_result, { messageId }) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tutor.feedback(messageId) })
     },
   })
 }

@@ -1,140 +1,130 @@
 /**
- * AI tutor: question answering (JSON and SSE), quota usage, and message feedback.
- *
- * Answers are asynchronous — the chat screen consumes the SSE stream and renders
- * sanitized Markdown only (FRONTEND_ARCHITECTURE.md §9.2). Sources are lesson
- * links, never raw model citations.
+ * AI tutor: ask (JSON or SSE stream), daily quota, and answer feedback.
  */
-
 import type { ApiTransport } from '../core/fetcher'
 import { ApiError, toApiError } from '../core/errors'
 import { parseSseJson, readSseStream } from '../core/sse'
-import type { Id, IsoDateTime } from '../core/wire'
+import type { Id } from '../core/wire'
 import type { UsageSummary } from './billing'
 
-/** Input for asking the tutor. */
+/** Grade and subject narrow retrieval to one curriculum. */
 export interface AskTutorInput {
   question: string
-  lesson_id?: Id
-  subject_id?: Id
-  grade_id?: Id
+  grade_id?: number
+  subject_id?: number
 }
 
-/** A lesson the tutor's answer cites. */
 export interface TutorSource {
   lesson_id: Id
-  lesson_title_km: string
-  lesson_title_en: string
   section_id: Id | null
+  lesson_title: string
   score: number
 }
 
-/** A completed tutor answer. */
 export interface TutorAnswer {
+  conversation_id: Id
   message_id: Id
-  answer_md: string
+  content: string
   sources: TutorSource[]
-  answered_at: IsoDateTime
+  quota: UsageSummary
+  /** The tutor declined (off-topic or unsafe); `content` explains why. */
+  refused: boolean
+  /** Answered from a fallback (weak retrieval or a cheaper model). */
+  degraded: boolean
 }
 
-/**
- * One event from the tutor SSE stream.
- *
- * Discriminated by `type`; `delta` carries incremental text and `done` the
- * final answer so a client can stream and then reconcile.
- */
-export type TutorStreamEvent =
-  | { type: 'start'; message_id: Id }
-  | { type: 'delta'; text: string }
-  | { type: 'sources'; sources: TutorSource[] }
-  | { type: 'done'; answer: TutorAnswer }
-  | { type: 'error'; code: string; message: string }
+interface StreamDone {
+  conversation_id: Id
+  message_id: Id
+  refused: boolean
+  degraded: boolean
+}
 
-/** Stored feedback on a tutor message. */
+/** One SSE frame of `POST /tutor/stream`. */
+export type TutorStreamEvent =
+  | { type: 'sources'; data: TutorSource[] }
+  | { type: 'quota'; data: UsageSummary }
+  | { type: 'delta'; content: string }
+  | { type: 'done'; data: StreamDone }
+  | { type: 'error'; code: string; data?: Record<string, unknown> }
+
+export type FeedbackRating = 'up' | 'down'
+
+/** Kept for callers that record what they sent. */
 export interface MessageFeedback {
   message_id: Id
-  rating: 1 | -1
+  rating: FeedbackRating
   comment: string | null
-  created_at: IsoDateTime
 }
 
-/** Raw request shape the streaming transport accepts. */
 export interface StreamRequestInit {
   headers: Record<string, string>
   body: unknown
   signal?: AbortSignal
 }
 
-/**
- * Low-level `fetch` seam used for SSE.
- *
- * `request()` decodes JSON, which is the wrong shape for `text/event-stream`, so
- * the client exposes this narrower seam instead of leaking `fetch` to features.
- */
 export type StreamTransport = (path: string, init: StreamRequestInit) => Promise<Response>
 
-/** Tutor namespace. */
 export interface TutorEndpoints {
-  /** Ask and wait for the full answer (no streaming). */
   ask: (input: AskTutorInput) => Promise<TutorAnswer>
-  /** Stream an answer over SSE, invoking `onEvent` per frame. */
+  /** Streams frames to `onEvent` and resolves with the assembled answer. */
   streamAnswer: (
     input: AskTutorInput,
     onEvent: (event: TutorStreamEvent) => void,
   ) => Promise<TutorAnswer>
-  /** Daily tutor quota snapshot (same resource as `me.usage`). */
   usage: () => Promise<UsageSummary>
 }
 
-/** Feedback namespace. */
 export interface FeedbackEndpoints {
-  /** Rate one tutor answer (`1` helpful, `-1` not). */
-  send: (messageId: Id, rating: 1 | -1, comment?: string) => Promise<MessageFeedback>
+  send: (messageId: Id, rating: FeedbackRating, comment?: string) => Promise<void>
 }
 
-/** Build the tutor endpoints on top of the shared transport. */
 export function createTutorEndpoints(http: ApiTransport, stream: StreamTransport): TutorEndpoints {
   return {
     ask: (input) => http.post<TutorAnswer>('/tutor/ask', input),
-    usage: () => http.get<UsageSummary>('/me/usage'),
+    usage: () => http.get<UsageSummary>('/tutor/usage'),
     streamAnswer: async (input, onEvent) => {
       const response = await stream('/tutor/stream', {
         headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json' },
         body: input,
       })
-
       if (!response.ok) throw await toApiError(response)
 
-      let answer: TutorAnswer | null = null
-
+      let content = ''
+      let sources: TutorSource[] = []
+      let quota: UsageSummary | null = null
       for await (const frame of readSseStream(response.body)) {
-        const payload = parseSseJson<TutorStreamEvent>(frame.data)
-        if (payload === null) continue
-
-        onEvent(payload)
-        if (payload.type === 'done') answer = payload.answer
-        if (payload.type === 'error') {
-          throw new ApiError(response.status, payload.code, payload.message)
+        const event = parseSseJson<TutorStreamEvent>(frame.data)
+        if (event === null) continue
+        onEvent(event)
+        switch (event.type) {
+          case 'sources':
+            sources = event.data
+            break
+          case 'quota':
+            quota = event.data
+            break
+          case 'delta':
+            content += event.content
+            break
+          case 'error':
+            throw new ApiError(response.status, event.code, event.code)
+          case 'done':
+            if (quota === null) break
+            return { ...event.data, content, sources, quota }
         }
       }
-
-      if (answer === null) {
-        throw new ApiError(response.status, 'stream_incomplete', 'The answer stream ended early')
-      }
-
-      return answer
+      throw new ApiError(response.status, 'stream_incomplete', 'The answer stream ended early')
     },
   }
 }
 
-/** Build the feedback endpoints on top of the shared transport. */
 export function createFeedbackEndpoints(http: ApiTransport): FeedbackEndpoints {
   return {
-    send: (messageId, rating, comment) =>
-      http.post<MessageFeedback>('/feedback', {
-        message_id: messageId,
-        rating,
-        ...(comment === undefined ? {} : { comment }),
-      }),
+    send: async (messageId, rating, comment) => {
+      await http.request<void>('POST', `/tutor/messages/${encodeURIComponent(messageId)}/feedback`, {
+        body: { rating, comment: comment ?? '' },
+      })
+    },
   }
 }

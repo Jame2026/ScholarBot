@@ -1,19 +1,9 @@
-import { ensureStubApi, expect, test } from './fixtures/e2e'
+import { expect, test, useStubApi } from './fixtures/e2e'
+import { E2E_LOGIN } from './fixtures/stub-api'
 
-/**
- * Login and session behaviour.
- *
- * The stub API stands in for the backend, so the assertions are about the
- * browser-facing contract: anonymous visitors are bounced by the proxy to
- * `/[locale]/login`, and a valid session cookie renders the authenticated shell.
- *
- * The Mini App handshake cannot complete outside Telegram (there is no `initData`),
- * which is exactly the browser fallback §8 requires — and the reason nothing is ever
- * written to `localStorage`.
- */
-test.beforeAll(async () => {
-  await ensureStubApi()
-})
+useStubApi()
+
+const formAlert = '[role="alert"]:not(#__next-route-announcer__)'
 
 test.describe('login', () => {
   test('redirects anonymous visitors from the app shell to the login page', async ({ page }) => {
@@ -23,12 +13,29 @@ test.describe('login', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('ScholarBot')
   })
 
-  test('renders the authenticated app shell with a session cookie', async ({ page, signIn }) => {
-    await signIn()
-    await page.goto('/km/lessons')
+  test('signs in with a phone number and password, never storing the token', async ({ page }) => {
+    await page.goto('/km/login')
+    await page.getByLabel('អ៊ីមែល ឬលេខទូរស័ព្ទ').fill(E2E_LOGIN.login)
+    await page.getByLabel('ពាក្យសម្ងាត់').fill(E2E_LOGIN.password)
+    await page.getByRole('button', { name: 'ចូល', exact: true }).click()
 
-    await expect(page.getByRole('heading', { level: 1, name: 'មេរៀន' })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: /ម៉ឺនុយ|menu/i })).toBeVisible()
+    await expect(page).toHaveURL(/\/km\/lessons$/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('សួស្តី សុភា')
+
+    const cookies = await page.context().cookies()
+    expect(cookies.find((cookie) => cookie.name === 'sb_session')?.httpOnly).toBe(true)
+    const storedKeys = await page.evaluate(() => Object.keys(window.localStorage))
+    expect(storedKeys.filter((key) => /token|session|auth/i.test(key))).toEqual([])
+  })
+
+  test('shows a localized error for a wrong password', async ({ page }) => {
+    await page.goto('/km/login')
+    await page.getByLabel('អ៊ីមែល ឬលេខទូរស័ព្ទ').fill(E2E_LOGIN.login)
+    await page.getByLabel('ពាក្យសម្ងាត់').fill('wrong-password')
+    await page.getByRole('button', { name: 'ចូល', exact: true }).click()
+
+    await expect(page.locator(formAlert)).toContainText('មិនត្រឹមត្រូវ')
+    await expect(page).toHaveURL(/\/km\/login/)
   })
 
   test('the Mini App entry renders in a browser and stores no token', async ({ page }) => {
@@ -37,7 +44,6 @@ test.describe('login', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByRole('link', { name: 'មេរៀន' })).toBeVisible()
 
-    // Outside Telegram there is no initData, so no credential may be persisted.
     const storedKeys = await page.evaluate(() => Object.keys(window.localStorage))
     expect(storedKeys.filter((key) => /token|session|auth/i.test(key))).toEqual([])
   })

@@ -14,7 +14,10 @@
     "active": "Active",
     "grace": "Grace period",
     "expired": "Expired",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "pending": "Pending",
+    "past_due": "Payment due",
+    "canceled": "Canceled"
   },
   "cancel": {
     "button": "Cancel subscription",
@@ -39,5 +42,13 @@
     "unlimited": "Unlimited"
   },
   "billingHistory": "Billing history",
-  "noBillingHistory": "No payments yet"
+  "noBillingHistory": "No payments yet",
+  "plans": {
+    "title": "Plans",
+    "subtitle": "Pay with KHQR from any Cambodian bank app",
+    "questionsPerDay": "{count} AI questions a day",
+    "current": "Current plan",
+    "payKhqr": "Pay with KHQR",
+    "backToPlans": "Back to plans"
+  }
 }

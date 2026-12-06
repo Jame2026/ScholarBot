@@ -76,14 +76,19 @@ func ToGradeResources(grades []catalog.Grade) []GradeResource {
 func ToSubjectResources(subjects []catalog.Subject) []SubjectResource {
 	out := make([]SubjectResource, 0, len(subjects))
 	for _, subject := range subjects {
-		out = append(out, SubjectResource{
-			ID:     itoa(subject.ID),
-			Code:   subject.Code,
-			NameKm: subject.NameKm,
-			NameEn: subject.NameEn,
-		})
+		out = append(out, ToSubjectResource(subject))
 	}
 	return out
+}
+
+// ToSubjectResource shapes one subject.
+func ToSubjectResource(subject catalog.Subject) SubjectResource {
+	return SubjectResource{
+		ID:     itoa(subject.ID),
+		Code:   subject.Code,
+		NameKm: subject.NameKm,
+		NameEn: subject.NameEn,
+	}
 }
 
 // ToChapterResources shapes every chapter.

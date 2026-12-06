@@ -14,16 +14,10 @@ import (
 	"github.com/Jame2026/ScholarBot/internal/platform/queue"
 )
 
-// Registrar is implemented by each module's job handler set. The worker process
-// registers them all; no module needs to know the others exist.
 type Registrar interface {
 	Register(q queue.Queue) error
 }
 
-// JobRegistrars returns every module's background handler set.
-//
-// Handlers live in `<module>/jobs/` (ARCHITECTURE.md §5) and are listed here so the
-// set of jobs a worker can run is auditable in one place.
 func (c *Container) JobRegistrars() []Registrar {
 	return []Registrar{
 		paymentsjobs.WebhookHandler{Payments: c.Payments},
@@ -52,10 +46,7 @@ func (c *Container) RegisterJobs(q queue.Queue) ([]string, error) {
 	return names, nil
 }
 
-// SchedulerTasks returns the time-based work the scheduler process runs.
-//
-// Each task is idempotent and safe to re-run; the scheduler only decides when to
-// call them (CONVENTIONS.md §12).
+
 func (c *Container) SchedulerTasks() []ScheduledTask {
 	log := c.Log
 	return []ScheduledTask{

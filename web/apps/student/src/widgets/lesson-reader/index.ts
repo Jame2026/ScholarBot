@@ -1,5 +1,3 @@
-export { LessonNav } from './lesson-nav'
-export { LessonNavSkeleton } from './lesson-nav-skeleton'
 export { LessonReader } from './lesson-reader'
 export { LessonReaderBody } from './lesson-reader-body'
 export { LessonSections } from './lesson-sections'

@@ -60,7 +60,7 @@ export function checkoutPollReducer(
       return {
         phase,
         status: event.order.status,
-        messageKey: `checkout.status.${event.order.status}`,
+        messageKey: phase === 'awaiting_payment' ? 'checkout.status.pending' : `checkout.status.${phase}`,
         attempts: state.attempts + 1,
       }
     }

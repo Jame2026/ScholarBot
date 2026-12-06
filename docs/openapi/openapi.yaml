@@ -198,6 +198,52 @@ paths:
                   data: { $ref: '#/components/schemas/Subscription' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /api/v1/me/progress:
+    get:
+      tags: [me, catalog]
+      summary: Own lesson progress, per subject, with the lesson to continue
+      description: |
+        Counts published lessons in the caller's grade (every published lesson
+        when no grade is set). Requires `progress:read:own`.
+      responses:
+        '200':
+          description: Progress summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ProgressSummary' }
+
+  /api/v1/me/lessons/{lessonId}/open:
+    post:
+      tags: [me, catalog]
+      summary: Record that the caller is reading a published lesson
+      description: Updates "continue reading". Requires `progress:update:own`.
+      parameters:
+        - { in: path, name: lessonId, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Recorded }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/me/lessons/{lessonId}/complete:
+    post:
+      tags: [me, catalog]
+      summary: Mark a published lesson done
+      description: Idempotent; repeating keeps the first completion time. Requires `progress:update:own`.
+      parameters:
+        - { in: path, name: lessonId, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The lesson's progress
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/LessonProgress' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/v1/plans:
     get:
       tags: [billing]
@@ -952,6 +998,44 @@ components:
         code: { type: string }
         name_km: { type: string }
         name_en: { type: string }
+
+    ProgressSummary:
+      type: object
+      properties:
+        completed: { type: integer }
+        total: { type: integer }
+        percent: { type: integer, description: 'Rounded half up; 0 when total is 0' }
+        subjects:
+          type: array
+          items:
+            type: object
+            properties:
+              subject: { $ref: '#/components/schemas/Subject' }
+              completed: { type: integer }
+              total: { type: integer }
+              percent: { type: integer }
+        continue:
+          nullable: true
+          type: object
+          description: Newest opened, unfinished published lesson
+          properties:
+            lesson_id: { type: string }
+            chapter_id: { type: string }
+            subject_id: { type: string }
+            title_km: { type: string }
+            number: { type: integer }
+            opened_at: { type: string, format: date-time }
+        completed_lesson_ids:
+          type: array
+          description: Done lessons in scope, in curriculum order
+          items: { type: string }
+
+    LessonProgress:
+      type: object
+      properties:
+        lesson_id: { type: string }
+        last_opened_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time, nullable: true }
 
     Chapter:
       type: object

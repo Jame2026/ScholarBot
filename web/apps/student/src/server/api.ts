@@ -70,12 +70,13 @@ export function getUserApiClient(): ServerApiClient {
  * Client for the auth exchange itself.
  *
  * Anonymous (there is no session yet) and `no-store` (a token response must never
- * be cached).
+ * be cached). Pass `token` only to revoke a session that was just issued.
  */
-export function getAuthApiClient(): ServerApiClient {
+export function getAuthApiClient(token?: string): ServerApiClient {
   return createApiClient({
     baseUrl: baseUrl(),
     fetchImpl: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+    ...(token ? { getToken: () => token } : {}),
     headers: { ...CLIENT_HEADERS },
   })
 }

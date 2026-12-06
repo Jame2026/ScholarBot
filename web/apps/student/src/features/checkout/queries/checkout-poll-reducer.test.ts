@@ -10,14 +10,14 @@ import { checkoutPollReducer, isTerminalPhase } from './checkout-poll-reducer'
  */
 function order(status: OrderSnapshot['status']): OrderSnapshot {
   return {
-    public_id: 'order_1',
+    order_public_id: 'order_1',
     status,
     currency: 'USD',
     amount_minor: 500,
-    payment_url: 'https://gateway.example/pay/1',
-    qr_string: '000201010212',
     expires_at: '2026-01-01T00:15:00Z',
-    paid_at: status === 'paid' ? '2026-01-01T00:05:00Z' : null,
+    provider: 'bakong',
+    qr_payload: '000201010212',
+    payment_url: null,
   }
 }
 
@@ -25,12 +25,12 @@ describe('checkoutPollReducer', () => {
   it('starts awaiting payment and counts polls', () => {
     const once = checkoutPollReducer(INITIAL_CHECKOUT_STATE, {
       type: 'order',
-      order: order('pending'),
+      order: order('awaiting_payment'),
     })
-    const twice = checkoutPollReducer(once, { type: 'order', order: order('pending') })
+    const twice = checkoutPollReducer(once, { type: 'order', order: order('awaiting_payment') })
 
     expect(twice.phase).toBe('awaiting_payment')
-    expect(twice.status).toBe('pending')
+    expect(twice.status).toBe('awaiting_payment')
     expect(twice.attempts).toBe(2)
   })
 
@@ -63,7 +63,7 @@ describe('checkoutPollReducer', () => {
       order: order('paid'),
     })
 
-    expect(checkoutPollReducer(paid, { type: 'order', order: order('pending') })).toBe(paid)
+    expect(checkoutPollReducer(paid, { type: 'order', order: order('awaiting_payment') })).toBe(paid)
     expect(checkoutPollReducer(paid, { type: 'order', order: order('failed') })).toBe(paid)
     expect(
       checkoutPollReducer(paid, { type: 'error', messageKey: 'errors.network' }),
@@ -86,7 +86,7 @@ describe('checkoutPollReducer', () => {
       type: 'error',
       messageKey: 'errors.network',
     })
-    const recovered = checkoutPollReducer(errored, { type: 'order', order: order('pending') })
+    const recovered = checkoutPollReducer(errored, { type: 'order', order: order('awaiting_payment') })
 
     expect(recovered.phase).toBe('awaiting_payment')
     expect(recovered.messageKey).toBe('checkout.status.pending')

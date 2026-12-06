@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Button, useToast } from '@scholarbot/ui';
@@ -8,6 +7,7 @@ import { Button, useToast } from '@scholarbot/ui';
 import { useTranslate } from '@/i18n/locale-provider';
 import { Icon } from '@/shared/components/icon';
 import { readCsrfToken } from '@/shared/lib/csrf-client';
+import { SHARED_LOGIN_PATH, withBasePath } from '@/shared/constants/routes';
 
 /**
  * Signs the staff member out through the logout Route Handler.
@@ -17,7 +17,6 @@ import { readCsrfToken } from '@/shared/lib/csrf-client';
  * double-submit CSRF token and only navigates once the cookie is gone.
  */
 export function SignOutButton({ compact = false }: { compact?: boolean }) {
-  const router = useRouter();
   const t = useTranslate();
   const { toast } = useToast();
   const [pending, setPending] = useState(false);
@@ -25,7 +24,7 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
   async function handleSignOut() {
     setPending(true);
     try {
-      const response = await fetch('/api/auth/logout', {
+      const response = await fetch(withBasePath('/api/auth/logout'), {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -39,8 +38,7 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
         return;
       }
       toast({ title: t('auth.signOutSuccess'), variant: 'success' });
-      router.replace('/login');
-      router.refresh();
+      window.location.assign(SHARED_LOGIN_PATH);
     } catch {
       toast({ title: t('common.errorTitle'), variant: 'danger' });
     } finally {

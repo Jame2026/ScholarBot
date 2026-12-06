@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="km"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScholarBot — គម្រោង និងការទូទាត់ KHQR · Plans &amp; Checkout</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#932C17',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#B4432C',
+        'light-on-primary-container': '#FFE2DC',
+        'light-secondary': '#455F87',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B5D0FD',
+        'light-on-secondary-container': '#133155',
+        'light-tertiary': '#005869',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#007288',
+        'light-on-tertiary-container': '#C1EFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#241916',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#EBD5D1',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0EE',
+        'light-surface-container': '#FFE9E5',
+        'light-surface-container-high': '#FAE3DF',
+        'light-surface-container-highest': '#F4DED9',
+        'light-on-surface': '#241916',
+        'light-surface-variant': '#FCDBD5',
+        'light-on-surface-variant': '#58423D',
+        'light-outline': '#8B716C',
+        'light-outline-variant': '#DFC0B9',
+        'light-inverse-surface': '#3B2D2B',
+        'light-inverse-on-surface': '#FFEDE9',
+        'light-inverse-primary': '#FFB4A4',
+        'dark-primary': '#FFB4A4',
+        'dark-on-primary': '#640D00',
+        'dark-primary-container': '#B4432C',
+        'dark-on-primary-container': '#FFE2DC',
+        'dark-secondary': '#ADC8F5',
+        'dark-on-secondary': '#133155',
+        'dark-secondary-container': '#2F4A70',
+        'dark-on-secondary-container': '#D5E3FF',
+        'dark-tertiary': '#80D2EB',
+        'dark-on-tertiary': '#003641',
+        'dark-tertiary-container': '#007288',
+        'dark-on-tertiary-container': '#C1EFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1B110E',
+        'dark-on-background': '#F4DED9',
+        'dark-surface': '#1B110E',
+        'dark-surface-dim': '#1B110E',
+        'dark-surface-bright': '#443633',
+        'dark-surface-container-lowest': '#160C09',
+        'dark-surface-container-low': '#241916',
+        'dark-surface-container': '#291D1A',
+        'dark-surface-container-high': '#342724',
+        'dark-surface-container-highest': '#3F322F',
+        'dark-on-surface': '#F4DED9',
+        'dark-surface-variant': '#58423D',
+        'dark-on-surface-variant': '#DFC0B9',
+        'dark-outline': '#A68A85',
+        'dark-outline-variant': '#58423D',
+        'dark-inverse-surface': '#F4DED9',
+        'dark-inverse-on-surface': '#3B2D2B',
+        'dark-inverse-primary': '#A73923',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Noto Sans Khmer"', 'sans-serif'],
+        'title': ['"Noto Sans Khmer"', 'sans-serif'],
+        'body': ['"Noto Sans Khmer"', 'sans-serif'],
+        'label': ['"Noto Sans Khmer"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '42px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Shared Mini App Header -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display text-title-md text-light-on-surface" data-design-text-token="title-md">ScholarBot</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">ថ្នាក់ទី១០ · Grade 10</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[24px] h-7 px-3 rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">3/5 AI</span>
+        </span>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="ប្តូរភាសា · Switch language" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container-high">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">ខ្មែរ</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Checkout Content -->
+    <main class="px-4 py-5 flex flex-col gap-5">
+      <section class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+          បង់ប្រាក់តាម KHQR · Checkout
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+          ស្កេន KHQR ដើម្បីដំណើរការគម្រោង Pro ភ្លាមៗ
+        </p>
+      </section>
+
+      <!-- Selected Plan Summary -->
+      <article class="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 flex items-center justify-between gap-3">
+        <div class="flex flex-col gap-0.5">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">គម្រោង Pro · ១ ខែ</span>
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">30 AI questions/day · Full Grade 10–12</span>
+        </div>
+        <div class="text-right shrink-0">
+          <span class="block font-mono text-title-lg text-light-primary tabular-nums" data-design-text-token="title-lg">20,000៛</span>
+          <span class="block font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">$5.00 USD</span>
+        </div>
+      </article>
+
+      <!-- KHQR Card -->
+      <section aria-label="KHQR Payment Code" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 shadow-sm flex flex-col items-center gap-4">
+        <div class="w-full flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-error-container text-light-on-error-container">
+            <span class="font-display text-label-sm" data-design-text-token="label-sm">KHQR · Bakong</span>
+          </span>
+          <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">Expires 14:32</span>
+        </div>
+
+        <!-- Inline SVG QR Placeholder -->
+        <div class="w-44 h-44 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 flex items-center justify-center">
+          <svg viewBox="0 0 100 100" class="w-full h-full text-light-on-surface" aria-label="KHQR payment code">
+            <rect x="6" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="5"></rect>
+            <rect x="14" y="14" width="10" height="10" fill="currentColor"></rect>
+            <rect x="68" y="6" width="26" height="26" fill="none" stroke="currentColor" stroke-width="5"></rect>
+            <rect x="76" y="14" width="10" height="10" fill="currentColor"></rect>
+            <rect x="6" y="68" width="26" height="26" fill="none" stroke="currentColor" stroke-width="5"></rect>
+            <rect x="14" y="76" width="10" height="10" fill="currentColor"></rect>
+            <rect x="42" y="10" width="8" height="8" fill="currentColor"></rect>
+            <rect x="54" y="18" width="8" height="8" fill="currentColor"></rect>
+            <rect x="40" y="38" width="20" height="20" fill="currentColor"></rect>
+            <rect x="10" y="42" width="12" height="8" fill="currentColor"></rect>
+            <rect x="70" y="44" width="18" height="10" fill="currentColor"></rect>
+            <rect x="46" y="70" width="12" height="12" fill="currentColor"></rect>
+            <rect x="72" y="72" width="18" height="18" fill="currentColor"></rect>
+          </svg>
+        </div>
+
+        <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">
+          Order: ord_01JECA11
+        </span>
+
+        <button type="button" class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">ខ្ញុំបានបង់ប្រាក់រួចហើយ · Check Status</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Shared Mini App Bottom Navigation -->
+    <nav aria-label="ម៉ឺនុយចម្បង · Primary Navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-20 bg-light-surface-container-lowest border-t border-light-outline-variant px-2 py-2 grid grid-cols-4 gap-1">
+      <a href="#lessons" class="flex flex-col items-center justify-center min-h-[48px] rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu_book</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">មេរៀន</span>
+      </a>
+      <a href="#tutor" class="flex flex-col items-center justify-center min-h-[48px] rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">smart_toy</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">គ្រូ AI</span>
+      </a>
+      <a href="#plans" aria-current="page" class="flex flex-col items-center justify-center min-h-[48px] rounded-md bg-light-surface-container text-light-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">workspace_premium</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">គម្រោង</span>
+      </a>
+      <a href="#profile" class="flex flex-col items-center justify-center min-h-[48px] rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">គណនី</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

@@ -20,12 +20,6 @@ import (
 	"github.com/Jame2026/ScholarBot/internal/platform/queue"
 )
 
-// The adapters below are the only place where two modules meet. Each one
-// implements a small interface that the consuming module defines, so no module
-// imports another module's package (ARCHITECTURE.md §6: "Modules talk to each
-// other through service interfaces").
-
-// newLLMClient builds the chat adapter.
 func newLLMClient(cfg *config.Config) (ai.LLMClient, error) {
 	return openai.NewClient(openai.Config{
 		Provider:    cfg.LLM.Provider,
@@ -37,7 +31,6 @@ func newLLMClient(cfg *config.Config) (ai.LLMClient, error) {
 	})
 }
 
-// newEmbedder builds the embeddings adapter.
 func newEmbedder(cfg *config.Config) (ai.Embedder, error) {
 	return openai.NewEmbedder(openai.EmbedderConfig{
 		BaseURL:    cfg.LLM.BaseURL,
@@ -48,13 +41,11 @@ func newEmbedder(cfg *config.Config) (ai.Embedder, error) {
 	})
 }
 
-// entitlementReader adapts billing's entitlement lookups for the AI and telegram
-// modules, both of which only need "is this limit/flag granted".
+
 type entitlementReader struct {
 	billing billing.Service
 }
 
-// LimitFor returns the numeric limit for a quota key.
 func (r *entitlementReader) LimitFor(ctx context.Context, userID int64, key string) (int64, bool, error) {
 	entitlements, err := r.billing.EntitlementsFor(ctx, userID)
 	if err != nil {
@@ -64,12 +55,12 @@ func (r *entitlementReader) LimitFor(ctx context.Context, userID int64, key stri
 	return limit, ok, nil
 }
 
-// CanFor reports whether a boolean entitlement is granted.
+
 func (r *entitlementReader) CanFor(ctx context.Context, userID int64, key string) (bool, error) {
 	return r.billing.Can(ctx, userID, key)
 }
 
-// Can reports whether a boolean entitlement is granted, for the telegram module.
+
 func (r *entitlementReader) Can(ctx context.Context, userID int64, key string) (bool, error) {
 	return r.billing.Can(ctx, userID, key)
 }
@@ -79,8 +70,7 @@ type lessonSource struct {
 	catalog catalog.Service
 }
 
-// LoadLessonForEmbedding loads a lesson and its sections in the shape the AI
-// module chunks.
+
 func (s *lessonSource) LoadLessonForEmbedding(ctx context.Context, lessonID int64) (*ai.LessonContent, error) {
 	lesson, sections, err := s.catalog.GetLesson(ctx, lessonID, true)
 	if err != nil {
@@ -142,8 +132,7 @@ func (l *accountLookup) ChatIdentifiers(ctx context.Context, userID int64) (int6
 	return account.ChatID, account.TelegramUserID, true, nil
 }
 
-// priceQuoter adapts billing for the payments module. The amount always comes
-// from plan_prices, never from the client.
+
 type priceQuoter struct {
 	billing billing.Service
 }
@@ -157,8 +146,7 @@ func (q *priceQuoter) QuotePrice(ctx context.Context, planPriceID int64) (int64,
 	return price.AmountMinor, price.Currency, plan.ID, plan.IsActive && price.IsActive, nil
 }
 
-// paidOrderHandler activates or renews the subscription for a paid order. Both
-// billing transitions are idempotent, so a replayed webhook is harmless.
+
 type paidOrderHandler struct {
 	billing billing.Service
 }
@@ -166,8 +154,7 @@ type paidOrderHandler struct {
 // HandleOrderPaid activates the pending subscription or renews an active one.
 func (h *paidOrderHandler) HandleOrderPaid(ctx context.Context, event payments.PaidEvent) error {
 	if event.SubscriptionID == nil {
-		// An order with no subscription means checkout never linked one; the payment
-		// is still recorded and reconciliation can flag it for support.
+		
 		return nil
 	}
 	sub, err := h.billing.SubscriptionByID(ctx, *event.SubscriptionID)
@@ -249,7 +236,6 @@ func (r *catalogReader) ListSubjects(ctx context.Context) ([]telegram.SubjectRef
 }
 
 // tutorEnqueuer hands a question to the worker so the bot webhook never waits on
-// a model call.
 type tutorEnqueuer struct {
 	jobs queue.Queue
 }
@@ -264,8 +250,7 @@ func (t *tutorEnqueuer) AskAsync(ctx context.Context, userID int64, question str
 	return err
 }
 
-// embeddingEnqueuer queues lesson embeddings after ingestion commits, so the
-// worker never embeds uncommitted content.
+
 type embeddingEnqueuer struct {
 	jobs queue.Queue
 }

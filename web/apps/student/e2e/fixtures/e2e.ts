@@ -1,20 +1,8 @@
 import { test as base, expect, type BrowserContext } from '@playwright/test'
 
-import { E2E_SESSION_COOKIE, E2E_SESSION_TOKEN, ensureStubApi } from './stub-api'
+import { E2E_SESSION_COOKIE, E2E_SESSION_TOKEN, ensureStubApi, resetStubApi } from './stub-api'
 
-/**
- * Shared Playwright fixtures for the student app.
- *
- * Two things every spec needs and no spec should re-derive:
- *
- * 1. the stub API (started once per worker, and **never stopped mid-run** — every
- *    worker shares the one listening socket, so shutting it down in `afterAll`
- *    would 401 whichever worker was still running; the OS closes it when the
- *    runner exits);
- * 2. a signed-in browser context, whose cookie origin comes from the running
- *    suite's `baseURL` rather than a hard-coded port, so the suite can run on any
- *    free port without editing tests.
- */
+/** Test fixture with `signIn()`, which installs the stub session cookie. */
 export const test = base.extend<{ signIn: () => Promise<void> }>({
   signIn: async ({ context, baseURL }, use) => {
     await use(async () => {
@@ -25,11 +13,7 @@ export const test = base.extend<{ signIn: () => Promise<void> }>({
 
 export { expect }
 
-/** Adds the session cookie the stub API accepts as a bearer token. */
-export async function signIn(
-  context: BrowserContext,
-  baseURL: string | undefined,
-): Promise<void> {
+export async function signIn(context: BrowserContext, baseURL: string | undefined): Promise<void> {
   await context.addCookies([
     {
       name: E2E_SESSION_COOKIE,
@@ -41,5 +25,14 @@ export async function signIn(
   ])
 }
 
-/** Starts the fake backend for this worker (idempotent, shared across workers). */
+/** Starts the stub API (once) and clears its state before every test in the file. */
+export function useStubApi(): void {
+  test.beforeAll(async () => {
+    await ensureStubApi()
+  })
+  test.beforeEach(async () => {
+    await resetStubApi()
+  })
+}
+
 export { ensureStubApi }

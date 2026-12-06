@@ -61,5 +61,16 @@
   "orderSummary": "Order summary",
   "planName": "Plan",
   "duration": "Duration",
-  "durationDays": "{days} days"
+  "durationDays": "{days} days",
+  "khqr": {
+    "title": "Pay with KHQR",
+    "subtitle": "Scan the KHQR to start {plan} right away",
+    "badge": "KHQR · Bakong",
+    "expires": "Expires {time}",
+    "copy": "Copy KHQR code",
+    "copied": "Copied",
+    "noQr": "This order has no QR code to show. Check its status below.",
+    "order": "Order: {id}",
+    "checkStatus": "I’ve paid · Check status"
+  }
 }

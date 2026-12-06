@@ -57,6 +57,7 @@ type Container struct {
 	Identity      identity.Service
 	PasswordAuth  identity.PasswordAuth
 	Catalog       catalog.Service
+	Progress      catalog.ProgressService
 	Billing       billing.Service
 	Payments      payments.Service
 	AI            ai.Service
@@ -180,6 +181,7 @@ func (c *Container) initModules(cfg *config.Config) error {
 	c.SessionStore = newSessionStore(identityService)
 
 	c.Catalog = catalog.NewService(catalog.NewRepository(c.DB), c.Clock, c.Log)
+	c.Progress = catalog.NewProgressService(catalog.NewProgressRepository(c.DB), c.Clock, c.Log)
 
 	billingService := billing.NewService(
 		billing.NewRepository(c.DB),

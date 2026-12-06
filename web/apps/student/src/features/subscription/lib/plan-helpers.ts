@@ -1,26 +1,40 @@
-import type { PlanPrice } from '@scholarbot/api-client'
+import type { Plan, PlanPrice } from '@scholarbot/api-client'
 
-/** Currency shown first when a plan has several prices. */
-export const PREFERRED_CURRENCY: PlanPrice['currency'] = 'USD'
-
-/**
- * Picks the price to display for a plan.
- *
- * Pricing lives in the backend (`plan_prices`), so this only chooses which of the
- * returned prices to surface; it never derives an amount.
- */
-export function selectDisplayPrice(prices: readonly PlanPrice[]): PlanPrice | null {
-  const active = prices.filter((price) => price.is_active)
-
-  if (active.length === 0) {
-    return null
-  }
-
-  const preferred = active.find((price) => price.currency === PREFERRED_CURRENCY)
-  return preferred ?? active[0] ?? null
+const INTERVAL_ORDER: Readonly<Record<PlanPrice['interval'], number>> = {
+  month: 1,
+  quarter: 2,
+  year: 3,
 }
 
-/** Number of days in a plan, as a whole number. */
-export function planDaysLabel(days: number): number {
-  return Math.max(0, Math.trunc(days))
+const CYCLE_KEYS: Readonly<Record<PlanPrice['interval'], string>> = {
+  month: 'billingCycle.monthly',
+  quarter: 'billingCycle.quarterly',
+  year: 'billingCycle.yearly',
+}
+
+/** Prices a student can pay for, shortest billing period first. */
+export function paidPrices(plan: Plan): PlanPrice[] {
+  return plan.prices
+    .filter((price) => price.amount_minor > 0)
+    .sort((a, b) => INTERVAL_ORDER[a.interval] - INTERVAL_ORDER[b.interval])
+}
+
+/** The cheapest paid price to headline a plan; null for a free plan. */
+export function selectDisplayPrice(prices: readonly PlanPrice[]): PlanPrice | null {
+  const paid = prices.filter((price) => price.amount_minor > 0)
+  return paid.reduce<PlanPrice | null>(
+    (best, price) => (best === null || price.amount_minor < best.amount_minor ? price : best),
+    null,
+  )
+}
+
+/** `checkout.*` copy key for a billing period. */
+export function billingCycleKey(price: PlanPrice): string {
+  return CYCLE_KEYS[price.interval]
+}
+
+/** The plan's daily AI question limit, when it sets one. */
+export function dailyQuestions(plan: Plan): number | null {
+  const limit = plan.entitlements.limits.ai_questions_per_day
+  return typeof limit === 'number' ? limit : null
 }

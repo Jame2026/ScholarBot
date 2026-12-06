@@ -80,7 +80,12 @@
     "skipToContent": "Skip to main content",
     "mainLabel": "Main menu",
     "breadcrumb": "Breadcrumb",
-    "backToApp": "Back to app"
+    "backToApp": "Back to app",
+    "tutorShort": "AI Tutor",
+    "progress": "My progress",
+    "plans": "Plans",
+    "account": "Account",
+    "quotaLabel": "AI questions today: {used} of {limit} used"
   },
   "auth": {
     "signIn": {
@@ -117,7 +122,16 @@
     "secureNote": "We never store your sign-in token in browser storage.",
     "termsNotice": "By signing in you agree to the",
     "termsLink": "Terms of Service",
-    "privacyLink": "Privacy Policy"
+    "privacyLink": "Privacy Policy",
+    "password": {
+      "title": "Email or phone",
+      "subtitle": "Sign in with your email or phone, or with Telegram",
+      "login": "Email or phone number",
+      "password": "Password",
+      "submit": "Sign in",
+      "invalid": "Wrong email, phone number or password.",
+      "or": "or"
+    }
   },
   "profile": {
     "title": "My profile",

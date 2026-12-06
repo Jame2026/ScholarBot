@@ -33,7 +33,14 @@ export function useEntitlements() {
 export function useUsage() {
   const api = useApiClient()
 
-  return useQuery({ queryKey: queryKeys.me.usage(), queryFn: () => api.me.usage() })
+  return useQuery({ queryKey: queryKeys.me.usage(), queryFn: () => api.tutor.usage() })
+}
+
+/** Own lesson progress, per subject, with the lesson to continue. */
+export function useProgress() {
+  const api = useApiClient()
+
+  return useQuery({ queryKey: queryKeys.me.progress(), queryFn: () => api.me.progress() })
 }
 
 /** The current subscription, or `null` on the free tier. */

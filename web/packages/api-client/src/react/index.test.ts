@@ -48,8 +48,9 @@ describe('react entry', () => {
     expect(react.ORDER_POLL_INTERVAL_MS).toBeGreaterThan(0)
   })
 
-  it('treats only non-pending orders as settled', () => {
-    expect(react.isOrderSettled('pending')).toBe(false)
+  it('keeps polling until the backend settles the order', () => {
+    expect(react.isOrderSettled('created')).toBe(false)
+    expect(react.isOrderSettled('awaiting_payment')).toBe(false)
     expect(react.isOrderSettled('paid')).toBe(true)
     expect(react.isOrderSettled('expired')).toBe(true)
     expect(react.isOrderSettled('failed')).toBe(true)

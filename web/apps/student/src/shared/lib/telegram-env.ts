@@ -15,6 +15,7 @@
 /** Minimal shape of the Telegram WebApp global we actually read. */
 interface TelegramWebAppLike {
   initData?: string
+  openTelegramLink?: (url: string) => void
 }
 
 interface TelegramWindow {
@@ -42,4 +43,12 @@ export function readTelegramInitData(): string | null {
 /** True when the page is running inside the Telegram client. */
 export function isTelegramEnvironment(): boolean {
   return telegramWebApp() !== null
+}
+
+/** Opens a t.me link inside Telegram; false when not running in the Mini App. */
+export function openTelegramLink(url: string): boolean {
+  const open = telegramWebApp()?.openTelegramLink
+  if (!open) return false
+  open(url)
+  return true
 }

@@ -1,48 +1,84 @@
-import { getTranslations } from 'next-intl/server'
+'use client'
 
-import type { Locale } from '@scholarbot/i18n'
+import { usePathname } from 'next/navigation'
+
+import { cn } from '@scholarbot/ui'
 
 import { AppLink as Link } from '@/shared/components/app-link'
+import { BookIcon, PlanIcon, ProgressIcon, TutorIcon, UserIcon } from '@/shared/components/icons'
 
-export interface Props {
-  readonly locale: Locale
+export interface NavLabels {
+  readonly main: string
+  readonly lessons: string
+  readonly tutor: string
+  readonly progress: string
+  readonly plans: string
+  readonly account: string
 }
 
-/**
- * Authenticated student navigation.
- *
- * Plain links, server-rendered: the app shell must work on a low-end phone with a slow
- * connection, so the nav costs no JavaScript. The locale prefix is always explicit,
- * which keeps deep links unambiguous across locale switches (§7).
- *
- * It does not mark the current page (`aria-current`): the shell is a Server Component and
- * the pathname is only known on the client. A four-item tab bar is unambiguous without
- * it, and highlighting it would ship the whole nav as a client component (§11).
- */
-export async function AppNav({ locale }: Props) {
-  const t = await getTranslations()
+export interface Props {
+  readonly locale: string
+  readonly labels: NavLabels
+  readonly variant: 'top' | 'bottom'
+}
 
-  const links: ReadonlyArray<{ readonly href: string; readonly label: string }> = [
-    { href: `/${locale}/lessons`, label: t('nav.lessons') },
-    { href: `/${locale}/tutor`, label: t('nav.tutor') },
-    { href: `/${locale}/subscription`, label: t('nav.subscription') },
-    { href: `/${locale}/profile`, label: t('nav.profile') },
+/** Primary student navigation; a top tab row on desktop, a bottom tab bar on phones. */
+export function AppNav({ locale, labels, variant }: Props) {
+  const pathname = usePathname()
+  const items = [
+    { href: `/${locale}/lessons`, label: labels.lessons, Icon: BookIcon },
+    { href: `/${locale}/tutor`, label: labels.tutor, Icon: TutorIcon },
+    { href: `/${locale}/progress`, label: labels.progress, Icon: ProgressIcon },
+    { href: `/${locale}/subscription`, label: labels.plans, Icon: PlanIcon },
+    { href: `/${locale}/profile`, label: labels.account, Icon: UserIcon },
   ]
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`) ||
+    (href.endsWith('/subscription') && pathname.startsWith(`/${locale}/checkout`))
+
+  if (variant === 'top') {
+    return (
+      <nav aria-label={labels.main} className="hidden md:block">
+        <ul className="flex items-center gap-1">
+          {items.map(({ href, label, Icon }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={isActive(href) ? 'page' : undefined}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm text-foreground-muted hover:bg-surface-muted aria-[current=page]:bg-brand-100 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700"
+              >
+                <Icon size={18} />
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
+  }
 
   return (
     <nav
-      aria-label={t('nav.mainLabel')}
-      className="flex items-center gap-1 overflow-x-auto"
+      aria-label={labels.main}
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface-raised pb-[var(--safe-area-bottom)] md:hidden"
     >
-      {links.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm text-foreground-muted hover:bg-surface-muted dark:hover:bg-surface-raised"
-        >
-          {link.label}
-        </Link>
-      ))}
+      <ul className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-2 py-2">
+        {items.map(({ href, label, Icon }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              aria-current={isActive(href) ? 'page' : undefined}
+              className={cn(
+                'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-center text-[11px] leading-tight text-foreground-muted',
+                'aria-[current=page]:bg-brand-100 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700',
+              )}
+            >
+              <Icon size={20} />
+              <span className="line-clamp-2">{label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </nav>
   )
 }

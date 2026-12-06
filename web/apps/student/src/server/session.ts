@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { cookies } from 'next/headers'
+import { cache } from 'react'
 
 import type { MeResponse } from '@scholarbot/api-client'
 
@@ -86,7 +87,7 @@ export async function isAuthenticated(): Promise<boolean> {
  * layouts can render a signed-out state instead of an error boundary. User data is
  * always fetched with `no-store`.
  */
-export async function getMe(): Promise<MeResponse | null> {
+export const getMe = cache(async (): Promise<MeResponse | null> => {
   if (!(await isAuthenticated())) {
     return null
   }
@@ -99,7 +100,7 @@ export async function getMe(): Promise<MeResponse | null> {
     // An expired/invalid token is not a server error: treat it as signed out.
     return null
   }
-}
+})
 
 /** Like `getMe()` but throws when anonymous; used by gated route segments. */
 export async function requireMe(): Promise<MeResponse> {

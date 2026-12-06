@@ -43,5 +43,8 @@
     "suggestion3": "ខ្ញុំមិនយល់លំហាត់នេះទេ"
   },
   "history": "ប្រវត្តិសំណួរ",
-  "newChat": "សារថ្មី"
+  "newChat": "សារថ្មី",
+  "tutorName": "គ្រូ AI",
+  "fromLessons": "ពីមេរៀន",
+  "sourceLabel": "ប្រភព៖ {title}"
 }

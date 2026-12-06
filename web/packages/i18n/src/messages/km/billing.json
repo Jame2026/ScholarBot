@@ -14,7 +14,10 @@
     "active": "សកម្ម",
     "grace": "រយៈពេលអនុគ្រោះ",
     "expired": "ផុតកំណត់",
-    "cancelled": "បានបោះបង់"
+    "cancelled": "បានបោះបង់",
+    "pending": "កំពុងរង់ចាំ",
+    "past_due": "ហួសកំណត់បង់",
+    "canceled": "បានបោះបង់"
   },
   "cancel": {
     "button": "បោះបង់ការជាវ",
@@ -39,5 +42,13 @@
     "unlimited": "គ្មានកំណត់"
   },
   "billingHistory": "ប្រវត្តិការបង់ប្រាក់",
-  "noBillingHistory": "មិនមានប្រវត្តិការបង់ប្រាក់ទេ"
+  "noBillingHistory": "មិនមានប្រវត្តិការបង់ប្រាក់ទេ",
+  "plans": {
+    "title": "គម្រោង",
+    "subtitle": "បង់ប្រាក់តាម KHQR ពីកម្មវិធីធនាគារណាមួយក្នុងប្រទេសកម្ពុជា",
+    "questionsPerDay": "សំណួរ AI {count} ក្នុងមួយថ្ងៃ",
+    "current": "គម្រោងបច្ចុប្បន្ន",
+    "payKhqr": "បង់តាម KHQR",
+    "backToPlans": "ត្រឡប់ទៅគម្រោង"
+  }
 }

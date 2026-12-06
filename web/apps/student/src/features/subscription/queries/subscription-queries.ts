@@ -38,10 +38,10 @@ export async function getSubscription(): Promise<Subscription | null> {
 }
 
 /** Entitlement map used for access and quota display. */
-export async function getEntitlements(): Promise<EntitlementMap> {
+export async function getEntitlements(): Promise<EntitlementMap | null> {
   try {
     return await getUserApiClient().me.entitlements()
   } catch {
-    return {}
+    return null
   }
 }

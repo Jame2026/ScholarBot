@@ -41,7 +41,10 @@
     "saveProgress": "វឌ្ឍនភាពត្រូវបានរក្សាទុកដោយស្វ័យប្រវត្តិ",
     "noSections": "មេរៀននេះមិនមានខ្លឹមសារនៅឡើយទេ។",
     "offlineAvailable": "អាចអានក្រៅបណ្តាញ",
-    "offlineSaved": "បានរក្សាទុកសម្រាប់ការអានក្រៅបណ្តាញ"
+    "offlineSaved": "បានរក្សាទុកសម្រាប់ការអានក្រៅបណ្តាញ",
+    "askTutor": "សួរគ្រូ AI អំពីលំហាត់នេះ",
+    "saving": "កំពុងរក្សាទុក...",
+    "markFailed": "មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។"
   },
   "empty": {
     "title": "មិនមានមេរៀនទេ",
@@ -55,5 +58,24 @@
   },
   "continueLearning": "បន្តរៀន",
   "recentlyRead": "បានអានថ្មីៗ",
-  "recommended": "សម្រាប់អ្នក"
+  "recommended": "សម្រាប់អ្នក",
+  "library": {
+    "greeting": "សួស្តី {name} · មេរៀនថ្ងៃនេះ",
+    "subtitle": "ជ្រើសរើសមុខវិជ្ជា ដើម្បីអានមេរៀន និងសួរគ្រូជំនួយ AI",
+    "reading": "កំពុងអាន · {percent}",
+    "continue": "បន្តអាន",
+    "curriculum": "មេរៀនតាមជំពូក",
+    "chapter": "ជំពូកទី {number}"
+  },
+  "progress": {
+    "title": "វឌ្ឍនភាពរបស់ខ្ញុំ",
+    "unavailable": "មិនអាចផ្ទុកវឌ្ឍនភាពបានទេ។ សូមព្យាយាមម្តងទៀត។",
+    "overall": "វឌ្ឍនភាពសរុប · {percent}",
+    "done": "បានបញ្ចប់ {completed}/{total} មេរៀន",
+    "share": "ចែករំលែកមេរៀនទៅ Telegram",
+    "shareText": "ខ្ញុំកំពុងរៀន «{title}» នៅ ScholarBot",
+    "empty": "បើកមេរៀនមួយ ដើម្បីចាប់ផ្តើមតាមដានវឌ្ឍនភាព។",
+    "bySubject": "តាមមុខវិជ្ជា",
+    "subjectLessons": "{completed}/{total} មេរៀន"
+  }
 }

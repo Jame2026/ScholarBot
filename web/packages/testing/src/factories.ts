@@ -21,6 +21,7 @@ import type {
   AuditLog,
   ChannelPost,
   Chapter,
+  Checkout,
   EntitlementMap,
   FeedbackRow,
   Grade,
@@ -35,6 +36,7 @@ import type {
   Order,
   Plan,
   PlanPrice,
+  ProgressSummary,
   Refund,
   Subject,
   Subscription,
@@ -52,28 +54,24 @@ export const meta: ApiMeta = { page: 1, per_page: 20, total: 3, total_pages: 1 }
 /** Query params for an admin list, for keys and URL assertions. */
 export const adminListParams: AdminListParams = { page: 1, per_page: 20, q: 'sophea' }
 
-/** Build a grade (defaults to grade 12). */
+/** Build a grade (defaults to grade 10). */
 export function makeGrade(overrides: Partial<Grade> = {}): Grade {
   return {
-    public_id: 'grd_012',
-    code: 'grade_12',
-    name_km: 'ថ្នាក់ទី ១២',
-    name_en: 'Grade 12',
-    sort_order: 12,
+    id: '4',
+    code: 'grade_10',
+    name_km: 'ថ្នាក់ទី១០',
+    name_en: 'Grade 10',
     ...overrides,
   }
 }
 
-/** Build a subject (defaults to mathematics in grade 12). */
+/** Build a subject (defaults to mathematics). */
 export function makeSubject(overrides: Partial<Subject> = {}): Subject {
   return {
-    public_id: 'sub_math',
-    grade_id: makeGrade().public_id,
+    id: '2',
     code: 'mathematics',
     name_km: 'គណិតវិទ្យា',
     name_en: 'Mathematics',
-    icon: 'calculator',
-    sort_order: 1,
     ...overrides,
   }
 }
@@ -81,29 +79,23 @@ export function makeSubject(overrides: Partial<Subject> = {}): Subject {
 /** Build a chapter (defaults to quadratic equations). */
 export function makeChapter(overrides: Partial<Chapter> = {}): Chapter {
   return {
-    public_id: 'chp_quadratic',
-    subject_id: makeSubject().public_id,
+    id: '7',
+    number: 1,
     title_km: 'សមីការដឺក្រេទីពីរ',
     title_en: 'Quadratic equations',
-    sort_order: 1,
-    lesson_count: 3,
     ...overrides,
   }
 }
 
-/** Build a published lesson. */
+/** Build a published lesson summary. */
 export function makeLesson(overrides: Partial<Lesson> = {}): Lesson {
   return {
-    public_id: 'lsn_quadratic_01',
-    chapter_id: makeChapter().public_id,
-    subject_id: makeSubject().public_id,
-    grade_id: makeGrade().public_id,
+    id: '42',
+    chapter_id: makeChapter().id,
+    number: 2,
     title_km: 'សេចក្តីផ្តើមសមីការដឺក្រេទីពីរ',
-    title_en: 'Introduction to quadratic equations',
+    summary_km: 'ទម្រង់ទូទៅ និងឌីស្គ្រីមីណង់។',
     status: 'published',
-    estimated_minutes: 12,
-    sort_order: 1,
-    published_at: '2025-01-10T08:00:00Z',
     ...overrides,
   }
 }
@@ -111,47 +103,43 @@ export function makeLesson(overrides: Partial<Lesson> = {}): Lesson {
 /** Build one structured lesson section. */
 export function makeLessonSection(overrides: Partial<LessonSection> = {}): LessonSection {
   return {
-    public_id: 'sec_01',
-    kind: 'text',
-    title_km: 'និយមន័យ',
-    title_en: 'Definition',
-    body_md: khmerLongText,
+    id: '101',
+    type: 'text',
+    heading_km: 'និយមន័យ',
+    body_km: khmerLongText,
     sort_order: 1,
     ...overrides,
   }
 }
 
-/** Build a lesson with sections and reading progress. */
+/** Build a lesson with its sections. */
 export function makeLessonDetail(overrides: Partial<LessonDetail> = {}): LessonDetail {
   return {
     ...makeLesson(),
     sections: [makeLessonSection()],
-    progress: { completed: false, scroll_position: 0.25 },
     ...overrides,
   }
 }
 
-/** Build a plan price in one currency (amount in minor units). */
+/** Build a plan price (amount in minor units). */
 export function makePlanPrice(overrides: Partial<PlanPrice> = {}): PlanPrice {
   return {
-    public_id: 'prc_premium_usd',
-    // Literal, not `makePlan().public_id`: `makePlan` builds prices, so calling it
-    // here would recurse forever.
-    plan_id: 'pln_premium',
+    id: '4',
     currency: 'USD',
-    amount_minor: 299,
-    is_active: true,
+    amount_minor: 500,
+    interval: 'month',
+    interval_count: 1,
     ...overrides,
   }
 }
 
-/** Build an entitlement map. */
-export function makeEntitlements(overrides: EntitlementMap = {}): EntitlementMap {
+/** Build resolved entitlements. */
+export function makeEntitlements(overrides: Partial<EntitlementMap> = {}): EntitlementMap {
   return {
-    'tutor.questions_per_day': 50,
-    'lessons.full_access': true,
-    'lessons.offline': true,
-    'tutor.sources': true,
+    limits: { ai_questions_per_day: 30 },
+    flags: { channel_access: true },
+    scopes: { lesson_access: 'full' },
+    status: 'active',
     ...overrides,
   }
 }
@@ -159,31 +147,28 @@ export function makeEntitlements(overrides: EntitlementMap = {}): EntitlementMap
 /** Build a purchasable plan. */
 export function makePlan(overrides: Partial<Plan> = {}): Plan {
   return {
-    public_id: 'pln_premium',
-    code: 'premium_monthly',
-    name_km: 'កញ្ចប់សមាជិកប្រចាំខែ',
-    name_en: 'Monthly membership',
-    description_km: 'មេរៀនពេញលេញ និងសំណួរគ្រូ AI ៥០ ក្នុងមួយថ្ងៃ។',
-    description_en: 'Full lessons and 50 AI tutor questions per day.',
-    days: 30,
-    is_active: true,
+    id: '2',
+    code: 'pro',
+    name_km: 'គម្រោង Pro',
+    name_en: 'Pro',
+    tier: 'pro',
     prices: [makePlanPrice()],
-    entitlements: makeEntitlements(),
+    entitlements: makeEntitlements({ status: 'plan_default' }),
     ...overrides,
   }
 }
 
-/** Build a user account. */
+/** Build the caller's profile (`GET /me`). */
 export function makeUser(overrides: Partial<User> = {}): User {
   return {
-    public_id: 'usr_sophea',
-    telegram_id: 123456789,
-    telegram_username: 'sophea_study',
-    first_name: 'Sophea',
-    last_name: 'Chan',
-    language: 'km',
+    public_id: '01STUDENTSOKHA000000000000',
+    display_name: 'សុខា',
     role: 'student',
-    grade_id: makeGrade().public_id,
+    roles: ['student'],
+    grade_id: makeGrade().id,
+    locale: 'km',
+    status: 'active',
+    last_seen_at: '2025-01-15T09:00:00Z',
     created_at: '2024-11-01T09:00:00Z',
     ...overrides,
   }
@@ -192,55 +177,78 @@ export function makeUser(overrides: Partial<User> = {}): User {
 /** Build an active subscription. */
 export function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
   return {
-    public_id: 'sub_active_01',
-    user_id: makeUser().public_id,
-    plan_id: makePlan().public_id,
-    plan_code: makePlan().code,
+    public_id: '01SUBACTIVE000000000000000',
+    plan_id: makePlan().id,
+    plan_price_id: makePlanPrice().id,
     status: 'active',
-    started_at: '2025-01-01T00:00:00Z',
+    current_period_start: '2025-01-01T00:00:00Z',
     current_period_end: '2025-02-01T00:00:00Z',
     cancel_at_period_end: false,
+    grace_until: null,
     ...overrides,
   }
 }
 
-/** Build a daily quota snapshot (Asia/Phnom_Penh day boundary). */
+/** Build today's tutor quota. */
 export function makeUsage(overrides: Partial<UsageSummary> = {}): UsageSummary {
   return {
-    period_start: '2025-01-15T00:00:00+07:00',
-    period_end: '2025-01-16T00:00:00+07:00',
-    tutor_questions_used: 7,
-    tutor_questions_limit: 50,
-    lessons_read: 3,
-    lessons_read_limit: 100,
+    key: 'ai_questions_per_day',
+    limit: 5,
+    used: 2,
+    remaining: 3,
     ...overrides,
   }
 }
 
-/** Build the `GET /me` response. */
+/** Build the `GET /me` response (the profile). */
 export function makeMe(overrides: Partial<MeResponse> = {}): MeResponse {
+  return makeUser(overrides)
+}
+
+/** Build own lesson progress with a lesson to continue. */
+export function makeProgressSummary(overrides: Partial<ProgressSummary> = {}): ProgressSummary {
   return {
-    user: makeUser(),
-    entitlements: makeEntitlements(),
-    subscription: makeSubscription(),
-    usage: makeUsage(),
+    completed: 9,
+    total: 12,
+    percent: 75,
+    subjects: [{ subject: makeSubject(), completed: 9, total: 12, percent: 75 }],
+    continue: {
+      lesson_id: makeLesson().id,
+      chapter_id: makeChapter().id,
+      subject_id: makeSubject().id,
+      title_km: makeLesson().title_km,
+      number: makeLesson().number,
+      opened_at: '2025-01-15T09:30:00Z',
+    },
+    completed_lesson_ids: ['41'],
     ...overrides,
   }
 }
 
-/** Build a pending checkout order. */
+/** Build a new KHQR checkout. */
+export function makeCheckout(overrides: Partial<Checkout> = {}): Checkout {
+  return {
+    order_public_id: '01ORDERPENDING000000000001',
+    status: 'awaiting_payment',
+    currency: 'USD',
+    amount_minor: 500,
+    expires_at: '2025-01-15T11:00:00Z',
+    provider: 'bakong',
+    qr_payload: '00020101021229370016ABA0000000010203',
+    method: 'khqr',
+    ...overrides,
+  }
+}
+
+/** Build an order status (the checkout polling payload). */
 export function makeOrder(overrides: Partial<Order> = {}): Order {
   return {
-    public_id: 'ord_pending_01',
-    plan_id: makePlan().public_id,
+    order_public_id: '01ORDERPENDING000000000001',
+    status: 'awaiting_payment',
     currency: 'USD',
-    amount_minor: 299,
-    status: 'pending',
-    payment_url: 'https://pay.example.com/session/ord_pending_01',
-    qr_string: '00020101021229370016ABA0000000010203',
+    amount_minor: 500,
     expires_at: '2025-01-15T11:00:00Z',
-    created_at: '2025-01-15T10:00:00Z',
-    paid_at: null,
+    provider: 'bakong',
     ...overrides,
   }
 }
@@ -248,22 +256,24 @@ export function makeOrder(overrides: Partial<Order> = {}): Order {
 /** Build a cited lesson source. */
 export function makeTutorSource(overrides: Partial<TutorSource> = {}): TutorSource {
   return {
-    lesson_id: makeLesson().public_id,
-    lesson_title_km: makeLesson().title_km,
-    lesson_title_en: makeLesson().title_en,
-    section_id: makeLessonSection().public_id,
+    lesson_id: makeLesson().id,
+    section_id: makeLessonSection().id,
+    lesson_title: makeLesson().title_km,
     score: 0.92,
     ...overrides,
   }
 }
 
-/** Build a completed tutor answer with Khmer Markdown. */
+/** Build a tutor answer with Khmer content. */
 export function makeTutorAnswer(overrides: Partial<TutorAnswer> = {}): TutorAnswer {
   return {
-    message_id: 'msg_01',
-    answer_md: `សមីការដឺក្រេទីពីរ គឺជាសមីការដែលមានទម្រង់ $ax^2 + bx + c = 0$។\n\n${khmerLongText}`,
+    conversation_id: '01CONVERSATION000000000001',
+    message_id: '501',
+    content: `សមីការដឺក្រេទីពីរ គឺជាសមីការដែលមានទម្រង់ ax² + bx + c = 0។\n\n${khmerLongText}`,
     sources: [makeTutorSource()],
-    answered_at: '2025-01-15T10:05:00Z',
+    quota: makeUsage(),
+    refused: false,
+    degraded: false,
     ...overrides,
   }
 }
@@ -504,133 +514,83 @@ export function makeAdminLessonDetail(overrides: Partial<AdminLessonDetail> = {}
 export const grade: Grade = makeGrade()
 
 export const grades: Grade[] = [
+  makeGrade({ id: '6', code: 'grade_12', name_km: 'ថ្នាក់ទី១២', name_en: 'Grade 12' }),
+  makeGrade({ id: '5', code: 'grade_11', name_km: 'ថ្នាក់ទី១១', name_en: 'Grade 11' }),
   grade,
-  makeGrade({
-    public_id: 'grd_011',
-    code: 'grade_11',
-    name_km: 'ថ្នាក់ទី ១១',
-    name_en: 'Grade 11',
-    sort_order: 11,
-  }),
-  makeGrade({
-    public_id: 'grd_010',
-    code: 'grade_10',
-    name_km: 'ថ្នាក់ទី ១០',
-    name_en: 'Grade 10',
-    sort_order: 10,
-  }),
 ]
 
 export const subject: Subject = makeSubject()
 
 export const subjects: Subject[] = [
   subject,
-  makeSubject({
-    public_id: 'sub_physics',
-    code: 'physics',
-    name_km: 'រូបវិទ្យា',
-    name_en: 'Physics',
-    icon: 'atom',
-    sort_order: 2,
-  }),
-  makeSubject({
-    public_id: 'sub_khmer',
-    code: 'khmer',
-    name_km: 'អក្សរសាស្ត្រខ្មែរ',
-    name_en: 'Khmer Literature',
-    icon: 'book',
-    sort_order: 3,
-  }),
+  makeSubject({ id: '3', code: 'physics', name_km: 'រូបវិទ្យា', name_en: 'Physics' }),
+  makeSubject({ id: '1', code: 'khmer', name_km: 'អក្សរសាស្ត្រខ្មែរ', name_en: 'Khmer Literature' }),
 ]
 
 export const chapter: Chapter = makeChapter()
 
 export const chapters: Chapter[] = [
   chapter,
-  makeChapter({
-    public_id: 'chp_functions',
-    title_km: 'អនុគមន៍',
-    title_en: 'Functions',
-    sort_order: 2,
-    lesson_count: 2,
-  }),
+  makeChapter({ id: '8', number: 2, title_km: 'អនុគមន៍', title_en: 'Functions' }),
 ]
 
 export const lesson: Lesson = makeLesson()
 
 export const lessons: Lesson[] = [
+  makeLesson({ id: '41', number: 1, title_km: 'កន្សោមពិជគណិត', summary_km: null }),
   lesson,
-  makeLesson({
-    public_id: 'lsn_quadratic_02',
-    title_km: 'រូបមន្តសមីការដឺក្រេទីពីរ',
-    title_en: 'The quadratic formula',
-    estimated_minutes: 15,
-    sort_order: 2,
-    published_at: '2025-01-11T08:00:00Z',
-  }),
-  makeLesson({
-    public_id: 'lsn_functions_01',
-    chapter_id: 'chp_functions',
-    title_km: 'អនុគមន៍ និងក្រាហ្វ',
-    title_en: 'Functions and graphs',
-    status: 'draft',
-    estimated_minutes: 10,
-    published_at: null,
-  }),
+  makeLesson({ id: '43', number: 3, title_km: 'រូបមន្តសមីការដឺក្រេទីពីរ', summary_km: null }),
 ]
 
 export const lessonSections: LessonSection[] = [
   makeLessonSection(),
   makeLessonSection({
-    public_id: 'sec_02',
-    kind: 'example',
-    title_km: 'ឧទាហរណ៍',
-    title_en: 'Example',
-    body_md: 'ដោះស្រាយ $x^2 - 5x + 6 = 0$។ ចម្លើយគឺ $x = 2$ ឬ $x = 3$។',
+    id: '102',
+    type: 'example',
+    heading_km: 'ឧទាហរណ៍',
+    body_km: 'ដោះស្រាយ x² - 5x + 6 = 0។ ចម្លើយគឺ x = 2 ឬ x = 3។',
     sort_order: 2,
   }),
   makeLessonSection({
-    public_id: 'sec_03',
-    kind: 'exercise',
-    title_km: 'លំហាត់',
-    title_en: 'Exercise',
-    body_md: 'ដោះស្រាយ $x^2 - 7x + 12 = 0$។',
+    id: '103',
+    type: 'exercise',
+    heading_km: 'លំហាត់',
+    body_km: 'ដោះស្រាយ x² - 7x + 12 = 0។',
     sort_order: 3,
   }),
   makeLessonSection({
-    public_id: 'sec_04',
-    kind: 'summary',
-    title_km: 'សេចក្តីសង្ខេប',
-    title_en: 'Summary',
-    body_md: 'រូបមន្ត៖ $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$។',
+    id: '104',
+    type: 'summary',
+    heading_km: 'សេចក្តីសង្ខេប',
+    body_km: 'រូបមន្ត៖ x = (-b ± √Δ) / 2a។',
     sort_order: 4,
   }),
 ]
 
 export const lessonDetail: LessonDetail = makeLessonDetail({ sections: lessonSections })
 
-export const planPrices: PlanPrice[] = [
-  makePlanPrice(),
-  makePlanPrice({ public_id: 'prc_premium_khr', currency: 'KHR', amount_minor: 1200000 }),
-]
+export const planPrices: PlanPrice[] = [makePlanPrice()]
 
 export const entitlements: EntitlementMap = makeEntitlements()
 
 export const plan: Plan = makePlan()
 
 export const plans: Plan[] = [
-  plan,
   makePlan({
-    public_id: 'pln_free',
+    id: '1',
     code: 'free',
-    name_km: 'កញ្ចប់ឥតគិតថ្លៃ',
-    name_en: 'Free plan',
-    description_km: 'មេរៀនមួយចំនួន និងសំណួរ ៥ ក្នុងមួយថ្ងៃ។',
-    description_en: 'Selected lessons and 5 questions per day.',
-    days: 0,
-    prices: [],
-    entitlements: { 'tutor.questions_per_day': 5, 'lessons.full_access': false },
+    name_km: 'ឥតគិតថ្លៃ',
+    name_en: 'Free',
+    tier: 'free',
+    prices: [makePlanPrice({ id: '1', amount_minor: 0 })],
+    entitlements: makeEntitlements({
+      limits: { ai_questions_per_day: 5 },
+      flags: { channel_access: false },
+      scopes: { lesson_access: 'basic' },
+      status: 'plan_default',
+    }),
   }),
+  plan,
 ]
 
 export const user: User = makeUser()
@@ -640,6 +600,10 @@ export const subscription: Subscription = makeSubscription()
 export const usage: UsageSummary = makeUsage()
 
 export const me: MeResponse = makeMe()
+
+export const progressSummary: ProgressSummary = makeProgressSummary()
+
+export const checkout: Checkout = makeCheckout()
 
 export const order: Order = makeOrder()
 

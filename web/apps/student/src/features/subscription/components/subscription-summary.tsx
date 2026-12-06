@@ -1,74 +1,68 @@
 import { getTranslations } from 'next-intl/server'
 
-import type { Subscription } from '@scholarbot/api-client'
+import type { Plan, Subscription } from '@scholarbot/api-client'
 import type { Locale } from '@scholarbot/i18n'
-import { Badge, Card } from '@scholarbot/ui'
 import { formatDate } from '@scholarbot/utils'
+
+import { localizedText } from '@/shared/lib/localized-text'
 
 import { CancelSubscriptionForm } from './cancel-subscription-form'
 
 export interface Props {
   readonly subscription: Subscription | null
+  readonly plan: Plan | null
   readonly locale: Locale
 }
 
-const STATUS_BADGE: Readonly<Record<Subscription['status'], 'success' | 'warning' | 'neutral'>> = {
-  active: 'success',
-  grace: 'warning',
-  expired: 'neutral',
-  cancelled: 'neutral',
+const STATUS_STYLE: Readonly<Record<Subscription['status'], string>> = {
+  active: 'bg-success-container text-success-600',
+  pending: 'bg-info-container text-on-info-container',
+  past_due: 'bg-warning-container text-warning-600',
+  canceled: 'bg-surface-container text-foreground-muted',
+  expired: 'bg-surface-container text-foreground-muted',
 }
 
-/**
- * Current subscription summary.
- *
- * Shows only what the backend reports (plan code, status, period dates) so the
- * free tier and grace periods are never misrepresented by the UI.
- */
-export async function SubscriptionSummary({ subscription, locale }: Props) {
+/** The student's current plan, its period, and the cancel action. */
+export async function SubscriptionSummary({ subscription, plan, locale }: Props) {
   const t = await getTranslations('subscription')
 
   if (!subscription) {
     return (
-      <Card title={t('noSubscription')}>
-        <p className="text-sm leading-relaxed text-foreground-muted">
-          {t('noSubscriptionHint')}
-        </p>
-      </Card>
+      <section className="rounded-3xl border border-border bg-surface-raised p-5">
+        <h2 className="font-semibold leading-relaxed">{t('noSubscription')}</h2>
+        <p className="text-sm leading-relaxed text-foreground-muted">{t('noSubscriptionHint')}</p>
+      </section>
     )
   }
 
-  const periodKey =
-    subscription.cancel_at_period_end || subscription.status === 'expired'
-      ? 'expiresOn'
-      : 'renewsOn'
+  const ending = subscription.cancel_at_period_end || subscription.status !== 'active'
+  const periodEnd = subscription.current_period_end
+    ? formatDate(subscription.current_period_end, locale)
+    : null
 
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          {subscription.plan_code}
-          <Badge variant={STATUS_BADGE[subscription.status]}>
-            {t(`status.${subscription.status}`)}
-          </Badge>
+    <section className="space-y-3 rounded-3xl border border-border bg-surface-raised p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm text-foreground-muted">{t('currentPlan')}</p>
+          <h2 className="text-lg font-semibold leading-relaxed">
+            {plan ? localizedText(locale, plan.name_km, plan.name_en) : '—'}
+          </h2>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLE[subscription.status]}`}>
+          {t(`status.${subscription.status}`)}
         </span>
-      }
-      description={t('currentPlan')}
-      footer={subscription.cancel_at_period_end ? null : <CancelSubscriptionForm locale={locale} />}
-    >
-      <dl className="grid gap-2 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-foreground-muted">{t(periodKey, { date: '' })}</dt>
-          <dd>{formatDate(subscription.current_period_end, locale)}</dd>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-foreground-muted">{t('startedOn', { date: '' })}</dt>
-          <dd>{formatDate(subscription.started_at, locale)}</dd>
-        </div>
-      </dl>
-      {subscription.cancel_at_period_end ? (
-        <p className="mt-2 text-xs text-warning-600">{t('cancel.success')}</p>
+      </div>
+      {periodEnd ? (
+        <p className="text-sm text-foreground-muted">
+          {ending ? t('expiresOn', { date: periodEnd }) : t('renewsOn', { date: periodEnd })}
+        </p>
       ) : null}
-    </Card>
+      {subscription.cancel_at_period_end ? (
+        <p className="text-sm text-warning-600">{t('cancel.success')}</p>
+      ) : subscription.status === 'active' ? (
+        <CancelSubscriptionForm locale={locale} />
+      ) : null}
+    </section>
   )
 }

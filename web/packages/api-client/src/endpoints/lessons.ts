@@ -1,128 +1,80 @@
 /**
- * Catalog: grades, subjects, chapters, lessons.
- *
- * Lesson bodies are structured sections (never raw HTML) so the reader can
- * render Khmer typography safely (FRONTEND_ARCHITECTURE.md §7, §9.1).
+ * Public catalog: grades, subjects, chapters, and published lessons.
  */
-
 import type { ApiTransport } from '../core/fetcher'
-import type { Id, IsoDateTime, Paginated } from '../core/wire'
+import type { Id, Paginated } from '../core/wire'
 
-/** A school grade (e.g. grade 12). */
 export interface Grade {
-  public_id: Id
+  id: Id
   code: string
   name_km: string
   name_en: string
-  sort_order: number
 }
 
-/** A subject within a grade. */
 export interface Subject {
-  public_id: Id
-  grade_id: Id
-  code: string
-  name_km: string
-  name_en: string
-  icon: string | null
-  sort_order: number
-}
-
-/** A curriculum a grade follows. */
-export interface Curriculum {
-  public_id: Id
+  id: Id
   code: string
   name_km: string
   name_en: string
 }
 
-/** A chapter inside a subject. */
 export interface Chapter {
-  public_id: Id
-  subject_id: Id
+  id: Id
+  number: number
   title_km: string
-  title_en: string
-  sort_order: number
-  lesson_count: number
+  title_en: string | null
 }
 
-/** Lesson lifecycle: draft -> review -> published. */
-export type LessonStatus = 'draft' | 'review' | 'published'
+export type LessonStatus = 'draft' | 'published'
 
-/** A lesson in a list. */
 export interface Lesson {
-  public_id: Id
+  id: Id
   chapter_id: Id
-  subject_id: Id
-  grade_id: Id
+  number: number
   title_km: string
-  title_en: string
+  summary_km: string | null
   status: LessonStatus
-  estimated_minutes: number
-  sort_order: number
-  published_at: IsoDateTime | null
 }
 
-/** Structured lesson content kinds (never raw HTML). */
 export type LessonSectionKind = 'text' | 'example' | 'exercise' | 'summary'
 
-/** One structured section of a lesson. */
 export interface LessonSection {
-  public_id: Id
-  kind: LessonSectionKind
-  title_km: string | null
-  title_en: string | null
-  body_md: string
+  id: Id
+  type: LessonSectionKind
+  heading_km: string | null
+  body_km: string
   sort_order: number
 }
 
-/** `GET /catalog/lessons/{id}` — a lesson with its sections and progress. */
 export interface LessonDetail extends Lesson {
   sections: LessonSection[]
-  progress: { completed: boolean; scroll_position: number } | null
 }
 
-/** Input for listing lessons. */
 export interface ListLessonsInput {
   chapter_id?: Id
   subject_id?: Id
   grade_id?: Id
+  q?: string
   page?: number
   per_page?: number
 }
 
-/** Catalog namespace of the API client. */
 export interface LessonsEndpoints {
-  /** Every grade, in curriculum order. */
   grades: () => Promise<Grade[]>
-  /** Subjects for a grade (all subjects when omitted). */
-  subjects: (gradeId?: Id) => Promise<Subject[]>
-  /** Chapters of a subject. */
-  chapters: (subjectId: Id) => Promise<Chapter[]>
-  /** Paginated lesson list, filterable by chapter/subject/grade. */
+  subjects: () => Promise<Subject[]>
+  /** Chapters of one grade's curriculum for a subject. */
+  chapters: (gradeId: Id, subjectId: Id) => Promise<Chapter[]>
   lessons: (input?: ListLessonsInput) => Promise<Paginated<Lesson>>
-  /** One lesson with its structured sections. */
   lesson: (id: Id) => Promise<LessonDetail>
 }
 
-/** Build the catalog endpoints on top of the shared transport. */
 export function createLessonsEndpoints(http: ApiTransport): LessonsEndpoints {
   return {
-    grades: () => http.get<Grade[]>('/catalog/grades'),
-    subjects: (gradeId) =>
-      http.get<Subject[]>('/catalog/subjects', { query: { grade_id: gradeId } }),
-    chapters: (subjectId) =>
-      http.get<Chapter[]>('/catalog/chapters', { query: { subject_id: subjectId } }),
-    lessons: (input = {}) =>
-      http.getList<Lesson>('/catalog/lessons', {
-        query: {
-          chapter_id: input.chapter_id,
-          subject_id: input.subject_id,
-          grade_id: input.grade_id,
-          page: input.page,
-          per_page: input.per_page,
-        },
-      }),
-    lesson: (id) => http.get<LessonDetail>(`/catalog/lessons/${encodeURIComponent(id)}`),
+    grades: () => http.get<Grade[]>('/grades'),
+    subjects: () => http.get<Subject[]>('/subjects'),
+    chapters: (gradeId, subjectId) =>
+      http.get<Chapter[]>('/chapters', { query: { grade_id: gradeId, subject_id: subjectId } }),
+    lessons: (input = {}) => http.getList<Lesson>('/lessons', { query: { ...input } }),
+    lesson: (id) => http.get<LessonDetail>(`/lessons/${encodeURIComponent(id)}`),
   }
 }

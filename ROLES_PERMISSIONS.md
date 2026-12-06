@@ -62,6 +62,7 @@ Examples: `lesson:publish`, `subscription:read:own`, `refund:create`.
 | `subscription:read:own` | See own plan and renewal | |
 | `order:create:own`, `order:read:own` | Start and view own checkout | |
 | `subscription:cancel:own` | Cancel own subscription | |
+| `progress:read:own`, `progress:update:own` | See own lesson progress; record a lesson opened or done | |
 | `data:export:own`, `data:delete:own` | Request own data export or deletion | Privacy policy **[TBD]** |
 
 ### 4.2 Content and ingestion
@@ -140,7 +141,7 @@ Legend: ✓ = allowed, **R** = allowed with reason + audit entry, — = not allo
 
 | Permission group | student | support | content_editor | admin | owner |
 |---|---|---|---|---|---|
-| Own profile, lessons, tutor, orders, subscription | ✓ own | ✓ own | ✓ own | ✓ own | ✓ own |
+| Own profile, lessons, lesson progress, tutor, orders, subscription | ✓ own | ✓ own | ✓ own | ✓ own | ✓ own |
 | `dashboard:read` | — | ✓ | ✓ | ✓ | ✓ |
 | `data:export:own` / `data:delete:own` | ✓ own | — | — | — | — |
 | `lesson:read:any`, `lesson:create/update` | — | read | ✓ | ✓ | ✓ |

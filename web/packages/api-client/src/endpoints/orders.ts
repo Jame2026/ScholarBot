@@ -1,82 +1,67 @@
 /**
- * Checkout orders.
- *
- * Success is **only** what the backend reports: the checkout screen polls
- * `GET /orders/{id}` until `paid`/`failed`/`expired` and never trusts a return
- * URL (FRONTEND_ARCHITECTURE.md §9.3).
+ * Student checkout: start an order, poll its status, cancel it.
  */
-
 import type { ApiTransport } from '../core/fetcher'
 import { createIdempotencyKey } from '../core/idempotency'
-import type { Id, IntegerString, IsoDateTime } from '../core/wire'
-import type { Subscription } from './billing'
+import type { Id, IsoDateTime } from '../core/wire'
 
-/** Order lifecycle status. */
-export type OrderStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'refunded'
+export type OrderStatus = 'created' | 'awaiting_payment' | 'paid' | 'failed' | 'expired' | 'refunded'
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded'
 
-/** Payment lifecycle status. */
-export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'refunded'
-
-/** A checkout order. Poll `status` — success is only what the backend reports. */
-export interface Order {
-  public_id: Id
-  plan_id: Id
-  currency: 'USD' | 'KHR'
-  amount_minor: IntegerString
+/** Result of starting a checkout: the KHQR payload or a hosted payment URL. */
+export interface Checkout {
+  order_public_id: Id
   status: OrderStatus
-  payment_url: string | null
-  qr_string: string | null
+  currency: 'USD' | 'KHR'
+  amount_minor: number
   expires_at: IsoDateTime
-  created_at: IsoDateTime
-  paid_at: IsoDateTime | null
+  provider: string
+  payment_url?: string
+  qr_payload?: string
+  method?: string
 }
 
-/** Input for creating a checkout order. */
+/** Polling payload. `status` is authoritative: paid only when the backend says so. */
+export interface Order {
+  order_public_id: Id
+  status: OrderStatus
+  currency: 'USD' | 'KHR'
+  amount_minor: number
+  expires_at: IsoDateTime
+  paid_at?: IsoDateTime
+  provider?: string
+  provider_ref?: string
+}
+
+/** The client never sends an amount: the backend prices the order. */
 export interface CreateOrderInput {
-  plan_id: Id
-  plan_price_id?: Id
-  currency?: 'USD' | 'KHR'
+  plan_price_id: number
+  provider?: string
+  method?: string
+  return_url?: string
 }
 
-/**
- * Build an idempotency key for one logical purchase.
- *
- * The plan and currency are part of the key so two different purchases can never
- * collide, and a retry of the same purchase replays to the original order
- * (CONVENTIONS.md §5).
- */
-export function createOrderIdempotencyKey(
-  input: Pick<CreateOrderInput, 'plan_id' | 'currency'>,
-): string {
-  return createIdempotencyKey(`order-${input.plan_id}-${input.currency ?? 'default'}`)
+export function createOrderIdempotencyKey(input: Pick<CreateOrderInput, 'plan_price_id'>): string {
+  return createIdempotencyKey(`order-${input.plan_price_id}`)
 }
 
-/** Orders namespace. */
 export interface OrdersEndpoints {
-  /** Create a checkout order (idempotent — safe to retry). */
-  create: (input: CreateOrderInput) => Promise<Order>
-  /** Read one order; the checkout screen polls this for status. */
+  create: (input: CreateOrderInput) => Promise<Checkout>
   get: (publicId: Id) => Promise<Order>
-  /**
-   * Abandon the subscription a checkout started.
-   *
-   * The published contract has no per-order cancel route; cancelling a pending
-   * purchase means cancelling the renewal it belongs to
-   * (`POST /subscriptions/cancel`, the same route as
-   * {@link import('./billing').SubscriptionsEndpoints.cancel}).
-   */
-  cancel: () => Promise<Subscription>
+  cancel: (publicId: Id) => Promise<void>
 }
 
-/** Build the orders endpoints on top of the shared transport. */
 export function createOrdersEndpoints(http: ApiTransport): OrdersEndpoints {
+  const path = (id: Id) => `/orders/${encodeURIComponent(id)}`
   return {
     create: (input) =>
-      http.post<Order>('/orders', input, {
+      http.post<Checkout>('/orders', input, {
         // Retryable mutation: the backend dedupes on this key (CONVENTIONS.md §5).
         idempotencyKey: createOrderIdempotencyKey(input),
       }),
-    get: (publicId) => http.get<Order>(`/orders/${encodeURIComponent(publicId)}`),
-    cancel: () => http.post<Subscription>('/subscriptions/cancel'),
+    get: (publicId) => http.get<Order>(path(publicId)),
+    cancel: async (publicId) => {
+      await http.request<void>('DELETE', path(publicId))
+    },
   }
 }

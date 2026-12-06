@@ -61,5 +61,16 @@
   "orderSummary": "សេចក្តីសង្ខេបការបញ្ជាទិញ",
   "planName": "កញ្ចប់",
   "duration": "រយៈពេល",
-  "durationDays": "{days} ថ្ងៃ"
+  "durationDays": "{days} ថ្ងៃ",
+  "khqr": {
+    "title": "បង់ប្រាក់តាម KHQR",
+    "subtitle": "ស្កេន KHQR ដើម្បីដំណើរការ {plan} ភ្លាមៗ",
+    "badge": "KHQR · Bakong",
+    "expires": "ផុតកំណត់ {time}",
+    "copy": "ចម្លងកូដ KHQR",
+    "copied": "បានចម្លង",
+    "noQr": "ការបញ្ជាទិញនេះគ្មានកូដ QR ទេ។ សូមពិនិត្យស្ថានភាពខាងក្រោម។",
+    "order": "ការបញ្ជាទិញ៖ {id}",
+    "checkStatus": "ខ្ញុំបានបង់ប្រាក់រួចហើយ · ពិនិត្យ"
+  }
 }

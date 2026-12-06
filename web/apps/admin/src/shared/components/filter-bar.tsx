@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { withBasePath } from '@/shared/constants/routes';
+
 export interface FilterOption {
   value: string;
   label: string;
@@ -50,7 +52,7 @@ export function FilterBar({
   return (
     <form
       method="get"
-      action={action}
+      action={withBasePath(action)}
       className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface-raised p-4 shadow-sm"
       role="search"
     >

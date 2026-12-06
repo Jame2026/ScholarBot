@@ -65,7 +65,7 @@ export async function PaymentResultPanel({ locale, order }: Props) {
           {formatMoney(Number(order.amount_minor), order.currency, locale)}
         </p>
         <p className="mt-1 font-mono text-xs text-foreground-muted">
-          {t('legal.paymentResult.reference')}: {order.public_id}
+          {t('legal.paymentResult.reference')}: {order.order_public_id}
         </p>
       </Card>
 
@@ -79,7 +79,7 @@ export async function PaymentResultPanel({ locale, order }: Props) {
           </Link>
         ) : (
           <Link
-            href={`/${locale}/checkout/${order.public_id}`}
+            href={`/${locale}/checkout/${order.order_public_id}`}
             className="rounded-lg bg-brand-600 px-4 py-2 text-center text-white"
           >
             {t('legal.paymentResult.backToApp')}

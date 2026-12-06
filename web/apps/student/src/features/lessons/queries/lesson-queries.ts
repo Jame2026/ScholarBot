@@ -6,120 +6,120 @@ import type { Chapter, Grade, Lesson, LessonDetail, Subject } from '@scholarbot/
 
 import { CATALOG_REVALIDATE_SECONDS, getPublicApiClient } from '@/server/api'
 
-import type { LessonReaderData } from '../types'
+import type { ChapterWithLessons, LessonReaderData } from '../types'
 import { lessonTags } from './keys'
 
 /**
- * Server-side lesson catalog reads.
- *
- * Catalog content is public and shared by every student, so each read is cached
- * with `unstable_cache` (the documented API for caching non-`fetch` async work in
- * this Next.js version) under the tags the architecture requires:
- * `lessons` for lists and `lesson:<id>` for a single lesson. Publishing content
- * revalidates exactly those tags.
- *
- * The cached functions never touch cookies or headers: the anonymous client is
- * captured in the closure, so the cache key stays free of user identity.
+ * Server-side lesson catalog reads. The catalog is public and shared by every
+ * student, so each read is cached under the `lessons` tag with the anonymous
+ * client captured in the closure (no user identity in the cache key).
  */
 
 const publicApi = getPublicApiClient()
+const cacheOptions = { tags: [lessonTags.all], revalidate: CATALOG_REVALIDATE_SECONDS }
 
-/** All grades (public, tag `lessons`). */
+/** All grades. */
 export const getGrades = unstable_cache(
   async (): Promise<Grade[]> => publicApi.catalog.grades(),
   ['student:catalog:grades'],
-  { tags: [lessonTags.all], revalidate: CATALOG_REVALIDATE_SECONDS },
+  cacheOptions,
 )
 
-const getSubjectsCached = unstable_cache(
-  async (gradeId: string): Promise<Subject[]> => publicApi.catalog.subjects(gradeId),
+/** All subjects. */
+export const getSubjects = unstable_cache(
+  async (): Promise<Subject[]> => publicApi.catalog.subjects(),
   ['student:catalog:subjects'],
-  { tags: [lessonTags.all], revalidate: CATALOG_REVALIDATE_SECONDS },
+  cacheOptions,
 )
 
-/** Subjects of a grade. */
-export async function getSubjects(gradeId: string): Promise<Subject[]> {
-  return getSubjectsCached(gradeId)
-}
-
-const getChaptersCached = unstable_cache(
-  async (subjectId: string): Promise<Chapter[]> => publicApi.catalog.chapters(subjectId),
+/** Chapters of one grade + subject curriculum. */
+export const getChapters = unstable_cache(
+  async (gradeId: string, subjectId: string): Promise<Chapter[]> =>
+    publicApi.catalog.chapters(gradeId, subjectId),
   ['student:catalog:chapters'],
-  { tags: [lessonTags.all], revalidate: CATALOG_REVALIDATE_SECONDS },
+  cacheOptions,
 )
 
-/** Chapters of a subject. */
-export async function getChapters(subjectId: string): Promise<Chapter[]> {
-  return getChaptersCached(subjectId)
-}
-
-const getLessonsCached = unstable_cache(
+/** Published lessons of a chapter, in curriculum order. */
+export const getLessons = unstable_cache(
   async (chapterId: string): Promise<Lesson[]> => {
     const page = await publicApi.catalog.lessons({ chapter_id: chapterId, per_page: 100 })
     return page.data
   },
   ['student:catalog:lessons'],
-  { tags: [lessonTags.all], revalidate: CATALOG_REVALIDATE_SECONDS },
+  cacheOptions,
 )
 
-/** Lessons of a chapter, in curriculum order. */
-export async function getLessons(chapterId: string): Promise<Lesson[]> {
-  return getLessonsCached(chapterId)
-}
-
-const getLessonDetailCached = unstable_cache(
+/** A single published lesson with its sections; null when missing or unpublished. */
+export const getLessonDetail = unstable_cache(
   async (lessonId: string): Promise<LessonDetail | null> => {
     try {
       return await publicApi.catalog.lesson(lessonId)
     } catch {
-      // A missing/unpublished lesson is a 404 for the reader, not a server error.
       return null
     }
   },
   ['student:catalog:lesson'],
-  {
-    // Both tags so a publish can invalidate the list and the single lesson.
-    tags: [lessonTags.all],
-    revalidate: CATALOG_REVALIDATE_SECONDS,
-  },
+  cacheOptions,
 )
 
-/** A single published lesson with its sections. */
-export async function getLessonDetail(lessonId: string): Promise<LessonDetail | null> {
-  // The per-lesson tag has to be attached per call, which `unstable_cache` cannot
-  // do dynamically; the list tag covers invalidation, and the route also passes
-  // its own `lesson:<id>` tag to `revalidateTag` on publish.
-  return getLessonDetailCached(lessonId)
+/** The chapters of a curriculum, each with its published lessons. */
+export async function getCurriculum(
+  gradeId: string,
+  subjectId: string,
+): Promise<ChapterWithLessons[]> {
+  const chapters = await getChapters(gradeId, subjectId)
+  const lessons = await Promise.all(chapters.map((chapter) => getLessons(chapter.id)))
+  return chapters.map((chapter, index) => ({ chapter, lessons: lessons[index] ?? [] }))
 }
 
 /**
- * Builds the reader payload, resolving the lesson's chapter/subject for breadcrumbs.
- *
- * Lookups are best-effort: a lesson still renders if a parent link cannot be
- * resolved, which keeps the reader resilient to partial catalog data.
+ * The reader payload. The route already carries the subject and chapter ids;
+ * resolving their names is best-effort so a lesson still renders without them.
  */
-export async function getLessonReaderData(lessonId: string): Promise<LessonReaderData | null> {
+export async function getLessonReaderData(
+  lessonId: string,
+  subjectId: string,
+  gradeId: string | null,
+): Promise<LessonReaderData | null> {
   const lesson = await getLessonDetail(lessonId)
-
   if (!lesson) {
     return null
   }
 
-  let chapter: Chapter | null = null
-  let subject: Subject | null = null
+  const [subjects, siblings] = await Promise.all([
+    getSubjects().catch(() => [] as Subject[]),
+    gradeId
+      ? getCurriculum(gradeId, subjectId).catch(() => [] as ChapterWithLessons[])
+      : Promise.resolve([] as ChapterWithLessons[]),
+  ])
 
-  try {
-    const [chapters, subjects] = await Promise.all([
-      getChapters(lesson.subject_id),
-      getSubjects(lesson.grade_id),
-    ])
+  const subject = subjects.find((item) => item.id === subjectId) ?? null
+  const chapter = siblings.find((item) => item.chapter.id === lesson.chapter_id)?.chapter ?? null
+  const ordered = siblings.flatMap((item) =>
+    item.lessons.map((entry) => ({ chapterId: item.chapter.id, lesson: entry })),
+  )
+  const index = ordered.findIndex((entry) => entry.lesson.id === lesson.id)
 
-    chapter = chapters.find((item) => item.public_id === lesson.chapter_id) ?? null
-    subject = subjects.find((item) => item.public_id === lesson.subject_id) ?? null
-  } catch {
-    chapter = null
-    subject = null
+  return {
+    lesson,
+    chapter,
+    subject,
+    previous: index > 0 ? (ordered[index - 1] ?? null) : null,
+    next: index >= 0 ? (ordered[index + 1] ?? null) : null,
   }
+}
 
-  return { lesson, chapter, subject, grade: null }
+/** Finds a lesson's reader route ids within a grade; null when it is not published there. */
+export async function findLessonRoute(
+  gradeId: string,
+  lessonId: string,
+): Promise<{ subjectId: string; chapterId: string } | null> {
+  const subjects = await getSubjects()
+  for (const subject of subjects) {
+    const curriculum = await getCurriculum(gradeId, subject.id).catch(() => [])
+    const hit = curriculum.find((entry) => entry.lessons.some((lesson) => lesson.id === lessonId))
+    if (hit) return { subjectId: subject.id, chapterId: hit.chapter.id }
+  }
+  return null
 }

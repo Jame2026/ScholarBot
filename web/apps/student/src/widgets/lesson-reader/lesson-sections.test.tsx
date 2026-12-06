@@ -25,14 +25,19 @@ vi.mock('@scholarbot/ui', () => ({
   Markdown: ({ children }: { children: string }) => <div data-testid="markdown">{children}</div>,
 }))
 
+vi.mock('@scholarbot/utils', () => ({ formatNumber: (value: number) => String(value) }))
+
+vi.mock('@/shared/components/app-link', () => ({
+  AppLink: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+}))
+
 function section(
-  overrides: Partial<LessonSection> & Pick<LessonSection, 'public_id'>,
+  overrides: Partial<LessonSection> & Pick<LessonSection, 'id'>,
 ): LessonSection {
   return {
-    kind: 'text',
-    title_km: null,
-    title_en: null,
-    body_md: '',
+    type: 'text',
+    heading_km: null,
+    body_km: '',
     sort_order: 0,
     ...overrides,
   }
@@ -40,24 +45,24 @@ function section(
 
 const SECTIONS: LessonSection[] = [
   section({
-    public_id: 'section-3',
-    kind: 'summary',
-    title_km: 'សេចក្តីសង្ខេប',
-    body_md: 'សេចក្តីសង្ខេបនៃមេរៀន',
+    id: 'section-3',
+    type: 'summary',
+    heading_km: 'សេចក្តីសង្ខេប',
+    body_km: 'សេចក្តីសង្ខេបនៃមេរៀន',
     sort_order: 3,
   }),
   section({
-    public_id: 'section-1',
-    kind: 'text',
-    title_km: 'ការណែនាំ',
-    body_md: 'ខ្លឹមសារមេរៀន',
+    id: 'section-1',
+    type: 'text',
+    heading_km: 'ការណែនាំ',
+    body_km: 'ខ្លឹមសារមេរៀន',
     sort_order: 1,
   }),
   section({
-    public_id: 'section-2',
-    kind: 'exercise',
-    title_km: 'លំហាត់',
-    body_md: 'ចូរដោះស្រាយលំហាត់ខាងក្រោម',
+    id: 'section-2',
+    type: 'exercise',
+    heading_km: 'លំហាត់',
+    body_km: 'ចូរដោះស្រាយលំហាត់ខាងក្រោម',
     sort_order: 2,
   }),
 ]
@@ -77,7 +82,7 @@ describe('LessonSections', () => {
   it('renders Khmer headings and body text unchanged', async () => {
     render(await LessonSections({ sections: SECTIONS, locale: 'km' }))
 
-    expect(screen.getByText('ការណែនាំ')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '1. ការណែនាំ · lessons.sectionKind.text' })).toBeInTheDocument()
     expect(screen.getByText('ខ្លឹមសារមេរៀន')).toBeInTheDocument()
     expect(screen.getAllByTestId('markdown')).toHaveLength(3)
   })
@@ -89,16 +94,20 @@ describe('LessonSections', () => {
     expect(screen.queryAllByRole('article')).toHaveLength(0)
   })
 
-  it('falls back to Khmer when an English heading is missing', async () => {
+  it('links only exercises to the tutor, prefilled with the exercise', async () => {
     render(
       await LessonSections({
-        sections: [
-          section({ public_id: 's1', kind: 'text', title_km: 'មេរៀនទី១', title_en: null }),
-        ],
-        locale: 'en',
+        sections: SECTIONS,
+        locale: 'km',
+        askTutorHref: (question) => '/km/tutor?q=' + encodeURIComponent(question),
       }),
     )
 
-    expect(screen.getByText('មេរៀនទី១')).toBeInTheDocument()
+    const links = screen.getAllByRole('link', { name: 'lessons.reader.askTutor' })
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAttribute(
+      'href',
+      '/km/tutor?q=' + encodeURIComponent('ចូរដោះស្រាយលំហាត់ខាងក្រោម'),
+    )
   })
 })

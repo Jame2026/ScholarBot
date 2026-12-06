@@ -1,125 +1,151 @@
 /**
- * Billing: plans, the current user, subscription state, and entitlements.
- *
- * Business rules live in the backend (FRONTEND_ARCHITECTURE.md §4): the UI only
- * reads `entitlements` and `usage` and never re-implements plan logic.
+ * Plans, the caller's profile, subscription, entitlements and lesson progress.
  */
-
 import type { ApiTransport } from '../core/fetcher'
-import type { Id, IntegerString, IsoDateTime } from '../core/wire'
+import type { Id, IsoDateTime } from '../core/wire'
 import type { User } from './auth'
+import type { Subject } from './lessons'
 
-/** A plan price in one currency. Amount is in minor units. */
+export type BillingInterval = 'month' | 'quarter' | 'year'
+
+/** One price of a plan, in minor units (cents for USD, riel for KHR). */
 export interface PlanPrice {
-  public_id: Id
-  plan_id: Id
+  id: Id
   currency: 'USD' | 'KHR'
-  amount_minor: IntegerString
-  is_active: boolean
+  amount_minor: number
+  interval: BillingInterval
+  interval_count: number
 }
 
-/** A purchasable plan with its prices and entitlements. */
+/**
+ * Entitlements resolved by the backend. The UI reads these and never
+ * re-implements plan logic.
+ */
+export interface EntitlementMap {
+  limits: Record<string, number>
+  flags: Record<string, boolean>
+  scopes?: Record<string, unknown>
+  status: string
+  plan_id?: Id
+}
+
 export interface Plan {
-  public_id: Id
+  id: Id
   code: string
   name_km: string
   name_en: string
-  description_km: string | null
-  description_en: string | null
-  days: number
-  is_active: boolean
+  tier: string
   prices: PlanPrice[]
   entitlements: EntitlementMap
 }
 
-/** Subscription lifecycle status. */
-export type SubscriptionStatus = 'active' | 'grace' | 'expired' | 'cancelled'
+export type SubscriptionStatus = 'pending' | 'active' | 'past_due' | 'canceled' | 'expired'
 
-/** A user's subscription to a plan. */
 export interface Subscription {
   public_id: Id
-  user_id: Id
   plan_id: Id
-  plan_code: string
+  plan_price_id: Id
   status: SubscriptionStatus
-  started_at: IsoDateTime
-  current_period_end: IsoDateTime
+  current_period_start: IsoDateTime | null
+  current_period_end: IsoDateTime | null
   cancel_at_period_end: boolean
+  grace_until: IsoDateTime | null
 }
 
-/**
- * Entitlement flags resolved by the backend.
- *
- * Boolean features are `true`/`false`, quotas are numbers. The UI reads these
- * values; it never derives them from a plan (FRONTEND_ARCHITECTURE.md §4).
- */
-export interface EntitlementMap {
-  [feature: string]: boolean | number
-}
-
-/** Daily quota snapshot. */
+/** Today's tutor quota (`GET /tutor/usage`). */
 export interface UsageSummary {
-  period_start: IsoDateTime
-  period_end: IsoDateTime
-  tutor_questions_used: number
-  tutor_questions_limit: number
-  lessons_read: number
-  lessons_read_limit: number
+  key: string
+  limit: number
+  used: number
+  remaining: number
 }
 
-/** `GET /me` — identity, entitlements, subscription, and quota in one call. */
-export interface MeResponse {
-  user: User
-  entitlements: EntitlementMap
-  subscription: Subscription | null
-  usage: UsageSummary
+/** `GET /me` returns the caller's profile. */
+export type MeResponse = User
+
+export interface UpdateProfileInput {
+  display_name?: string
+  grade_id?: number | null
+  locale?: 'km' | 'en'
 }
 
-/** Plans namespace. */
+export interface SubjectProgress {
+  subject: Subject
+  completed: number
+  total: number
+  percent: number
+}
+
+/** The lesson to resume, with the ids its reader route needs. */
+export interface ContinueLesson {
+  lesson_id: Id
+  chapter_id: Id
+  subject_id: Id
+  title_km: string
+  number: number
+  opened_at: IsoDateTime
+}
+
+/** Own progress across the caller's grade (every lesson when no grade is set). */
+export interface ProgressSummary {
+  completed: number
+  total: number
+  percent: number
+  subjects: SubjectProgress[]
+  continue: ContinueLesson | null
+  completed_lesson_ids: string[]
+}
+
+export interface LessonProgress {
+  lesson_id: Id
+  last_opened_at: IsoDateTime
+  completed_at: IsoDateTime | null
+}
+
 export interface PlansEndpoints {
-  /** Active plans with their prices and entitlements. */
   list: () => Promise<Plan[]>
 }
 
-/** Current-user namespace. */
 export interface MeEndpoints {
-  /** Identity + entitlements + subscription + quota in one round trip. */
   get: () => Promise<MeResponse>
-  /** The current subscription, or `null` on the free tier. */
+  update: (input: UpdateProfileInput) => Promise<MeResponse>
   subscription: () => Promise<Subscription | null>
-  /** Resolved entitlement flags. */
   entitlements: () => Promise<EntitlementMap>
-  /** Daily quota snapshot. */
-  usage: () => Promise<UsageSummary>
+  progress: () => Promise<ProgressSummary>
+  openLesson: (lessonId: Id) => Promise<void>
+  completeLesson: (lessonId: Id) => Promise<LessonProgress>
 }
 
-/** Subscription lifecycle namespace. */
 export interface SubscriptionsEndpoints {
-  /** Cancel renewal at the end of the current period. */
+  /** Cancels at the end of the current period. */
   cancel: () => Promise<Subscription>
 }
 
-/** The three billing namespaces, grouped because they share plan/entitlement types. */
 export interface BillingEndpoints {
   plans: PlansEndpoints
   me: MeEndpoints
   subscriptions: SubscriptionsEndpoints
 }
 
-/** Build the billing endpoints on top of the shared transport. */
 export function createBillingEndpoints(http: ApiTransport): BillingEndpoints {
+  const lesson = (id: Id) => `/me/lessons/${encodeURIComponent(id)}`
   return {
     plans: {
       list: () => http.get<Plan[]>('/plans'),
     },
     me: {
       get: () => http.get<MeResponse>('/me'),
+      update: (input) => http.patch<MeResponse>('/me', input),
       subscription: () => http.get<Subscription | null>('/me/subscription'),
       entitlements: () => http.get<EntitlementMap>('/me/entitlements'),
-      usage: () => http.get<UsageSummary>('/me/usage'),
+      progress: () => http.get<ProgressSummary>('/me/progress'),
+      openLesson: async (lessonId) => {
+        await http.request<void>('POST', `${lesson(lessonId)}/open`)
+      },
+      completeLesson: (lessonId) => http.post<LessonProgress>(`${lesson(lessonId)}/complete`),
     },
     subscriptions: {
-      cancel: () => http.post<Subscription>('/subscriptions/cancel'),
+      cancel: () => http.post<Subscription>('/me/subscription/cancel'),
     },
   }
 }

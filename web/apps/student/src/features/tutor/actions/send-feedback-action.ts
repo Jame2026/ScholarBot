@@ -1,5 +1,7 @@
 'use server'
 
+import type { FeedbackRating } from '@scholarbot/api-client'
+
 import { isAuthenticated } from '@/server/session'
 import { getUserApiClient } from '@/server/api'
 import { errorMessageKey } from '@/shared/lib/errors'
@@ -21,7 +23,7 @@ export interface FeedbackActionResult {
  */
 export async function sendFeedbackAction(
   messageId: string,
-  rating: 1 | -1,
+  rating: FeedbackRating,
   reason?: string,
 ): Promise<FeedbackActionResult> {
   if (!(await isAuthenticated())) {

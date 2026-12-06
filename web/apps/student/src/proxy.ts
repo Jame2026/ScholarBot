@@ -109,6 +109,6 @@ export function proxy(request: NextRequest): NextResponse {
 export const config = {
   // Everything except Route Handlers, static assets and metadata files.
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|manifest.webmanifest).*)',
+    '/((?!api|admin(?:/|$)|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|manifest.webmanifest).*)',
   ],
 }

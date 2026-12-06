@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation'
 
+import { getGrades } from '@/features/lessons'
+import { getTutorUsage } from '@/features/progress'
 import { QueryProvider } from '@/providers/query-provider'
 import { enableLocale } from '@/server/i18n'
 import { getMe } from '@/server/session'
@@ -10,28 +12,24 @@ interface AppLayoutProps {
   readonly params: Promise<{ locale: string }>
 }
 
-/**
- * Authenticated student route group.
- *
- * Thin by design (§3): resolve the locale, run the session gate, compose the `app-shell`
- * widget. The gate here is a UX guard — the proxy already redirects anonymous visitors
- * — and every backend call still carries the student's own token, so the backend remains
- * the authority. `QueryProvider` mounts at this level because only these screens need
- * TanStack Query; the public site stays free of it.
- */
+/** Signed-in student area: gate on the session, then render the shell. */
 export default async function AppLayout({ children, params }: AppLayoutProps) {
   const { locale: raw } = await params
   const locale = enableLocale(raw)
 
   const me = await getMe()
-
   if (!me) {
     redirect(`/${locale}/login?authRequired=1`)
   }
 
+  const [grades, usage] = await Promise.all([getGrades().catch(() => []), getTutorUsage()])
+  const grade = grades.find((item) => item.id === me.grade_id) ?? null
+
   return (
     <QueryProvider>
-      <AppShell locale={locale}>{children}</AppShell>
+      <AppShell locale={locale} me={me} grade={grade} usage={usage}>
+        {children}
+      </AppShell>
     </QueryProvider>
   )
 }

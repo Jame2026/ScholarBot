@@ -11,7 +11,6 @@ import { QuotaBanner } from './quota-banner'
  */
 vi.mock('@scholarbot/ui', () => ({
   cn: (...values: Array<string | false | null | undefined>) => values.filter(Boolean).join(' '),
-  Badge: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
 }))
 
 vi.mock('@/shared/components/app-link', () => ({
@@ -41,11 +40,17 @@ function renderBanner(quota: { used: number; limit: number }) {
 
 describe('QuotaBanner', () => {
   it('shows the remaining questions out of the plan limit', () => {
-    renderBanner({ used: 3, limit: 10 })
+    const { container } = renderBanner({ used: 3, limit: 10 })
 
-    expect(screen.getByText(/7/)).toBeInTheDocument()
-    expect(screen.getByText(/10/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'ដំឡើងគម្រោង' })).not.toBeInTheDocument()
+    expect(screen.getByText('7 ក្នុង 10 សំណួរ')).toBeInTheDocument()
+    expect(screen.queryByText('អស់ចំនួនកំណត់')).not.toBeInTheDocument()
+    expect(container.querySelector('[data-quota-exhausted]')).toHaveAttribute('data-quota-exhausted', 'false')
+  })
+
+  it('hides itself when the plan has no daily limit', () => {
+    const { container } = renderBanner({ used: 0, limit: 0 })
+
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('offers the upgrade path when the daily quota is exhausted', () => {

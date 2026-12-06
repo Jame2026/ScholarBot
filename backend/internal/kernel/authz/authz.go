@@ -35,6 +35,8 @@ const (
 	SubscriptionCancelOwn Permission = "subscription:cancel:own"
 	DataExportOwn         Permission = "data:export:own"
 	DataDeleteOwn         Permission = "data:delete:own"
+	ProgressReadOwn       Permission = "progress:read:own"
+	ProgressUpdateOwn     Permission = "progress:update:own"
 )
 
 // Content and ingestion.
@@ -129,6 +131,8 @@ var catalog = []Definition{
 	{SubscriptionCancelOwn, "Cancel own subscription", false},
 	{DataExportOwn, "Request own data export", false},
 	{DataDeleteOwn, "Request own data deletion", false},
+	{ProgressReadOwn, "See own lesson progress", false},
+	{ProgressUpdateOwn, "Record own lesson opened or done", false},
 
 	{LessonReadAny, "Read drafts and published lessons", false},
 	{LessonCreate, "Create lesson content", false},
@@ -188,6 +192,7 @@ var catalog = []Definition{
 var ownData = []Permission{
 	ProfileReadOwn, ProfileUpdateOwn, LessonRead, TutorAsk, ConversationReadOwn,
 	FeedbackCreate, SubscriptionReadOwn, OrderCreateOwn, OrderReadOwn, SubscriptionCancelOwn,
+	ProgressReadOwn, ProgressUpdateOwn,
 }
 
 // Support omits subscription:grant and refund:create until the spec's [TBD]

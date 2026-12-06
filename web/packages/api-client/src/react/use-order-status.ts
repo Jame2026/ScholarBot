@@ -12,7 +12,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { Id } from '../core/wire'
-import type { CreateOrderInput, Order, OrderStatus } from '../endpoints/orders'
+import type { Checkout, CreateOrderInput, OrderStatus } from '../endpoints/orders'
 import { queryKeys } from '../query-keys'
 import { useApiClient } from './api-client-provider'
 
@@ -21,7 +21,7 @@ export const ORDER_POLL_INTERVAL_MS = 3000
 
 /** True once the backend has decided the order (no further polling needed). */
 export function isOrderSettled(status: OrderStatus): boolean {
-  return status !== 'pending'
+  return status !== 'created' && status !== 'awaiting_payment'
 }
 
 /**
@@ -58,8 +58,8 @@ export function useCreateOrder() {
 
   return useMutation({
     mutationFn: (input: CreateOrderInput) => api.orders.create(input),
-    onSuccess: (order: Order) => {
-      queryClient.setQueryData(queryKeys.orders.detail(order.public_id), order)
+    onSuccess: (checkout: Checkout) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(checkout.order_public_id) })
     },
   })
 }

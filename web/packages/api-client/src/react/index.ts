@@ -7,7 +7,7 @@
 
 export { ApiClientProvider, useApiClient, type ApiClientProviderProps } from './api-client-provider'
 export { useChapters, useGrades, useLesson, useLessons, useSubjects } from './use-lessons'
-export { useEntitlements, useMe, useSubscription, useUsage } from './use-me'
+export { useEntitlements, useMe, useProgress, useSubscription, useUsage } from './use-me'
 export { usePlans } from './use-plans'
 export {
   isOrderSettled,

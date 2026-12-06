@@ -27,14 +27,15 @@ export const queryKeys = {
     subscription: (): QueryKey => ['me', 'subscription'],
     entitlements: (): QueryKey => ['me', 'entitlements'],
     usage: (): QueryKey => ['me', 'usage'],
+    progress: (): QueryKey => ['me', 'progress'],
   },
 
   /** Catalog: grades → subjects → chapters → lessons. */
   lessons: {
     all: (): QueryKey => ['lessons'],
     grades: (): QueryKey => ['lessons', 'grades'],
-    subjects: (gradeId?: Id): QueryKey => ['lessons', 'subjects', gradeId ?? 'all'],
-    chapters: (subjectId: Id): QueryKey => ['lessons', 'chapters', subjectId],
+    subjects: (): QueryKey => ['lessons', 'subjects'],
+    chapters: (gradeId: Id, subjectId: Id): QueryKey => ['lessons', 'chapters', gradeId, subjectId],
     /** Lesson list for one filter combination. */
     list: (input: ListLessonsInput = {}): QueryKey => ['lessons', 'list', input],
     detail: (lessonId: Id): QueryKey => ['lessons', 'detail', lessonId],

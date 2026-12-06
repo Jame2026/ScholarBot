@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next'
 
+import { ADMIN_BASE_PATH } from './src/shared/constants/routes'
+
 /**
  * Admin dashboard build configuration.
  *
@@ -7,8 +9,15 @@ import type { NextConfig } from 'next'
  * model and desktop-oriented code can never leak into a student page. Standalone
  * output keeps the Docker image small for deployment.
  */
+// Origins the student app serves the admin zone from (see its `/admin` rewrite).
+const publicOrigins = (process.env.ADMIN_PUBLIC_HOSTS ?? 'localhost:3000,127.0.0.1:3000')
+  .split(',')
+  .map((host) => host.trim())
+  .filter(Boolean)
+
 const nextConfig: NextConfig = {
   output: 'standalone',
+  basePath: ADMIN_BASE_PATH,
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: [
@@ -20,6 +29,7 @@ const nextConfig: NextConfig = {
   ],
   experimental: {
     optimizePackageImports: ['@scholarbot/ui', '@scholarbot/utils'],
+    serverActions: { allowedOrigins: publicOrigins },
   },
   async headers() {
     return [

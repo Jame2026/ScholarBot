@@ -39,7 +39,7 @@ export async function PricingTeaser({ plans, locale }: Props) {
           <p className="mt-1 text-sm text-foreground-muted">{t('subtitle')}</p>
           {price ? (
             <p className="mt-1 text-sm font-medium">
-              {formatMoney(Number(price.amount_minor), price.currency, locale)}
+              {formatMoney(price.amount_minor, price.currency, locale)}
             </p>
           ) : null}
         </div>
