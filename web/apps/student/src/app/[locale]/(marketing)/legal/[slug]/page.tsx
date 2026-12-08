@@ -42,9 +42,6 @@ interface LegalPageProps {
   readonly params: Promise<{ locale: string; slug: string }>
 }
 
-/** Both documents are prerendered per locale; an unknown slug is a 404, not a render. */
-export const dynamicParams = false
-
 /**
  * Pre-renders `terms` and `privacy` for every locale.
  *

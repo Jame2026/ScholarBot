@@ -84,15 +84,7 @@ export const CHANNEL_POST_STATUSES = ['scheduled', 'sent', 'failed'] as const;
 export const LLM_REQUEST_STATUSES = ['succeeded', 'failed', 'timeout', 'refused'] as const;
 export const FEEDBACK_RATINGS = ['up', 'down'] as const;
 
-export type UserRoleFilter = (typeof USER_ROLES)[number];
-export type UserStatusFilter = (typeof USER_STATUSES)[number];
-export type SubscriptionStatusFilter = (typeof SUBSCRIPTION_STATUSES)[number];
-export type OrderStatusFilter = (typeof ORDER_STATUSES)[number];
 export type LessonStatusFilter = (typeof LESSON_STATUSES)[number];
-export type IngestionStatusFilter = (typeof INGESTION_STATUSES)[number];
-export type ChannelPostStatusFilter = (typeof CHANNEL_POST_STATUSES)[number];
-export type LlmRequestStatusFilter = (typeof LLM_REQUEST_STATUSES)[number];
-export type FeedbackRatingFilter = (typeof FEEDBACK_RATINGS)[number];
 
 export const userListQuerySchema = baseListQuerySchema.extend({
   role: z.enum(USER_ROLES).optional().catch(undefined),
@@ -140,9 +132,6 @@ export const feedbackListQuerySchema = baseListQuerySchema.extend({
 export type UserListQuery = z.infer<typeof userListQuerySchema>;
 export type SubscriptionListQuery = z.infer<typeof subscriptionListQuerySchema>;
 export type OrderListQuery = z.infer<typeof orderListQuerySchema>;
-export type LessonListQuery = z.infer<typeof lessonListQuerySchema>;
-export type IngestionListQuery = z.infer<typeof ingestionListQuerySchema>;
-export type ChannelPostListQuery = z.infer<typeof channelPostListQuerySchema>;
 export type LlmRequestListQuery = z.infer<typeof llmRequestListQuerySchema>;
 export type FeedbackListQuery = z.infer<typeof feedbackListQuerySchema>;
 

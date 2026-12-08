@@ -1,9 +1,7 @@
 'use client';
 
-import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
-import { useLocale } from '@admin/i18n/locale-provider';
 import type { AdminLocale } from '@admin/i18n/routing';
 
 /**
@@ -21,29 +19,3 @@ import type { AdminLocale } from '@admin/i18n/routing';
 
 export { Link };
 export type { AdminLocale };
-
-/** Router with the same API as Next.js, re-exported so features have one seam. */
-export function useAdminNavigation() {
-  const router = useRouter();
-  return {
-    push: (href: string) => router.push(href),
-    replace: (href: string) => router.replace(href),
-    refresh: () => router.refresh(),
-    back: () => router.back(),
-  };
-}
-
-/** Current pathname, without the (absent) locale segment. */
-export function useAdminPathname(): string {
-  return usePathname() ?? '/';
-}
-
-/** Read-only view of the current `searchParams` as a plain object. */
-export function useAdminSearchParams(): URLSearchParams {
-  return new URLSearchParams(useSearchParams()?.toString() ?? '');
-}
-
-/** The locale currently rendered in the client tree. */
-export function useAdminLocale(): AdminLocale {
-  return useLocale();
-}

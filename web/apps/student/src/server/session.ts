@@ -102,17 +102,6 @@ export const getMe = cache(async (): Promise<MeResponse | null> => {
   }
 })
 
-/** Like `getMe()` but throws when anonymous; used by gated route segments. */
-export async function requireMe(): Promise<MeResponse> {
-  const me = await getMe()
-
-  if (!me) {
-    throw new Error('UNAUTHENTICATED')
-  }
-
-  return me
-}
-
 /** Revokes the backend session, best effort. */
 export async function revokeSession(): Promise<void> {
   const api = getUserApiClient()

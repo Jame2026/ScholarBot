@@ -1,10 +1,10 @@
 /**
- * Client providers for the admin app.
+ * Client providers for the admin section.
  *
- * `query-provider.tsx` is intentionally absent: `@tanstack/react-query` is not a
- * dependency of `@scholarbot/admin`, and the dashboard's data all arrives through
- * Server Components with URL-driven table state, so there is no client query cache
- * to configure (FRONTEND_ARCHITECTURE §9.4).
+ * `query-provider.tsx` is intentionally absent: `@tanstack/react-query` is not
+ * used here, and the dashboard's data all arrives through Server Components
+ * with URL-driven table state, so there is no client query cache to configure
+ * (FRONTEND_ARCHITECTURE §9.4).
  */
 export { AppProviders, type AppProvidersProps } from './app-providers';
 export { AppToastProvider, type AppToastProviderProps } from './toast-provider';

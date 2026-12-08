@@ -17,17 +17,3 @@ export function Logo({ size = 36, className }: LogoProps) {
     />
   )
 }
-
-export function LogoIcon({ size = 36, className }: LogoProps) {
-  return (
-    <Image
-      src="/images/logo.png"
-      alt="ScholarBot"
-      width={size}
-      height={size}
-      className={className}
-      style={{ objectFit: 'contain', objectPosition: 'left center' }}
-      priority
-    />
-  )
-}

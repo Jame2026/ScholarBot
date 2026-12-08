@@ -3,7 +3,7 @@ import 'server-only';
 import { createApiClient } from '@scholarbot/api-client';
 
 import { getAdminApiBaseUrl, getPublicApiBaseUrl } from '@admin/env';
-import { getSession, requireStaff } from '@admin/server/session';
+import { requireStaff } from '@admin/server/session';
 import type { SessionPayload } from '@admin/server/session-cookie';
 
 /**
@@ -34,8 +34,6 @@ export const ADMIN_CACHE_TAGS = {
   auditLog: 'admin:audit-log',
   overview: 'admin:overview',
 } as const;
-
-export type AdminCacheTag = (typeof ADMIN_CACHE_TAGS)[keyof typeof ADMIN_CACHE_TAGS];
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -73,17 +71,6 @@ export function createServerApiClient(options: {
     getToken: () => options.token ?? null,
     fetchImpl: createServerFetch(options.tags ?? []),
   });
-}
-
-/** Client with the current staff token, when a session exists (used by login/logout). */
-export async function getServerApiClient(
-  tags: readonly string[] = [],
-): Promise<{ client: ServerApiClient; session: SessionPayload | null }> {
-  const session = await getSession();
-  return {
-    client: createServerApiClient({ token: session?.token ?? null, tags }),
-    session,
-  };
 }
 
 /**

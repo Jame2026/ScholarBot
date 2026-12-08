@@ -90,18 +90,3 @@ export function labelKeyForRole(role: string | null | undefined): string {
   }
   return `roles.${camelizeStatus(normalized)}`;
 }
-
-/** Feedback ratings are stored as `1 | -1` but rendered as `up` / `down`. */
-export function ratingToSlug(rating: number | string | null | undefined): 'up' | 'down' | 'unknown' {
-  if (rating === 1 || rating === '1' || rating === 'up') {
-    return 'up';
-  }
-  if (rating === -1 || rating === '-1' || rating === 'down') {
-    return 'down';
-  }
-  return 'unknown';
-}
-
-export function totalTokens(tokensIn: number, tokensOut: number): number {
-  return Math.max(0, tokensIn) + Math.max(0, tokensOut);
-}

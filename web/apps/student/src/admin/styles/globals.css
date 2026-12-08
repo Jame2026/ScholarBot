@@ -27,31 +27,31 @@
   --spacing-sidebar: 15rem;
   --spacing-topbar: 4rem;
 
-  /*
-   * Staff console theme (warm brick primary, Khmer-first type). Overrides the
-   * shared tokens for this app only; the student app keeps its own palette.
-   */
-  --color-brand-50: #fff0ee;
-  --color-brand-100: #ffe2dc;
-  --color-brand-200: #ffb4a4;
-  --color-brand-300: #f08a74;
-  --color-brand-400: #d5664e;
-  --color-brand-500: #b4432c;
-  --color-brand-600: #932c17;
-  --color-brand-700: #7a2210;
-  --color-brand-800: #640d00;
-  --color-brand-900: #4a0a00;
+  --color-brand-50: #eef1f9;
+  --color-brand-100: #d5daf0;
+  --color-brand-200: #a8b3e0;
+  --color-brand-300: #7b8cd0;
+  --color-brand-400: #4e65c0;
+  --color-brand-500: #2a3f8f;
+  --color-brand-600: #1B2A6B;
+  --color-brand-700: #152156;
+  --color-brand-800: #101941;
+  --color-brand-900: #0a102c;
 
-  --color-surface: #fff8f6;
-  --color-surface-muted: #fff0ee;
+  --color-accent-400: #f5c554;
+  --color-accent-500: #F2B33D;
+  --color-accent-600: #d99e2e;
+
+  --color-surface: #f8f9fb;
+  --color-surface-muted: #f0f2f6;
   --color-surface-raised: #ffffff;
-  --color-surface-container: #ffe9e5;
-  --color-surface-container-high: #fae3df;
-  --color-border: #dfc0b9;
-  --color-border-strong: #c9a39b;
-  --color-foreground: #241916;
-  --color-foreground-muted: #58423d;
-  --color-focus: #932c17;
+  --color-surface-container: #e8ebf0;
+  --color-surface-container-high: #e0e4eb;
+  --color-border: #d1d5db;
+  --color-border-strong: #9ca3af;
+  --color-foreground: #111827;
+  --color-foreground-muted: #4b5563;
+  --color-focus: #1B2A6B;
 
   --color-success-500: #15803d;
   --color-success-600: #14532d;
@@ -63,12 +63,12 @@
   --color-danger-600: #93000a;
   --color-danger-container: #ffdad6;
   --color-info-500: #455f87;
-  --color-info-container: #d5e3ff;
+  --color-info-container: #dbeafe;
   --color-secondary-container: #b5d0fd;
   --color-on-secondary-container: #133155;
-  --color-tertiary: #005869;
-  --color-tertiary-container: #c1efff;
-  --color-on-tertiary-container: #003641;
+  --color-tertiary: #1B2A6B;
+  --color-tertiary-container: #dbeafe;
+  --color-on-tertiary-container: #0a102c;
 
   --radius-control-sm: 9999px;
   --radius-control: 9999px;

@@ -14,5 +14,3 @@ export const routing = defineRouting({
   localePrefix: 'always',
   localeDetection: true,
 })
-
-export type AppLocale = (typeof routing.locales)[number]

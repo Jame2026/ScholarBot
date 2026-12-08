@@ -1,0 +1,802 @@
+{
+  "version": 1,
+  "command": [
+    "node",
+    "node_modules/next/dist/bin/next",
+    "start",
+    "--port",
+    "3001"
+  ],
+  "lang": "node",
+  "runtime": "C:\\Program Files\\nodejs\\node.exe",
+  "base": ".",
+  "wall": 30.058058,
+  "hotspots": [
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.getOrInstantiateModuleFromParent",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 978,
+      "end_line": 980,
+      "name": "getOrInstantiateModuleFromParent",
+      "qualname": "getOrInstantiateModuleFromParent",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.002225,
+      "cumtime": 0.191858,
+      "share": 0.006382914025916112,
+      "self_share": 0.00007402341162559471,
+      "portability": 0.9,
+      "score": 0.005744622623324501,
+      "blockers": [],
+      "warnings": [
+        "calls instantiateModule, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "sourceModule",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function getOrInstantiateModuleFromParent(id, sourceModule) {\n    return getCachedModule(moduleCache, id) ?? instantiateModule(id, SourceType.Parent, sourceModule.id);\n}",
+      "calls": [
+        "instantiateModule"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.getOrInstantiateRuntimeModule",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 989,
+      "end_line": 991,
+      "name": "getOrInstantiateRuntimeModule",
+      "qualname": "getOrInstantiateRuntimeModule",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.105452,
+      "share": 0.003508277214715602,
+      "self_share": 0.0,
+      "portability": 0.9,
+      "score": 0.0031574494932440416,
+      "blockers": [],
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "chunkPath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "moduleId",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function getOrInstantiateRuntimeModule(chunkPath, moduleId) {\n    return getCachedModule(moduleCache, moduleId) ?? instantiateRuntimeModule(chunkPath, moduleId);\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.externalRequire",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 732,
+      "end_line": 747,
+      "name": "externalRequire",
+      "qualname": "externalRequire",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.073485,
+      "share": 0.002444768720587338,
+      "self_share": 0.0,
+      "portability": 0.9,
+      "score": 0.002200291848528604,
+      "blockers": [],
+      "warnings": [
+        "calls createNS, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "thunk",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "esm",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function externalRequire(id, thunk, esm = false) {\n    let raw;\n    try {\n        raw = thunk();\n    } catch (err) {\n        // TODO(alexkirsz) This can happen when a client-side module tries to load\n        // an external module we don't provide a shim for (e.g. querystring, url).\n        // For now, we fail semi-silently, but in the future this should be a\n        // compilation error.\n        throw new Error(`Failed to load external module ${id}: ${err}`);\n    }\n    if (!esm || raw.__esModule) {\n        return raw;\n    }\n    return interopEsm(raw, createNS(raw), true);\n}",
+      "calls": [
+        "createNS"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.[turbopack]_runtime.getOrInstantiateRuntimeModule",
+      "file": ".next/server/chunks/[turbopack]_runtime.js",
+      "line": 989,
+      "end_line": 991,
+      "name": "getOrInstantiateRuntimeModule",
+      "qualname": "getOrInstantiateRuntimeModule",
+      "module": ".next.server.chunks.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.000603,
+      "cumtime": 0.069216,
+      "share": 0.002302743577113332,
+      "self_share": 0.000020061176274262297,
+      "portability": 0.9,
+      "score": 0.0020724692194019987,
+      "blockers": [],
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "chunkPath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "moduleId",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function getOrInstantiateRuntimeModule(chunkPath, moduleId) {\n    return getCachedModule(moduleCache, moduleId) ?? instantiateRuntimeModule(chunkPath, moduleId);\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.[turbopack]_runtime.instantiateModule",
+      "file": ".next/server/chunks/[turbopack]_runtime.js",
+      "line": 948,
+      "end_line": 974,
+      "name": "instantiateModule",
+      "qualname": "instantiateModule",
+      "module": ".next.server.chunks.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.031267,
+      "cumtime": 0.068613,
+      "share": 0.0022826824008390693,
+      "self_share": 0.0010402202297966157,
+      "portability": 0.9,
+      "score": 0.0020544141607551623,
+      "blockers": [],
+      "warnings": [
+        "calls createModuleWithDirection, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "sourceType",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "sourceData",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function instantiateModule(id, sourceType, sourceData) {\n    const moduleFactory = moduleFactories.get(id);\n    if (typeof moduleFactory !== 'function') {\n        // This can happen if modules incorrectly handle HMR disposes/updates,\n        // e.g. when they keep a `setTimeout` around which still executes old code\n        // and contains e.g. a `require(\"something\")` call.\n        throw new Error(factoryNotAvailableMessage(id, sourceType, sourceData));\n    }\n    const module1 = createModuleWithDirection(id);\n    const exports = module1.exports;\n    moduleCache.set(id, module1);\n    const context = new Context(module1, exports);\n    // NOTE(alexkirsz) This can fail when the module encounters a runtime error.\n    try {\n        moduleFactory(context, module1, exports);\n    } catch (error) {\n        module1.error = error;\n        throw error;\n    }\n    ;\n    module1.loaded = true;\n    if (module1.namespaceObject && module1.exports !== module1.namespaceObject) {\n        // in case of a circular dependency: cjs1 -> esm2 -> cjs1\n        interopEsm(module1.exports, module1.namespaceObject);\n    }\n    return module1;\n}",
+      "calls": [
+        "createModuleWithDirection"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.loadRuntimeChunk",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 816,
+      "end_line": 822,
+      "name": "loadRuntimeChunk",
+      "qualname": "loadRuntimeChunk",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.000589,
+      "cumtime": 0.583787,
+      "share": 0.019421979956256653,
+      "self_share": 0.00001959541098762934,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "calls loadRuntimeChunkPath, which does I/O: require"
+      ],
+      "warnings": [
+        "calls loadRuntimeChunkPath, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "sourcePath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "chunkData",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function loadRuntimeChunk(sourcePath, chunkData) {\n    if (typeof chunkData === 'string') {\n        loadRuntimeChunkPath(sourcePath, chunkData);\n    } else {\n        loadRuntimeChunkPath(sourcePath, chunkData.path);\n    }\n}",
+      "calls": [
+        "loadRuntimeChunkPath"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.loadRuntimeChunkPath",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 831,
+      "end_line": 856,
+      "name": "loadRuntimeChunkPath",
+      "qualname": "loadRuntimeChunkPath",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.003121,
+      "cumtime": 0.583198,
+      "share": 0.019402384545269026,
+      "self_share": 0.00010383238997010386,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "does I/O: require"
+      ],
+      "warnings": [
+        "calls installCompressedModuleFactories, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "sourcePath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "chunkPath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function loadRuntimeChunkPath(sourcePath, chunkPath) {\n    if (!isJs(chunkPath)) {\n        // We only support loading JS chunks in Node.js.\n        // This branch can be hit when trying to load a CSS chunk.\n        return;\n    }\n    if (loadedChunks.has(chunkPath)) {\n        return;\n    }\n    try {\n        const resolved = path.resolve(RUNTIME_ROOT, chunkPath);\n        const chunkModules = require(resolved);\n        installCompressedModuleFactories(chunkModules, 0);\n        loadedChunks.add(chunkPath);\n    } catch (cause) {\n        let errorMessage = `Failed to load chunk ${chunkPath}`;\n        if (sourcePath) {\n            errorMessage += ` from runtime for chunk ${sourcePath}`;\n        }\n        const error = new Error(errorMessage, {\n            cause\n        });\n        error.name = 'ChunkLoadError';\n        throw error;\n    }\n}",
+      "calls": [
+        "installCompressedModuleFactories"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.instantiateModule",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 948,
+      "end_line": 974,
+      "name": "instantiateModule",
+      "qualname": "instantiateModule",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.074658,
+      "cumtime": 0.201577,
+      "share": 0.00670625494168652,
+      "self_share": 0.0024837931978173708,
+      "portability": 0.9,
+      "score": 0.0,
+      "blockers": [],
+      "warnings": [
+        "calls createModuleWithDirection, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "sourceType",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "sourceData",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function instantiateModule(id, sourceType, sourceData) {\n    const moduleFactory = moduleFactories.get(id);\n    if (typeof moduleFactory !== 'function') {\n        // This can happen if modules incorrectly handle HMR disposes/updates,\n        // e.g. when they keep a `setTimeout` around which still executes old code\n        // and contains e.g. a `require(\"something\")` call.\n        throw new Error(factoryNotAvailableMessage(id, sourceType, sourceData));\n    }\n    const module1 = createModuleWithDirection(id);\n    const exports = module1.exports;\n    moduleCache.set(id, module1);\n    const context = new Context(module1, exports);\n    // NOTE(alexkirsz) This can fail when the module encounters a runtime error.\n    try {\n        moduleFactory(context, module1, exports);\n    } catch (error) {\n        module1.error = error;\n        throw error;\n    }\n    ;\n    module1.loaded = true;\n    if (module1.namespaceObject && module1.exports !== module1.namespaceObject) {\n        // in case of a circular dependency: cjs1 -> esm2 -> cjs1\n        interopEsm(module1.exports, module1.namespaceObject);\n    }\n    return module1;\n}",
+      "calls": [
+        "createModuleWithDirection"
+      ],
+      "covered_by": ".next.server.chunks.ssr.[turbopack]_runtime.getOrInstantiateModuleFromParent",
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.esmImport",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 478,
+      "end_line": 485,
+      "name": "esmImport",
+      "qualname": "esmImport",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.000548,
+      "cumtime": 0.176151,
+      "share": 0.0058603586432629815,
+      "self_share": 0.000018231384076775686,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "uses this"
+      ],
+      "warnings": [
+        "calls createNS, getOrInstantiateModuleFromParent, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function esmImport(id) {\n    const module = getOrInstantiateModuleFromParent(id, this.m);\n    // any ES module has to have `module.namespaceObject` defined.\n    if (module.namespaceObject) return module.namespaceObject;\n    // only ESM can be an async module, so we don't need to worry about exports being a promise here.\n    const raw = module.exports;\n    return module.namespaceObject = interopEsm(raw, createNS(raw), raw && raw.__esModule);\n}",
+      "calls": [
+        "createNS",
+        "getOrInstantiateModuleFromParent"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.commonJsRequire",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 499,
+      "end_line": 501,
+      "name": "commonJsRequire",
+      "qualname": "commonJsRequire",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.001426,
+      "cumtime": 0.169733,
+      "share": 0.005646838528290816,
+      "self_share": 0.00004744152133847103,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "uses this"
+      ],
+      "warnings": [
+        "calls getOrInstantiateModuleFromParent, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function commonJsRequire(id) {\n    return getOrInstantiateModuleFromParent(id, this.m).exports;\n}",
+      "calls": [
+        "getOrInstantiateModuleFromParent"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.[turbopack]_runtime.loadRuntimeChunk",
+      "file": ".next/server/chunks/[turbopack]_runtime.js",
+      "line": 816,
+      "end_line": 822,
+      "name": "loadRuntimeChunk",
+      "qualname": "loadRuntimeChunk",
+      "module": ".next.server.chunks.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.146969,
+      "share": 0.004889504172225631,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "calls loadRuntimeChunkPath, which does I/O: require"
+      ],
+      "warnings": [
+        "calls loadRuntimeChunkPath, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "sourcePath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "chunkData",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function loadRuntimeChunk(sourcePath, chunkData) {\n    if (typeof chunkData === 'string') {\n        loadRuntimeChunkPath(sourcePath, chunkData);\n    } else {\n        loadRuntimeChunkPath(sourcePath, chunkData.path);\n    }\n}",
+      "calls": [
+        "loadRuntimeChunkPath"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.[turbopack]_runtime.loadRuntimeChunkPath",
+      "file": ".next/server/chunks/[turbopack]_runtime.js",
+      "line": 831,
+      "end_line": 856,
+      "name": "loadRuntimeChunkPath",
+      "qualname": "loadRuntimeChunkPath",
+      "module": ".next.server.chunks.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.146969,
+      "share": 0.004889504172225631,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "does I/O: require"
+      ],
+      "warnings": [
+        "calls installCompressedModuleFactories, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "sourcePath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "chunkPath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function loadRuntimeChunkPath(sourcePath, chunkPath) {\n    if (!isJs(chunkPath)) {\n        // We only support loading JS chunks in Node.js.\n        // This branch can be hit when trying to load a CSS chunk.\n        return;\n    }\n    if (loadedChunks.has(chunkPath)) {\n        return;\n    }\n    try {\n        const resolved = path.resolve(RUNTIME_ROOT, chunkPath);\n        const chunkModules = require(resolved);\n        installCompressedModuleFactories(chunkModules, 0);\n        loadedChunks.add(chunkPath);\n    } catch (cause) {\n        let errorMessage = `Failed to load chunk ${chunkPath}`;\n        if (sourcePath) {\n            errorMessage += ` from runtime for chunk ${sourcePath}`;\n        }\n        const error = new Error(errorMessage, {\n            cause\n        });\n        error.name = 'ChunkLoadError';\n        throw error;\n    }\n}",
+      "calls": [
+        "installCompressedModuleFactories"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.instantiateRuntimeModule",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 983,
+      "end_line": 985,
+      "name": "instantiateRuntimeModule",
+      "qualname": "instantiateRuntimeModule",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "method",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.104883,
+      "share": 0.0034893471827088765,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method or nested function (top-level functions and static methods only for now)"
+      ],
+      "warnings": [
+        "calls instantiateModule, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "chunkPath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "moduleId",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": " */ function instantiateRuntimeModule(chunkPath, moduleId) {\n    return instantiateModule(moduleId, SourceType.Runtime, chunkPath);\n}",
+      "calls": [
+        "instantiateModule"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.loadChunkAsync",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 857,
+      "end_line": 901,
+      "name": "loadChunkAsync",
+      "qualname": "loadChunkAsync",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.077978,
+      "share": 0.002594246108647472,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "uses this",
+        "calls requireChunk, which does I/O: require"
+      ],
+      "warnings": [
+        "calls requireChunk, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "chunkData",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function loadChunkAsync(chunkData) {\n    const chunkPath = typeof chunkData === 'string' ? chunkData : chunkData.path;\n    if (!isJs(chunkPath)) {\n        // We only support loading JS chunks in Node.js.\n        // This branch can be hit when trying to load a CSS chunk.\n        return unsupportedLoadChunk;\n    }\n    let entry = chunkCache.get(chunkPath);\n    if (entry === undefined) {\n        const sourceModuleId = this.m.id;\n        // `ensureChunk` is conditionally installed to support lazy dynamic imports during SSR\n        // It can be used to call back into turbopack to compile the chunk we are about to reference.\n        const ensureChunk = globalThis.__turbopack_ensure_chunk__;\n        let ensuring = undefined;\n        if (ensureChunk !== undefined) {\n            try {\n                // Returns `undefined` when the chunk can be required right away.\n                ensuring = ensureChunk(chunkPath);\n            } catch (error) {\n                // Don't cache a failure to compile the chunk, so that the next load\n                // retries it.\n                return Promise.reject(error);\n            }\n        }\n        if (ensuring === undefined) {\n            entry = requireChunk(chunkPath, sourceModuleId);\n        } else {\n            // The chunk is being compiled on demand before it can be required.\n            // Cache the combined promise right away so that every caller (including\n            // concurrent ones) gets the same promise for this chunk.\n            const ensured = Promise.resolve(ensuring).then(()=>requireChunk(chunkPath, sourceModuleId), (error)=>{\n                // Don't cache a failure to compile the chunk, so that the next load\n                // retries it.\n                if (chunkCache.get(chunkPath) === ensured) {\n                    chunkCache.delete(chunkPath);\n                }\n                throw error;\n            });\n            entry = ensured;\n        }\n        chunkCache.set(chunkPath, entry);\n    }\n    // TODO: Return an instrumented Promise that React can use instead of relying on referential equality.\n    return entry;\n}",
+      "calls": [
+        "requireChunk"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.ssr.[turbopack]_runtime.requireChunk",
+      "file": ".next/server/chunks/ssr/[turbopack]_runtime.js",
+      "line": 902,
+      "end_line": 920,
+      "name": "requireChunk",
+      "qualname": "requireChunk",
+      "module": ".next.server.chunks.ssr.[turbopack]_runtime",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.07431,
+      "share": 0.002472215603549637,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "does I/O: require"
+      ],
+      "warnings": [
+        "calls installCompressedModuleFactories, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "chunkPath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "sourceModuleId",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "function requireChunk(chunkPath, sourceModuleId) {\n    try {\n        // resolve to an absolute path to simplify `require` handling\n        const resolved = path.resolve(RUNTIME_ROOT, chunkPath);\n        // TODO: consider switching to `import()` to enable concurrent chunk loading and async file io\n        // However this is incompatible with hot reloading (since `import` doesn't use the require cache)\n        const chunkModules = require(resolved);\n        installCompressedModuleFactories(chunkModules, 0);\n        return loadedChunk;\n    } catch (cause) {\n        const errorMessage = `Failed to load chunk ${chunkPath} from module ${sourceModuleId}`;\n        const error = new Error(errorMessage, {\n            cause\n        });\n        error.name = 'ChunkLoadError';\n        // Cache the failure promise, future requests will also get this same rejection\n        return Promise.reject(error);\n    }\n}",
+      "calls": [
+        "installCompressedModuleFactories"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": ".next.server.chunks.[turbopack]_runtime.instantiateRuntimeModule",
+      "file": ".next/server/chunks/[turbopack]_runtime.js",
+      "line": 983,
+      "end_line": 985,
+      "name": "instantiateRuntimeModule",
+      "qualname": "instantiateRuntimeModule",
+      "module": ".next.server.chunks.[turbopack]_runtime",
+      "kind": "method",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.068613,
+      "share": 0.0022826824008390693,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method or nested function (top-level functions and static methods only for now)"
+      ],
+      "warnings": [
+        "calls instantiateModule, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "params": [
+        {
+          "name": "chunkPath",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "moduleId",
+          "annotation": null,
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": " */ function instantiateRuntimeModule(chunkPath, moduleId) {\n    return instantiateModule(moduleId, SourceType.Runtime, chunkPath);\n}",
+      "calls": [
+        "instantiateModule"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    }
+  ],
+  "ports": {},
+  "bench": null
+}

@@ -81,13 +81,3 @@ export function formatMinorAsInput(amountMinor: number, currency: Currency): str
   const value = (absolute / 10 ** exponent).toFixed(exponent);
   return negative ? `-${value}` : value;
 }
-
-/** Remaining refundable amount for an order, floored at zero. */
-export function remainingRefundableMinor(amountMinor: number, refundedMinor: number): number {
-  return Math.max(0, Math.trunc(amountMinor) - Math.max(0, Math.trunc(refundedMinor)));
-}
-
-/** Sums refund amounts without floating point error (all values are integers). */
-export function sumMinor(amounts: readonly number[]): number {
-  return amounts.reduce((total, amount) => total + Math.trunc(amount), 0);
-}

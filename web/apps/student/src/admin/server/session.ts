@@ -54,10 +54,6 @@ export async function requireRole(...roles: readonly StaffRole[]): Promise<Sessi
   return session;
 }
 
-export async function requireAdmin(): Promise<SessionPayload> {
-  return requireRole('admin');
-}
-
 export async function readCsrfCookie(): Promise<string | undefined> {
   const cookieStore = await cookies();
   return cookieStore.get(CSRF_COOKIE_NAME)?.value;

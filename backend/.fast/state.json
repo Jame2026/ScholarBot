@@ -1,0 +1,435 @@
+{
+  "version": 1,
+  "command": [
+    "go",
+    "run",
+    "./cmd/api"
+  ],
+  "lang": "go",
+  "runtime": "D:\\Program Files\\Go\\bin\\go.exe",
+  "base": ".",
+  "wall": 30.088851,
+  "hotspots": [
+    {
+      "id": "internal.http.controllers.Lessons",
+      "file": "internal/http/controllers/catalog.go",
+      "line": 68,
+      "end_line": 103,
+      "name": "Lessons",
+      "qualname": "Lessons",
+      "module": "internal.http.controllers",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.02,
+      "share": 0.0006646980305097061,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a *gin.Context",
+        "returns nothing"
+      ],
+      "warnings": [
+        "calls optionalQueryID, they get ported together with it"
+      ],
+      "params": [
+        {
+          "name": "c",
+          "annotation": "*gin.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "func (h *CatalogController) Lessons(c *gin.Context) {\n\tparams := resources.Pagination(c)\n\tfilter := catalog.LessonFilter{\n\t\tStatus:  catalog.StatusPublished,\n\t\tPublic:  true,\n\t\tPage:    params.Page,\n\t\tPerPage: params.PerPage,\n\t}\n\tif chapterID, err := optionalQueryID(c, \"chapter_id\"); err != nil {\n\t\tresources.Fail(c, h.deps.Log, err)\n\t\treturn\n\t} else if chapterID != nil {\n\t\tfilter.ChapterID = chapterID\n\t}\n\tif gradeID, err := optionalQueryID(c, \"grade_id\"); err != nil {\n\t\tresources.Fail(c, h.deps.Log, err)\n\t\treturn\n\t} else if gradeID != nil {\n\t\tfilter.GradeID = gradeID\n\t}\n\tif subjectID, err := optionalQueryID(c, \"subject_id\"); err != nil {\n\t\tresources.Fail(c, h.deps.Log, err)\n\t\treturn\n\t} else if subjectID != nil {\n\t\tfilter.SubjectID = subjectID\n\t}\n\tfilter.Search = c.Query(\"q\")\n\n\tlessons, total, err := h.deps.Catalog.ListLessons(c.Request.Context(), filter)\n\tif err != nil {\n\t\tresources.Fail(c, h.deps.Log, err)\n\t\treturn\n\t}\n\tc.Header(\"Cache-Control\", \"public, max-age=120\")\n\tresources.OKMeta(c, resources.ToLessonResources(lessons), params.BuildMeta(total))\n}",
+      "calls": [
+        "optionalQueryID"
+      ],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/http/controllers.(*CatalogController).Lessons",
+      "records": {}
+    },
+    {
+      "id": "internal.modules.catalog.ListLessons",
+      "file": "internal/modules/catalog/repository.go",
+      "line": 148,
+      "end_line": 193,
+      "name": "ListLessons",
+      "qualname": "ListLessons",
+      "module": "internal.modules.catalog",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.02,
+      "share": 0.0006646980305097061,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a context.Context",
+        "takes a LessonFilter",
+        "returns more than one value (other than a value and an error)"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "context.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "filter",
+          "annotation": "LessonFilter",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "func (r *repository) ListLessons(ctx context.Context, filter LessonFilter) ([]Lesson, int64, error) {\n\tquery := r.db.WithContext(ctx).Model(&Lesson{})\n\tif filter.Public {\n\t\tquery = query.Where(\"status = ?\", StatusPublished)\n\t}\n\tif filter.Status != \"\" {\n\t\tquery = query.Where(\"status = ?\", filter.Status)\n\t}\n\tif filter.ChapterID != nil {\n\t\tquery = query.Where(\"chapter_id = ?\", *filter.ChapterID)\n\t}\n\tif filter.GradeID != nil || filter.SubjectID != nil {\n\t\tquery = query.Joins(\"JOIN chapters ch ON ch.id = lessons.chapter_id\").\n\t\t\tJoins(\"JOIN curricula cu ON cu.id = ch.curriculum_id\")\n\t\tif filter.GradeID != nil {\n\t\t\tquery = query.Where(\"cu.grade_id = ?\", *filter.GradeID)\n\t\t}\n\t\tif filter.SubjectID != nil {\n\t\t\tquery = query.Where(\"cu.subject_id = ?\", *filter.SubjectID)\n\t\t}\n\t}\n\tif filter.Search != \"\" {\n\t\tquery = query.Where(\"lessons.title_km ILIKE ?\", \"%\"+filter.Search+\"%\")\n\t}\n\n\tvar total int64\n\tif err := query.Count(&total).Error; err != nil {\n\t\treturn nil, 0, fmt.Errorf(\"catalog: count lessons: %w\", err)\n\t}\n\n\tpage, perPage := filter.Page, filter.PerPage\n\tif page < 1 {\n\t\tpage = 1\n\t}\n\tif perPage < 1 {\n\t\tperPage = 20\n\t}\n\n\tvar lessons []Lesson\n\terr := query.Order(\"lessons.sort_order ASC, lessons.number ASC\").\n\t\tOffset((page - 1) * perPage).Limit(perPage).Find(&lessons).Error\n\tif err != nil {\n\t\treturn nil, 0, fmt.Errorf(\"catalog: list lessons: %w\", err)\n\t}\n\treturn lessons, total, nil\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/modules/catalog.(*repository).ListLessons",
+      "records": {}
+    },
+    {
+      "id": "internal.modules.catalog.ListLessons",
+      "file": "internal/modules/catalog/service.go",
+      "line": 80,
+      "end_line": 82,
+      "name": "ListLessons",
+      "qualname": "ListLessons",
+      "module": "internal.modules.catalog",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.02,
+      "share": 0.0006646980305097061,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a context.Context",
+        "takes a LessonFilter",
+        "returns more than one value (other than a value and an error)"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "context.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "filter",
+          "annotation": "LessonFilter",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "func (s *service) ListLessons(ctx context.Context, filter LessonFilter) ([]Lesson, int64, error) {\n\treturn s.repo.ListLessons(ctx, filter)\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/modules/catalog.(*service).ListLessons",
+      "records": {}
+    },
+    {
+      "id": "internal.http.controllers.Grades",
+      "file": "internal/http/controllers/catalog.go",
+      "line": 23,
+      "end_line": 32,
+      "name": "Grades",
+      "qualname": "Grades",
+      "module": "internal.http.controllers",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.01,
+      "share": 0.00033234901525485306,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a *gin.Context",
+        "returns nothing"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "c",
+          "annotation": "*gin.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "func (h *CatalogController) Grades(c *gin.Context) {\n\tgrades, err := h.deps.Catalog.ListGrades(c.Request.Context())\n\tif err != nil {\n\t\tresources.Fail(c, h.deps.Log, err)\n\t\treturn\n\t}\n\t// Reference data changes rarely: cache it at the edge for a short window.\n\tc.Header(\"Cache-Control\", \"public, max-age=300, stale-while-revalidate=86400\")\n\tresources.OK(c, resources.ToGradeResources(grades))\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/http/controllers.(*CatalogController).Grades",
+      "records": {}
+    },
+    {
+      "id": "internal.http.controllers.Subjects",
+      "file": "internal/http/controllers/catalog.go",
+      "line": 35,
+      "end_line": 43,
+      "name": "Subjects",
+      "qualname": "Subjects",
+      "module": "internal.http.controllers",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.01,
+      "share": 0.00033234901525485306,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a *gin.Context",
+        "returns nothing"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "c",
+          "annotation": "*gin.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": null,
+      "source": "func (h *CatalogController) Subjects(c *gin.Context) {\n\tsubjects, err := h.deps.Catalog.ListSubjects(c.Request.Context())\n\tif err != nil {\n\t\tresources.Fail(c, h.deps.Log, err)\n\t\treturn\n\t}\n\tc.Header(\"Cache-Control\", \"public, max-age=300, stale-while-revalidate=86400\")\n\tresources.OK(c, resources.ToSubjectResources(subjects))\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/http/controllers.(*CatalogController).Subjects",
+      "records": {}
+    },
+    {
+      "id": "internal.modules.catalog.ListGrades",
+      "file": "internal/modules/catalog/repository.go",
+      "line": 59,
+      "end_line": 65,
+      "name": "ListGrades",
+      "qualname": "ListGrades",
+      "module": "internal.modules.catalog",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.01,
+      "share": 0.00033234901525485306,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a context.Context",
+        "returns a []Grade"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "context.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "([]Grade, error)",
+      "source": "func (r *repository) ListGrades(ctx context.Context) ([]Grade, error) {\n\tvar grades []Grade\n\tif err := r.db.WithContext(ctx).Order(\"sort_order ASC, id ASC\").Find(&grades).Error; err != nil {\n\t\treturn nil, fmt.Errorf(\"catalog: list grades: %w\", err)\n\t}\n\treturn grades, nil\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/modules/catalog.(*repository).ListGrades",
+      "records": {}
+    },
+    {
+      "id": "internal.modules.catalog.ListSubjects",
+      "file": "internal/modules/catalog/repository.go",
+      "line": 91,
+      "end_line": 97,
+      "name": "ListSubjects",
+      "qualname": "ListSubjects",
+      "module": "internal.modules.catalog",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.01,
+      "share": 0.00033234901525485306,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a context.Context",
+        "returns a []Subject"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "context.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "([]Subject, error)",
+      "source": "func (r *repository) ListSubjects(ctx context.Context) ([]Subject, error) {\n\tvar subjects []Subject\n\tif err := r.db.WithContext(ctx).Order(\"sort_order ASC, id ASC\").Find(&subjects).Error; err != nil {\n\t\treturn nil, fmt.Errorf(\"catalog: list subjects: %w\", err)\n\t}\n\treturn subjects, nil\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/modules/catalog.(*repository).ListSubjects",
+      "records": {}
+    },
+    {
+      "id": "internal.modules.catalog.ListGrades",
+      "file": "internal/modules/catalog/service.go",
+      "line": 55,
+      "end_line": 57,
+      "name": "ListGrades",
+      "qualname": "ListGrades",
+      "module": "internal.modules.catalog",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.01,
+      "share": 0.00033234901525485306,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a context.Context",
+        "returns a []Grade"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "context.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "([]Grade, error)",
+      "source": "func (s *service) ListGrades(ctx context.Context) ([]Grade, error) {\n\treturn s.repo.ListGrades(ctx)\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/modules/catalog.(*service).ListGrades",
+      "records": {}
+    },
+    {
+      "id": "internal.modules.catalog.ListSubjects",
+      "file": "internal/modules/catalog/service.go",
+      "line": 59,
+      "end_line": 61,
+      "name": "ListSubjects",
+      "qualname": "ListSubjects",
+      "module": "internal.modules.catalog",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.01,
+      "share": 0.00033234901525485306,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "method (plain functions only for now)",
+        "takes a context.Context",
+        "returns a []Subject"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "context.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "([]Subject, error)",
+      "source": "func (s *service) ListSubjects(ctx context.Context) ([]Subject, error) {\n\treturn s.repo.ListSubjects(ctx)\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/modules/catalog.(*service).ListSubjects",
+      "records": {}
+    },
+    {
+      "id": "internal.http.controllers.optionalQueryID",
+      "file": "internal/http/controllers/catalog.go",
+      "line": 131,
+      "end_line": 141,
+      "name": "optionalQueryID",
+      "qualname": "optionalQueryID",
+      "module": "internal.http.controllers",
+      "kind": "function",
+      "ncalls": 0,
+      "tottime": 0.0,
+      "cumtime": 0.0,
+      "share": 0.0,
+      "self_share": 0.0,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "takes a *gin.Context",
+        "returns a *int64"
+      ],
+      "warnings": [],
+      "params": [
+        {
+          "name": "c",
+          "annotation": "*gin.Context",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "name",
+          "annotation": "string",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "(*int64, error)",
+      "source": "func optionalQueryID(c *gin.Context, name string) (*int64, error) {\n\traw := c.Query(name)\n\tif raw == \"\" {\n\t\treturn nil, nil\n\t}\n\tvalue, err := strconv.ParseInt(raw, 10, 64)\n\tif err != nil || value <= 0 {\n\t\treturn nil, apperrors.Validation(\"%s must be a positive integer\", name).WithDetail(name, \"invalid\")\n\t}\n\treturn &value, nil\n}",
+      "calls": [],
+      "covered_by": null,
+      "owner": "github.com/Jame2026/ScholarBot/internal/http/controllers.optionalQueryID",
+      "records": {}
+    }
+  ],
+  "ports": {},
+  "bench": null
+}

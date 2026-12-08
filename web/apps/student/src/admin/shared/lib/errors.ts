@@ -1,5 +1,4 @@
 import { isApiError } from '@scholarbot/api-client';
-import { z } from 'zod';
 
 import type { AdminMessageKey, AdminLocale } from '@admin/i18n/messages';
 import { translate } from '@admin/i18n/messages';
@@ -40,9 +39,6 @@ const ERROR_CODE_MESSAGE_KEYS: Record<string, AdminMessageKey> = {
   origin_invalid: 'errors.origin_invalid',
   refund_amount_invalid: 'errors.refund_amount_invalid',
 };
-
-/** Our own client-side codes, thrown by the proxy guard and the CSRF guard. */
-export type LocalErrorCode = 'csrf_invalid' | 'origin_invalid' | 'unauthenticated' | 'forbidden';
 
 export interface AppError {
   /** Machine-readable code (`snake_case`), safe to branch on. */
@@ -103,19 +99,6 @@ export class ZodPayloadError extends Error {
     super(`Invalid payload: ${issues.join('; ')}`);
     this.name = 'ZodPayloadError';
   }
-}
-
-/**
- * Flattens a Zod error into catalog keys so the same message is shown for
- * client-side field errors and server-side action failures.
- */
-export function zodIssuesToMessageKeys(error: z.ZodError): string[] {
-  return error.issues.map((issue) => {
-    const message = issue.message;
-    // Schema messages are catalog keys (`validation.required`); anything else is
-    // an already-human message and is passed through unchanged.
-    return typeof message === 'string' && message.length > 0 ? message : 'validation.required';
-  });
 }
 
 export type ActionResult<T> =

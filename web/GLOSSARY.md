@@ -11,9 +11,9 @@ them, and the words that are specific to the client.
 
 | Term | Meaning | Avoid |
 |---|---|---|
-| **surface** | One of three: the **student app**, the **public site** (a route group inside the student app), and the **admin dashboard** (a separate app). | "site", "portal", "frontend" |
-| **student app** | `web/apps/student` — Mini App + web app + public site in one Next.js app. | "client app", "webapp" |
-| **admin dashboard** | `web/apps/admin` — a **separate** Next.js app so its bundle, auth model, and desktop code never leak into a student page. | "backoffice" (used loosely), "CMS" |
+| **surface** | One of three: the **student app**, the **public site** (a route group inside the student app), and the **admin dashboard** (an `/admin` section of the same app). | "site", "portal", "frontend" |
+| **student app** | `web/apps/student` — Mini App + web app + public site + admin dashboard, one Next.js app on one process. | "client app", "webapp" |
+| **admin dashboard** | `web/apps/student/src/app/admin` (routes) and `web/apps/student/src/admin` (everything else) — mounted at `/admin`, kept under its own `@admin/*` import alias and a separate session cookie so its code and auth model stay isolated from student pages even though it shares the process. | "backoffice" (used loosely), "CMS" |
 | **Mini App** | The Telegram WebView entry at `/[locale]/miniapp`. Client-heavy; the Telegram SDK loads dynamically and never on the server. | "telegram app", "TMA" |
 | **public site** | The `(marketing)` route group: landing, pricing, legal, payment result. Static/ISR. | "marketing site" |
 

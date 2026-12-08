@@ -7,7 +7,7 @@ import {
   type MessagePaths,
   type MessageValues,
 } from '@admin/i18n/messages/types';
-import { ADMIN_LOCALES, adminDefaultLocale, type AdminLocale } from '@admin/i18n/routing';
+import { adminDefaultLocale, type AdminLocale } from '@admin/i18n/routing';
 
 /**
  * Admin message catalogs.
@@ -28,16 +28,7 @@ type AdminCatalogValue = CatalogShape<KmCatalog>;
  */
 export type AdminCatalog = CatalogShape<KmCatalog>;
 
-export const enCatalog: AdminCatalog = en;
-export const kmCatalog: AdminCatalog = km;
-
 export type AdminMessageKey = MessagePaths<KmCatalog>;
-
-export const adminLocales: readonly AdminLocale[] = ADMIN_LOCALES;
-
-export function getAdminCatalog(locale: AdminLocale): AdminCatalog {
-  return adminCatalogs[locale];
-}
 
 /**
  * Translates a dot path. Unknown keys return the key itself (never

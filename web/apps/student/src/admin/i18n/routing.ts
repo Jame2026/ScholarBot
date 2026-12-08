@@ -23,12 +23,6 @@ export const ADMIN_LOCALE_COOKIE = 'sb_admin_locale';
 /** Locale used when the cookie is absent or invalid. */
 export const adminDefaultLocale: AdminLocale = 'km';
 
-/** BCP-47 tag per locale, for `Intl` and the `<html lang>` attribute. */
-export const ADMIN_LOCALE_TAGS: Readonly<Record<AdminLocale, string>> = {
-  km: 'km-KH',
-  en: 'en-US',
-};
-
 export function isAdminLocale(value: unknown): value is AdminLocale {
   return value === 'km' || value === 'en';
 }
