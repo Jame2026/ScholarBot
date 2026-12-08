@@ -28,8 +28,9 @@ web/
 | Command | Purpose |
 |---|---|
 | `pnpm install` | Install the whole workspace (one lockfile). |
-| `pnpm dev:student` | Student app on http://localhost:3000 |
-| `pnpm dev:admin` | Admin dashboard on http://localhost:3001 |
+| `pnpm dev` | Both apps on http://localhost:3001 (admin at `/admin`). |
+| `pnpm dev:student` | Student app only on http://localhost:3001 |
+| `pnpm dev:admin` | Admin dashboard only on http://localhost:3002 |
 | `pnpm typecheck` | `tsc --noEmit` in every package (parallel). |
 | `pnpm lint` | ESLint in every package. |
 | `pnpm test` | Vitest unit tests in every package. |

@@ -18,7 +18,7 @@ export async function signIn(context: BrowserContext, baseURL: string | undefine
     {
       name: E2E_SESSION_COOKIE,
       value: E2E_SESSION_TOKEN,
-      url: baseURL ?? 'http://127.0.0.1:3000',
+      url: baseURL ?? 'http://127.0.0.1:3001',
       httpOnly: true,
       sameSite: 'Lax',
     },

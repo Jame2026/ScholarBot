@@ -2,6 +2,7 @@ import { isLocale } from '@scholarbot/i18n'
 import { NextResponse, type NextRequest } from 'next/server'
 import createIntlMiddleware from 'next-intl/middleware'
 
+import { adminProxy } from '@admin/proxy'
 import { routing } from '@/i18n/routing'
 import { MINIAPP_BASE_PATH } from '@/shared/constants/routes'
 import { isAuthenticatedPath, splitLocalePath } from '@/shared/constants/route-policy'
@@ -51,7 +52,12 @@ function applyPolicy(headers: Headers, nonce: string): void {
   headers.set(CSP_NONCE_HEADER, nonce)
 }
 
-export function proxy(request: NextRequest): NextResponse {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    return adminProxy(request)
+  }
+
   const nonce = createNonce()
   const intlResponse = intlMiddleware(request)
 
@@ -107,8 +113,10 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Everything except Route Handlers, static assets and metadata files.
+  // Everything except student API Route Handlers, static assets and metadata files.
+  // Admin paths are included (handled by adminProxy); admin API routes go through too
+  // so the admin proxy can apply auth/CSRF.
   matcher: [
-    '/((?!api|admin(?:/|$)|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|manifest.webmanifest).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|manifest.webmanifest).*)',
   ],
 }

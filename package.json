@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@lynx-js/lynx-ui": "^3.144.0"
+  }
+}

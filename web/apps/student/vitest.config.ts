@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      // Mirrors the `@/*` → `./src/*` path alias in `tsconfig.json`.
+      '@admin': fileURLToPath(new URL('./src/admin', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },

@@ -10,7 +10,7 @@ import { ADMIN_BASE_PATH } from './src/shared/constants/routes'
  * output keeps the Docker image small for deployment.
  */
 // Origins the student app serves the admin zone from (see its `/admin` rewrite).
-const publicOrigins = (process.env.ADMIN_PUBLIC_HOSTS ?? 'localhost:3000,127.0.0.1:3000')
+const publicOrigins = (process.env.ADMIN_PUBLIC_HOSTS ?? 'localhost:3001,127.0.0.1:3001')
   .split(',')
   .map((host) => host.trim())
   .filter(Boolean)

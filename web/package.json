@@ -10,15 +10,12 @@
     "pnpm": ">=10.0.0"
   },
   "scripts": {
-    "dev:student": "pnpm --filter @scholarbot/student dev",
-    "dev:admin": "pnpm --filter @scholarbot/admin dev",
-    "build": "turbo run build",
-    "build:student": "pnpm --filter @scholarbot/student build",
-    "build:admin": "pnpm --filter @scholarbot/admin build",
+    "dev": "pnpm --filter @scholarbot/student dev",
+    "build": "pnpm --filter @scholarbot/student build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
-    "test:e2e": "pnpm --filter @scholarbot/student test:e2e && pnpm --filter @scholarbot/admin test:e2e",
+    "test:e2e": "pnpm --filter @scholarbot/student test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,css,md,json}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,css,md,json}\"",
     "storybook": "pnpm --filter @scholarbot/ui storybook",
