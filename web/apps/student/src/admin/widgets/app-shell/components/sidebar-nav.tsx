@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -32,15 +33,7 @@ export function SidebarNav({ staff }: SidebarNavProps) {
     <aside className="admin-sidebar sticky top-0 flex h-dvh flex-col justify-between gap-6 overflow-y-auto border-e border-border bg-surface-muted p-4">
       <div className="flex flex-col gap-6">
         <Link href={ADMIN_ROUTES.home} className="flex items-center gap-3 rounded-md px-2 py-1">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-600 text-white">
-            <Icon name="school" className="size-5" />
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="font-display text-base font-semibold text-foreground">
-              {t('common.appName')}
-            </span>
-            <span className="text-xs text-foreground-muted">{t('common.backOffice')}</span>
-          </span>
+          <Image src="/images/logo.png" alt="ScholarBot" width={140} height={36} priority />
         </Link>
 
         <nav aria-label={t('common.backOffice')} className="flex flex-col gap-4">

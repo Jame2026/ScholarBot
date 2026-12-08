@@ -117,6 +117,6 @@ export const config = {
   // Admin paths are included (handled by adminProxy); admin API routes go through too
   // so the admin proxy can apply auth/CSRF.
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|manifest.webmanifest).*)',
+    '/((?!api|_next/static|_next/image|images/|favicon.ico|icon.svg|robots.txt|sitemap.xml|manifest.webmanifest).*)',
   ],
 }

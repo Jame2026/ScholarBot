@@ -5,7 +5,7 @@ import { connection } from 'next/server'
 import { PasswordSignInForm, TelegramSignInPrompt } from '@/features/auth'
 import { enableLocale } from '@/server/i18n'
 import { LinkButton } from '@/shared/components/link-button'
-import { SchoolIcon } from '@/shared/components/icons'
+import { Logo } from '@/shared/components/logo'
 import { isValidLocale } from '@/shared/lib/locale'
 
 interface LoginPageProps {
@@ -28,11 +28,9 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-10">
-      <header className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
-          <SchoolIcon size={24} />
-        </span>
-        <div>
+      <header className="flex flex-col items-center gap-4">
+        <Logo size={48} />
+        <div className="text-center">
           <h1 className="text-2xl font-semibold leading-relaxed">{t('auth.signIn.title')}</h1>
           <p className="text-sm leading-relaxed text-foreground-muted">{t('auth.password.subtitle')}</p>
         </div>

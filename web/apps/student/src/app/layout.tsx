@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
   applicationName: 'ScholarBot',
   formatDetection: { telephone: false, email: false, address: false },
-  icons: { icon: '/favicon.ico' },
+  icons: { icon: '/icon.svg' },
 }
 
 export const viewport: Viewport = {
