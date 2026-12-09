@@ -35,22 +35,6 @@ func Pagination(c *gin.Context) pagination.Params {
 	)
 }
 
-// QueryCSV reads a comma-separated query parameter as a slice.
-func QueryCSV(c *gin.Context, key string) []string {
-	raw := strings.TrimSpace(c.Query(key))
-	if raw == "" {
-		return nil
-	}
-	parts := strings.Split(raw, ",")
-	out := make([]string, 0, len(parts))
-	for _, part := range parts {
-		if trimmed := strings.TrimSpace(part); trimmed != "" {
-			out = append(out, trimmed)
-		}
-	}
-	return out
-}
-
 // ParamPublicID reads a path parameter and rejects obviously invalid values
 // before they reach a repository.
 func ParamPublicID(c *gin.Context, name string) (string, bool) {
@@ -65,17 +49,4 @@ func ParamPublicID(c *gin.Context, name string) (string, bool) {
 // (orders, payments) as required by CONVENTIONS.md §5.
 func IdempotencyKey(c *gin.Context) string {
 	return strings.TrimSpace(c.GetHeader("Idempotency-Key"))
-}
-
-// BoolQuery reads a boolean query parameter.
-func BoolQuery(c *gin.Context, key string, def bool) bool {
-	raw := strings.TrimSpace(c.Query(key))
-	if raw == "" {
-		return def
-	}
-	value, err := strconv.ParseBool(raw)
-	if err != nil {
-		return def
-	}
-	return value
 }

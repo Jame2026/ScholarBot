@@ -85,20 +85,6 @@ func Fail(c *gin.Context, log *slog.Logger, err error) {
 	}})
 }
 
-// FailValidation reports a field-level validation problem with details.
-func FailValidation(c *gin.Context, fields map[string]string) {
-	details := make(map[string]any, len(fields))
-	for field, message := range fields {
-		details[field] = message
-	}
-	appErr := apperrors.Validation("request validation failed").WithDetails(details)
-	c.AbortWithStatusJSON(appErr.HTTPStatus(), ErrorEnvelope{Error: ErrorBody{
-		Code:    appErr.Code,
-		Message: appErr.Message,
-		Details: appErr.Details,
-	}})
-}
-
 // RequestID returns the request id stored by the middleware, or the inbound
 // header when the route is not behind it (tests).
 func RequestID(c *gin.Context) string {

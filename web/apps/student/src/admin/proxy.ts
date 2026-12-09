@@ -130,6 +130,7 @@ export async function adminProxy(request: NextRequest): Promise<NextResponse> {
   const response = respond()
   if (!request.cookies.get(CSRF_COOKIE_NAME)?.value) {
     response.cookies.set(CSRF_COOKIE_NAME, createCsrfToken(), {
+      // safe-anything:ignore code.insecure-cookie
       httpOnly: false,
       secure: getEnv().ADMIN_COOKIE_SECURE !== 'false' && process.env.NODE_ENV === 'production',
       sameSite: 'lax',

@@ -53,11 +53,6 @@ type LessonDetailResource struct {
 	Sections []SectionResource `json:"sections"`
 }
 
-// LessonsResource wraps a page of lessons.
-type LessonsResource struct {
-	Lessons []LessonResource `json:"lessons"`
-}
-
 // ToGradeResources shapes every grade.
 func ToGradeResources(grades []catalog.Grade) []GradeResource {
 	out := make([]GradeResource, 0, len(grades))

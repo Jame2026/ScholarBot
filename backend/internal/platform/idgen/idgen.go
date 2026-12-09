@@ -23,12 +23,6 @@ func New() Generator {
 	return &generator{entropy: ulid.Monotonic(rand.Reader, 0)}
 }
 
-// NewWith returns a generator reading entropy from r. Tests pass a fixed reader
-// to obtain predictable identifiers.
-func NewWith(r io.Reader) Generator {
-	return &generator{entropy: ulid.Monotonic(r, 0)}
-}
-
 type generator struct {
 	mu      sync.Mutex
 	entropy io.Reader

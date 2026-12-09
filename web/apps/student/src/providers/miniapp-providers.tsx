@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 
 import { TelegramProvider } from './telegram-provider'
+import { QueryProvider } from './query-provider'
 
 /**
  * Loads the Telegram SDK bridge on the client only.
@@ -19,9 +20,11 @@ const TelegramSdkBridge = dynamic(
 
 export function MiniAppProviders({ children }: { children: React.ReactNode }) {
   return (
-    <TelegramProvider>
-      <TelegramSdkBridge />
-      {children}
-    </TelegramProvider>
+    <QueryProvider>
+      <TelegramProvider>
+        <TelegramSdkBridge />
+        {children}
+      </TelegramProvider>
+    </QueryProvider>
   )
 }

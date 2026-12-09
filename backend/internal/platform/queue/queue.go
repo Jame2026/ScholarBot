@@ -72,16 +72,6 @@ type enqueueOptions struct {
 	delay    time.Duration
 }
 
-// MaxRetry overrides the default retry budget.
-func MaxRetry(n int) Option {
-	return func(o *enqueueOptions) { o.maxRetry = n }
-}
-
-// Delay postpones the first attempt.
-func Delay(d time.Duration) Option {
-	return func(o *enqueueOptions) { o.delay = d }
-}
-
 // base holds the shared handler registry and job logging.
 type base struct {
 	mu       sync.RWMutex
@@ -184,21 +174,6 @@ type Memory struct {
 // before returning, and retries are immediate.
 func NewMemory(log *slog.Logger) *Memory {
 	return &Memory{base: newBase(log), workers: 1, maxRetry: defaultMaxRetry}
-}
-
-// NewMemoryAsync builds an in-memory queue whose handlers run on workers after
-// Start, which is closer to production behaviour.
-func NewMemoryAsync(workers int, log *slog.Logger) *Memory {
-	if workers < 1 {
-		workers = 1
-	}
-	return &Memory{
-		base:     newBase(log),
-		async:    true,
-		workers:  workers,
-		maxRetry: defaultMaxRetry,
-		jobs:     make(chan Job, 256),
-	}
 }
 
 // Enqueue adds a job.

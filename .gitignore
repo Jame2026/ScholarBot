@@ -50,3 +50,6 @@ uploads/
 scholarscan.sarif
 scan*.json
 scholarscan-debug.log
+
+# shrink-anything working state (undo snapshots, task lists)
+.shrink/

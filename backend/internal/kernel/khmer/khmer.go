@@ -30,11 +30,6 @@ func Normalize(s string) (string, error) {
 	return norm.NFC.String(s), nil
 }
 
-// IsNormalized reports whether s is already NFC.
-func IsNormalized(s string) bool {
-	return norm.NFC.IsNormalString(s)
-}
-
 // HasKhmer reports whether s contains at least one Khmer character.
 func HasKhmer(s string) bool {
 	for _, r := range s {

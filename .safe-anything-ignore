@@ -1,0 +1,6 @@
+.env
+.agents/
+.claude/
+web/packages/i18n/src/messages/km/common.json
+web/apps/student/.next/
+web/.next/

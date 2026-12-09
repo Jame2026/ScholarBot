@@ -31,15 +31,6 @@ type UsageResource struct {
 	Remaining int64  `json:"remaining"`
 }
 
-// MessageResource is one conversation turn.
-type MessageResource struct {
-	ID        string  `json:"id"`
-	Role      string  `json:"role"`
-	Content   string  `json:"content"`
-	Rating    *string `json:"rating,omitempty"`
-	CreatedAt string  `json:"created_at"`
-}
-
 // LLMRequestResource is the admin view of one model call.
 type LLMRequestResource struct {
 	ID            string  `json:"id"`
@@ -120,20 +111,6 @@ func ToUsageResource(usage ai.UsageSnapshot) UsageResource {
 		Used:      usage.Used,
 		Remaining: usage.Remaining,
 	}
-}
-
-// ToMessageResources shapes conversation turns for the API.
-func ToMessageResources(messages []ai.Message) []MessageResource {
-	out := make([]MessageResource, 0, len(messages))
-	for _, message := range messages {
-		out = append(out, MessageResource{
-			ID:        itoa(message.ID),
-			Role:      message.Role,
-			Content:   message.Content,
-			CreatedAt: formatTime(message.CreatedAt),
-		})
-	}
-	return out
 }
 
 // ToLLMRequestResources shapes the admin LLM log.

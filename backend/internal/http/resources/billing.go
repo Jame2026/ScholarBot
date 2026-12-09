@@ -47,15 +47,6 @@ type SubscriptionResource struct {
 	GraceUntil         *string `json:"grace_until"`
 }
 
-// SubscriptionEventResource is one entry of the subscription history shown to staff.
-type SubscriptionEventResource struct {
-	Type       string  `json:"type"`
-	FromStatus *string `json:"from_status"`
-	ToStatus   string  `json:"to_status"`
-	Reason     *string `json:"reason"`
-	CreatedAt  string  `json:"created_at"`
-}
-
 // ToPlanResources builds the public plan list. Entitlements are the plan's default
 // set, which is what the pricing page advertises.
 func ToPlanResources(plans []billing.Plan, prices []billing.PlanPrice, entitlements map[int64]billing.Entitlements) []PlanResource {
@@ -136,21 +127,6 @@ func ToSubscriptionResources(subscriptions []billing.Subscription) []Subscriptio
 	out := make([]SubscriptionResource, 0, len(subscriptions))
 	for i := range subscriptions {
 		out = append(out, ToSubscriptionResource(&subscriptions[i]))
-	}
-	return out
-}
-
-// ToSubscriptionEventResources shapes the event history.
-func ToSubscriptionEventResources(events []billing.SubscriptionEvent) []SubscriptionEventResource {
-	out := make([]SubscriptionEventResource, 0, len(events))
-	for _, event := range events {
-		out = append(out, SubscriptionEventResource{
-			Type:       event.Type,
-			FromStatus: event.FromStatus,
-			ToStatus:   event.ToStatus,
-			Reason:     event.Reason,
-			CreatedAt:  formatTime(event.CreatedAt),
-		})
 	}
 	return out
 }

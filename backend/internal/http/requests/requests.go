@@ -25,12 +25,6 @@ func (v ValidationError) Validate() error {
 	return apperrors.Validation("request validation failed").WithDetails(details)
 }
 
-// Validator is implemented by every request type so handlers can validate after
-// JSON binding without repeating the plumbing.
-type Validator interface {
-	Validate() error
-}
-
 // LoginRequest is email-or-phone + password login.
 type LoginRequest struct {
 	// Login is an email address or a phone number.

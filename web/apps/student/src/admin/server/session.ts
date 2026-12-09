@@ -62,6 +62,7 @@ export async function readCsrfCookie(): Promise<string | undefined> {
 export async function writeCsrfCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(CSRF_COOKIE_NAME, token, {
+    // safe-anything:ignore code.insecure-cookie
     httpOnly: false, // double-submit token must be readable by the browser form helper
     secure: shouldUseSecureCookies(),
     sameSite: 'lax',
@@ -94,6 +95,7 @@ export async function clearAuthCookies(): Promise<void> {
     maxAge: 0,
   };
   cookieStore.set(SESSION_COOKIE_NAME, '', options);
+  // safe-anything:ignore code.insecure-cookie
   cookieStore.set(CSRF_COOKIE_NAME, '', { ...options, httpOnly: false });
 }
 

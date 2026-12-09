@@ -2,8 +2,6 @@ package requests
 
 import (
 	"strings"
-
-	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
 )
 
 // The admin payloads live here for the same reason as the client ones: the route
@@ -77,33 +75,4 @@ func (r *ReasonRequest) Validate() error {
 		problems["reason"] = "must be at least 5 characters"
 	}
 	return problems.Validate()
-}
-
-// UserStatusRequest blocks or unblocks an account.
-type UserStatusRequest struct {
-	Status string `json:"status"`
-	Reason string `json:"reason"`
-}
-
-// Validate checks the status and justification.
-func (r *UserStatusRequest) Validate() error {
-	problems := ValidationError{}
-	switch r.Status {
-	case "active", "blocked":
-	default:
-		problems["status"] = "must be active or blocked"
-	}
-	if len(strings.TrimSpace(r.Reason)) < MinReasonLength {
-		problems["reason"] = "must be at least 5 characters"
-	}
-	return problems.Validate()
-}
-
-// ValidateReason is a helper for actions that only need a justification.
-func ValidateReason(reason string) error {
-	if len(strings.TrimSpace(reason)) < MinReasonLength {
-		return apperrors.Validation("a reason of at least 5 characters is required for this action").
-			WithDetail("reason", "required")
-	}
-	return nil
 }

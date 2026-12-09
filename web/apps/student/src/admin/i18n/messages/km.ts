@@ -72,6 +72,7 @@ export const km = {
     subtitle: 'សម្រាប់បុគ្គលិក ScholarBot ប៉ុណ្ណោះ។',
     login: 'អ៊ីមែល ឬលេខទូរស័ព្ទ',
     loginPlaceholder: 'you@example.com ឬ 012 345 678',
+    // safe-anything:ignore secret.hardcoded-password
     password: 'ពាក្យសម្ងាត់',
     passwordPlaceholder: 'បញ្ចូលពាក្យសម្ងាត់',
     submit: 'ចូលប្រើ',

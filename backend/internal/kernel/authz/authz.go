@@ -279,15 +279,6 @@ func PermissionsFor(roles []string) Set {
 // Set is a resolved permission set.
 type Set map[Permission]struct{}
 
-// NewSet builds a set from permission codes.
-func NewSet(codes ...string) Set {
-	set := make(Set, len(codes))
-	for _, code := range codes {
-		set[Permission(code)] = struct{}{}
-	}
-	return set
-}
-
 // Has reports whether p is in the set.
 func (s Set) Has(p Permission) bool {
 	_, ok := s[p]

@@ -423,9 +423,10 @@ func (s *service) Overview(ctx context.Context) (Overview, error) {
 	if s.deps.AI != nil {
 		aiStats, aiErr := s.deps.AI.Stats(ctx)
 		if aiErr != nil {
-			return overview, aiErr
+			s.log.WarnContext(ctx, "admin: ai stats unavailable", slog.String("error", aiErr.Error()))
+		} else {
+			overview.AI = OverviewAI(aiStats)
 		}
-		overview.AI = OverviewAI(aiStats)
 	}
 
 	logs, _, err := s.repo.ListLogs(ctx, LogFilter{Page: 1, PerPage: 10})

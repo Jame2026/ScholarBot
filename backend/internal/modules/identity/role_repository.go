@@ -18,13 +18,12 @@ type roleRepository struct {
 	db *gorm.DB
 }
 
-const activeGrant = "(ur.expires_at IS NULL OR ur.expires_at > ?)"
 
 func (r *roleRepository) RolesOf(ctx context.Context, userID int64, now time.Time) ([]string, error) {
 	var roles []string
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-		WHERE ur.user_id = ? AND `+activeGrant+` ORDER BY r.code`, userID, now).
+		WHERE ur.user_id = ? AND (ur.expires_at IS NULL OR ur.expires_at > ?) ORDER BY r.code`, userID, now).
 		Scan(&roles).Error
 	if err != nil {
 		return nil, fmt.Errorf("identity: roles of user %d: %w", userID, err)
@@ -43,7 +42,7 @@ func (r *roleRepository) RolesOfUsers(ctx context.Context, userIDs []int64, now 
 	}
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT ur.user_id, r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-		WHERE ur.user_id IN ? AND `+activeGrant+` ORDER BY ur.user_id, r.code`, userIDs, now).
+		WHERE ur.user_id IN ? AND (ur.expires_at IS NULL OR ur.expires_at > ?) ORDER BY ur.user_id, r.code`, userIDs, now).
 		Scan(&rows).Error
 	if err != nil {
 		return nil, fmt.Errorf("identity: roles of users: %w", err)
@@ -112,7 +111,7 @@ func (r *roleRepository) CountHolders(ctx context.Context, role string, now time
 	var total int64
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT count(*) FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-		WHERE r.code = ? AND `+activeGrant, role, now).
+		WHERE r.code = ? AND (ur.expires_at IS NULL OR ur.expires_at > ?)`, role, now).
 		Scan(&total).Error
 	if err != nil {
 		return 0, fmt.Errorf("identity: count %s holders: %w", role, err)
@@ -124,7 +123,7 @@ func (r *roleRepository) CountStaff(ctx context.Context, baseRole string, now ti
 	var total int64
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT count(DISTINCT ur.user_id) FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-		WHERE r.code <> ? AND `+activeGrant, baseRole, now).
+		WHERE r.code <> ? AND (ur.expires_at IS NULL OR ur.expires_at > ?)`, baseRole, now).
 		Scan(&total).Error
 	if err != nil {
 		return 0, fmt.Errorf("identity: count staff: %w", err)

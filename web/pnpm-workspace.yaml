@@ -2,6 +2,9 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+overrides:
+  valibot: 1.4.2
+
 # Newly published releases are allowed for the pinned toolchain versions above;
 # anything else must clear the default release-age gate.
 minimumReleaseAgeStrict: false

@@ -47,6 +47,7 @@ export const handlers = [
   http.post('*/api/v1/auth/telegram-webapp', () =>
     jsonResponse(
       envelope({
+        // safe-anything:ignore secret.hardcoded-password
         access_token: 'mock-access-token',
         token_type: 'Bearer',
         expires_in: 3600,

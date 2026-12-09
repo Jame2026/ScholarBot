@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/Jame2026/ScholarBot/internal/kernel/apperrors"
-	"github.com/Jame2026/ScholarBot/internal/kernel/money"
 	"github.com/Jame2026/ScholarBot/internal/platform/cache"
 	"github.com/Jame2026/ScholarBot/internal/platform/clock"
 	"github.com/Jame2026/ScholarBot/internal/platform/db"
@@ -719,16 +718,6 @@ func addInterval(start time.Time, interval string, count int) time.Time {
 	default:
 		return start.AddDate(0, count, 0)
 	}
-}
-
-// MoneyFromPrice converts a plan price into the money type so callers never do
-// their own minor-unit arithmetic.
-func MoneyFromPrice(price *PlanPrice) (money.Amount, error) {
-	currency := money.Currency(price.Currency)
-	if !currency.Valid() {
-		return money.Amount{}, fmt.Errorf("billing: unsupported currency %q", price.Currency)
-	}
-	return money.New(price.AmountMinor, currency), nil
 }
 
 // Transactor runs a unit of work against a repository bound to one database

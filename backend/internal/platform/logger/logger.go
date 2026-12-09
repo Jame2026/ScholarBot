@@ -37,29 +37,6 @@ func Discard() *slog.Logger {
 	return slog.New(slog.NewJSONHandler(io.Discard, nil))
 }
 
-// WithRequestID annotates a logger with the request id.
-func WithRequestID(base *slog.Logger, requestID string) *slog.Logger {
-	if base == nil {
-		base = Discard()
-	}
-	if requestID == "" {
-		return base
-	}
-	return base.With(slog.String("request_id", requestID))
-}
-
-// WithUser annotates a logger with the user public id. Business code must never
-// log internal ids or personal data.
-func WithUser(base *slog.Logger, publicID string) *slog.Logger {
-	if base == nil {
-		base = Discard()
-	}
-	if publicID == "" {
-		return base
-	}
-	return base.With(slog.String("user_public_id", publicID))
-}
-
 func parseLevel(level string) (slog.Level, error) {
 	switch strings.ToLower(strings.TrimSpace(level)) {
 	case "", "info":

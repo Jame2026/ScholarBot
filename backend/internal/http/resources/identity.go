@@ -44,29 +44,6 @@ func ToProfileResponse(user *identity.User, roles []string) ProfileResponse {
 	}
 }
 
-// TelegramLinkResponse is the staff representation of a Telegram link.
-type TelegramLinkResponse struct {
-	Username     *string `json:"username"`
-	ChatID       int64   `json:"chat_id"`
-	LanguageCode string  `json:"language_code"`
-	IsBlocked    bool    `json:"is_blocked"`
-	LinkedAt     string  `json:"linked_at"`
-}
-
-// ToTelegramLinkResponse shapes a Telegram account for staff screens.
-func ToTelegramLinkResponse(account *identity.TelegramAccount) TelegramLinkResponse {
-	if account == nil {
-		return TelegramLinkResponse{}
-	}
-	return TelegramLinkResponse{
-		Username:     account.Username,
-		ChatID:       account.ChatID,
-		LanguageCode: account.LanguageCode,
-		IsBlocked:    account.IsBlocked,
-		LinkedAt:     formatTime(account.LinkedAt),
-	}
-}
-
 // SessionResponse is returned after a successful login. The raw token is only
 // ever sent over TLS and is held in memory by the client.
 type SessionResponse struct {

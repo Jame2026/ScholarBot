@@ -2,7 +2,6 @@ package payments
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -18,9 +17,6 @@ import (
 	"github.com/Jame2026/ScholarBot/internal/platform/idgen"
 	"github.com/Jame2026/ScholarBot/internal/platform/queue"
 )
-
-// OrderExpiry is how long a checkout intent stays payable.
-type OrderExpiry = time.Duration
 
 // CreateOrderInput is a checkout request. The backend derives the amount from
 // plan_prices: the client never sends a price.
@@ -49,12 +45,6 @@ type WebhookInput struct {
 	// SignatureValid is set by the middleware after HMAC verification. An
 	// unverified payload is stored for audit but never acted upon.
 	SignatureValid bool
-}
-
-// PendingOrder is returned by the reconciliation sweep.
-type PendingOrder struct {
-	Order   Order
-	Payment *Payment
 }
 
 // PaidEvent is emitted when an order becomes paid, so billing can activate the
@@ -819,18 +809,3 @@ func (s *service) Stats(ctx context.Context) (PaymentStats, error) {
 
 // Providers lists the configured gateways.
 func (s *service) Providers() []string { return s.gateways.Names() }
-
-// encodeRaw renders a raw gateway payload for storage, never failing the caller.
-func encodeRaw(raw []byte) string {
-	if len(raw) == 0 {
-		return "{}"
-	}
-	if json.Valid(raw) {
-		return string(raw)
-	}
-	encoded, err := json.Marshal(string(raw))
-	if err != nil {
-		return "{}"
-	}
-	return string(encoded)
-}
