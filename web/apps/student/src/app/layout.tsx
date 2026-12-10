@@ -49,7 +49,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="km" className={khmerFont.variable} suppressHydrationWarning>
-      <body className="min-h-dvh bg-surface text-foreground antialiased">
+      <body className="min-h-dvh bg-surface text-foreground antialiased" suppressHydrationWarning>
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

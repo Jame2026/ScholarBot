@@ -49,6 +49,12 @@ export const km = {
     reasonRequired: 'សកម្មភាពនេះត្រូវការមូលហេតុ ហើយនឹងត្រូវកត់ត្រា។',
     yes: 'បាទ/ចាស',
     no: 'ទេ',
+    language: 'ភាសា',
+    languageChanged: 'បានប្ដូរភាសាជា {language}។',
+  },
+  languages: {
+    km: 'ខ្មែរ',
+    en: 'English',
   },
   nav: {
     sectionMain: 'ទូទៅ',

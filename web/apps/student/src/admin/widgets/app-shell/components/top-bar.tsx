@@ -1,4 +1,5 @@
 import { StatusBadge } from '@admin/shared/components/status-badge';
+import { LocaleMenu } from './locale-menu';
 import { SignOutButton } from './sign-out-button';
 import { getTranslator } from '@admin/i18n/request';
 import type { SessionPayload } from '@admin/server/session-cookie';
@@ -25,6 +26,7 @@ export async function TopBar({ session }: TopBarProps) {
       </div>
       <div className="flex items-center gap-3">
         <StatusBadge status={session.role} area="roles" label={t(`roles.${session.role}`)} />
+        <LocaleMenu />
         <SignOutButton />
       </div>
     </div>

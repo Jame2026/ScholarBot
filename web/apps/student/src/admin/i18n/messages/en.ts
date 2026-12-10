@@ -47,6 +47,12 @@ export const en = {
     reasonRequired: 'This action requires a reason and is recorded in the audit log.',
     yes: 'Yes',
     no: 'No',
+    language: 'Language',
+    languageChanged: 'Language changed to {language}.',
+  },
+  languages: {
+    km: 'ខ្មែរ',
+    en: 'English',
   },
   nav: {
     sectionMain: 'General',
